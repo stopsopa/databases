@@ -6,8 +6,8 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  // src/dbdiagram/popover, src/dbdiagram/textarea: files of skills copied as they are, not ours to lint
-  globalIgnores(["dist", "src/dbdiagram/popover", "src/dbdiagram/textarea", "src/wc/popover"]),
+  // files of skills copied as they are, not ours to lint
+  globalIgnores(["dist", "src/wc/popover", "src/demo/tabs"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

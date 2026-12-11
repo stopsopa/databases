@@ -38,6 +38,11 @@ const DEMOS: Demo[] = [
     title: "The web component <db-diagram>: properties in, events out, custom row and css injected (no React inside)",
     component: lazy(() => import("./wc/DemoWc.tsx")),
   },
+  {
+    slug: "colors",
+    title: "Web component with an extended type: a color in the metadata of every column, picked in a custom row",
+    component: lazy(() => import("./colors/DemoColors.tsx")),
+  },
 ];
 
 const read = () => window.location.hash.replace(/^#\/?/, "");

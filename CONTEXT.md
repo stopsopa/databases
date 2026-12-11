@@ -57,6 +57,8 @@ src/
     Demos.tsx         the home page: list of demos + the page of the opened one (#/<slug>)
     disk/DemoDisk.tsx the first demo: loads/saves the JSON files through api.ts
     wc/DemoWc.tsx     the web component used directly, with plain DOM
+    colors/           the web component with an extended type and a custom row
+    tabs/             Tabs.tsx + css of the vanilla-tabs skill, for demo pages
   wc/                 the web component <db-diagram>: the whole diagram, see "Application"
                       popover/ inside: files of skills, copied as they are
   dbdiagram/          the React component <DbDiagram />: a thin wrapper of src/wc/
@@ -184,10 +186,14 @@ the file and add an entry to `DEMOS` in `Demos.tsx` (slug, title, `lazy(() => im
 just a list of links, so the title has to say what the demo presents.
 Demos import from `src/dbdiagram/` and `src/wc/`, never the other way round.
 
-| Demo   | Directory        | What it shows                                                                                                 |
-| ------ | ---------------- | ------------------------------------------------------------------------------------------------------------- |
-| `disk` | `src/demo/disk/` | The React component: documents in files on the disk (`api.ts`), live JSON panel, a React custom row + `meta`. |
-| `wc`   | `src/demo/wc/`   | The web component used with plain DOM: properties, events, `renderRow`, `css`.                                |
+| Demo     | Directory          | What it shows                                                                                                                                      |
+| -------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `disk`   | `src/demo/disk/`   | The React component: documents in files on the disk (`api.ts`), live JSON panel, a React custom row + `meta`.                                      |
+| `wc`     | `src/demo/wc/`     | The web component used with plain DOM: properties, events, `renderRow`, `css`.                                                                     |
+| `colors` | `src/demo/colors/` | The web component with an extended type: `meta.color` of a column, a custom row with a color picker, the documents in tabs behind a draggable bar. |
+
+`src/demo/tabs/` holds `Tabs.tsx` + `vanilla-tabs.css` of the `vanilla-tabs` skill (React mode, copied with
+a comment on the top, in the ignores of Prettier and ESLint): tabs for demo pages only, never for `src/wc/`.
 
 ### Files of skills
 

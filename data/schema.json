@@ -22,7 +22,10 @@
         },
         {
           "name": "created_at",
-          "type": "datetime"
+          "type": "datetime",
+          "meta": {
+            "color": "#ffffff"
+          }
         }
       ]
     },
@@ -84,12 +87,13 @@
         },
         {
           "name": "user_id",
-          "type": "int"
+          "type": "int",
+          "default": "nnn"
         },
         {
           "name": "status",
           "type": "varchar(20)",
-          "default": "new"
+          "default": 7
         },
         {
           "name": "created_at",
@@ -133,7 +137,10 @@
         {
           "name": "bio",
           "type": "text",
-          "nullable": true
+          "nullable": true,
+          "meta": {
+            "color": "#ffffff"
+          }
         }
       ],
       "color": "#667593"
