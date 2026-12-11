@@ -81,10 +81,15 @@ const directoryPicker = () => (window as unknown as { showDirectoryPicker?: Dire
  * What the browser is going to ask the user when saving separate files (format "files"), to warn about it
  * before it happens. It depends on what the browser can do, see saveDocuments().
  */
-export const filesWarning = () =>
-  directoryPicker()
-    ? "The browser will ask you to pick a folder and to allow this page to save files in it"
-    : "The browser might ask you to allow this page to download multiple files";
+export function filesWarning(): string {
+  if (directoryPicker()) return "The browser will ask you to pick a folder and to allow this page to save files in it";
+  const instead = "Three files [name]__schema.json... will be downloaded instead, the browser might ask to allow it";
+  // the picker exists only in a secure context: https, or http://localhost
+  if (!window.isSecureContext) {
+    return `A folder can't be created: this page is not opened over https or localhost. ${instead}`;
+  }
+  return `This browser can't create a folder (Chrome and Edge can). ${instead}`;
+}
 
 /**
  * name: what generateName() returned. One file is named with it, several files go to a directory named with it:
@@ -118,7 +123,7 @@ export async function saveDocuments(documents: Documents, format: Format, name: 
 
   if (!picker) {
     for (const file of files) download(`${base}__${file.name}`, json(file.text));
-    return `This browser can't create a directory: downloaded as ${base}__schema.json, ...`;
+    return `No directory was created (see the warning in the menu): downloaded as ${base}__schema.json, ...`;
   }
 
   let parent: FileSystemDirectoryHandle;
