@@ -1,7 +1,7 @@
 # CONTEXT
 
-Quick orientation for an AI agent starting work in this repository. It describes how the project is wired, not what
-the application does: the application itself is still the untouched Vite + React scaffold (`src/App.tsx`).
+Quick orientation for an AI agent starting work in this repository. It describes how the project is wired. The application is
+`<DbDiagram />`, a component drawing a relational database from JSON, and a demo of it (see "Application" below).
 
 Repository: https://github.com/stopsopa/databases
 
@@ -28,12 +28,14 @@ Everything lives in the root of the repository, there are no workspaces or sub-p
 index.html            entry of Vite, loads /src/main.tsx
 src/
   main.tsx            mounts <App /> in #root, in StrictMode
-  App.tsx, *.css      the application (still the scaffold)
-  assets/             files imported from code (hashed by Vite)
+  App.tsx, *.css      demo of the component: loads/saves the JSON files through api.ts
+  dbdiagram/          the component, see "Application"
+data/                 JSON files of the demo, read and written by api.ts
 public/               files copied to dist as they are (favicon.svg, icons.svg)
 dist/                 output of the build, ignored by git, served by server.ts
 
-server.ts             static server of ./dist for production
+server.ts             static server of ./dist for production + api.ts
+api.ts                /api/* middleware of the demo, mounted in server.ts and in vite.config.ts
 vite.config.ts        Vite config
 xx.ts                 menu of project commands (xx tool)
 prettier.config.ts    Prettier config
@@ -41,8 +43,25 @@ prettier.config.ts    Prettier config
 eslint.config.js      ESLint config
 tsconfig.json         only references the two below
 tsconfig.app.json     browser code: include ["src"], DOM lib, types vite/client
-tsconfig.node.json    node code: include ["vite.config.ts", "server.ts"], types node
+tsconfig.node.json    node code: include ["vite.config.ts", "server.ts", "api.ts"], types node
 ```
+
+## Application
+
+`src/dbdiagram/` is self-contained (no dependencies besides React), every file starts with a comment explaining it:
+
+| File            | What it is                                                                                         |
+| --------------- | -------------------------------------------------------------------------------------------------- |
+| `schema.ts`     | The spec of both JSON documents (`DbSchema`, `DbPositions`) as types + runtime validators of them. |
+| `layout.ts`     | Pure geometry: cascade layout of tables without a position, bounding corner, lines of relations.   |
+| `edit.ts`       | Pure functions for every change of the schema the UI can make.                                     |
+| `DbDiagram.tsx` | The component: `schema`, `positions` props in, `onSchemaChange`, `onPositionsChange` events out.   |
+| `DbDiagram.css` | Its styles, scoped under `.dbd`.                                                                   |
+
+The demo (`src/App.tsx`) keeps the two documents in two files, `data/schema.json` and `data/positions.json`
+(the second one doesn't exist until a table was moved), through `api.ts`: `GET /api/diagram`, `PUT /api/schema`,
+`PUT /api/positions`, `DELETE /api/positions`. `schema.ts` is imported by node too (`api.ts` validates what it
+writes), so it has to stay free of DOM and of not erasable syntax.
 
 ## Commands (xx)
 

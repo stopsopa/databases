@@ -1,0 +1,397 @@
+/*
+ * Styles of <DbDiagram />, everything is scoped under .dbd and prefixed with dbd-.
+ * Heights of the parts of a table come from layout.ts as css variables (--dbd-header-h, --dbd-row-h,
+ * --dbd-footer-h, --dbd-border): relations are drawn from these numbers, don't override them here.
+ * Colors can be themed by overriding the variables below on .dbd.
+ */
+
+.dbd {
+  --dbd-bg: #f6f7f9;
+  --dbd-dot: #d5d9e0;
+  --dbd-surface: #ffffff;
+  --dbd-surface-2: #f1f3f6;
+  --dbd-line: #cfd4dc;
+  --dbd-text: #1d2330;
+  --dbd-muted: #7a8494;
+  --dbd-accent: #2f6fed;
+  --dbd-danger: #d43f3f;
+  --dbd-relation: #8a94a6;
+  --dbd-shadow: 0 1px 2px rgb(16 24 40 / 8%), 0 4px 12px rgb(16 24 40 / 8%);
+
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--dbd-text);
+  font:
+    13px/1.2 system-ui,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  text-align: left;
+}
+
+@media (prefers-color-scheme: dark) {
+  .dbd {
+    --dbd-bg: #14161b;
+    --dbd-dot: #2b303a;
+    --dbd-surface: #1e2129;
+    --dbd-surface-2: #272b35;
+    --dbd-line: #3a404d;
+    --dbd-text: #e6e9ef;
+    --dbd-muted: #8d96a6;
+    --dbd-accent: #6f9dff;
+    --dbd-danger: #f07070;
+    --dbd-relation: #717b8e;
+    --dbd-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 35%);
+  }
+}
+
+.dbd *,
+.dbd *::before,
+.dbd *::after {
+  box-sizing: border-box;
+}
+
+.dbd button {
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+
+/* ---- canvas */
+
+.dbd-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background-color: var(--dbd-bg);
+  background-image: radial-gradient(var(--dbd-dot) 1px, transparent 1.5px);
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  outline: none;
+}
+
+.dbd-viewport:active {
+  cursor: grabbing;
+}
+
+.dbd-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 0;
+  height: 0;
+  transform-origin: 0 0;
+}
+
+/* ---- relations */
+
+.dbd-relations {
+  position: absolute;
+  left: 0;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.dbd-relations-top {
+  z-index: 100000;
+}
+
+.dbd-relation-line {
+  fill: none;
+  stroke: var(--dbd-relation);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+}
+
+.dbd-relation-hit {
+  fill: none;
+  stroke: transparent;
+  stroke-width: 14;
+  pointer-events: stroke;
+  cursor: pointer;
+}
+
+.dbd-relation:hover .dbd-relation-line,
+.dbd-relation.dbd-selected .dbd-relation-line {
+  stroke: var(--dbd-accent);
+  stroke-width: 2.5;
+}
+
+.dbd-relation-draft {
+  stroke: var(--dbd-accent);
+  stroke-dasharray: 5 4;
+}
+
+.dbd-relation-remove {
+  pointer-events: all;
+  cursor: pointer;
+}
+
+.dbd-relation-remove circle {
+  fill: var(--dbd-danger);
+}
+
+.dbd-relation-remove path {
+  stroke: #fff;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+}
+
+/* ---- table */
+
+.dbd-table {
+  position: absolute;
+  min-width: 190px;
+  width: max-content;
+  border: var(--dbd-border) solid var(--dbd-line);
+  border-radius: 6px;
+  background: var(--dbd-surface);
+  box-shadow: var(--dbd-shadow);
+  cursor: default;
+  white-space: nowrap;
+}
+
+.dbd-table.dbd-dragging {
+  border-color: var(--dbd-accent);
+}
+
+.dbd-header {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: var(--dbd-header-h);
+  padding: 0 6px 0 10px;
+  border-top: 3px solid var(--dbd-table-color, var(--dbd-accent));
+  border-bottom: 1px solid var(--dbd-line);
+  border-radius: 5px 5px 0 0;
+  background: var(--dbd-surface-2);
+  font-weight: 600;
+  cursor: grab;
+}
+
+.dbd-dragging .dbd-header {
+  cursor: grabbing;
+}
+
+.dbd-table-name {
+  flex: 1;
+}
+
+.dbd-row {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: var(--dbd-row-h);
+  padding: 0 6px;
+}
+
+.dbd-row:hover,
+.dbd-linking .dbd-row:hover {
+  background: var(--dbd-surface-2);
+}
+
+.dbd-linking .dbd-row:hover {
+  box-shadow: inset 0 0 0 1.5px var(--dbd-accent);
+}
+
+.dbd-column-name {
+  flex: 1;
+}
+
+.dbd-column-type {
+  margin-left: 12px;
+  color: var(--dbd-muted);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+.dbd-input {
+  flex: 1;
+  min-width: 0;
+  height: 20px;
+  padding: 0 4px;
+  border: 1px solid var(--dbd-accent);
+  border-radius: 3px;
+  background: var(--dbd-surface);
+  color: var(--dbd-text);
+  font: inherit;
+  outline: none;
+  user-select: text;
+  -webkit-user-select: text;
+}
+
+.dbd-flag {
+  width: 22px;
+  height: 16px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  font-size: 9px !important;
+  font-weight: 700 !important;
+  letter-spacing: 0.3px;
+  opacity: 0.25;
+}
+
+.dbd-flag:hover {
+  opacity: 0.6;
+}
+
+.dbd-flag.dbd-on {
+  background: var(--dbd-accent);
+  color: #fff !important;
+  opacity: 1;
+}
+
+.dbd-icon {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--dbd-muted) !important;
+  font-size: 15px !important;
+  line-height: 1;
+  visibility: hidden;
+}
+
+.dbd-header:hover .dbd-icon,
+.dbd-row:hover .dbd-icon {
+  visibility: visible;
+}
+
+.dbd-icon:hover {
+  background: var(--dbd-danger);
+  color: #fff !important;
+}
+
+/* the dot a relation is dragged from, sits on the right edge of the table */
+.dbd-handle {
+  position: absolute;
+  right: -7px;
+  top: 50%;
+  width: 12px;
+  height: 12px;
+  margin-top: -6px;
+  border: 2px solid var(--dbd-surface);
+  border-radius: 50%;
+  background: var(--dbd-accent);
+  cursor: crosshair;
+  visibility: hidden;
+}
+
+.dbd-row:hover .dbd-handle {
+  visibility: visible;
+}
+
+.dbd-linking .dbd-handle,
+.dbd-linking .dbd-icon {
+  visibility: hidden !important;
+}
+
+.dbd-footer {
+  height: var(--dbd-footer-h);
+  border-top: 1px solid var(--dbd-line);
+}
+
+.dbd-footer button {
+  width: 100%;
+  height: 100%;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 0 0 5px 5px;
+  background: transparent;
+  color: var(--dbd-muted);
+  font-size: 12px;
+  text-align: left;
+}
+
+.dbd-footer button:hover {
+  background: var(--dbd-surface-2);
+  color: var(--dbd-accent);
+}
+
+/* ---- things over the canvas */
+
+.dbd-toolbar {
+  position: absolute;
+  right: 12px;
+  bottom: 12px;
+  display: flex;
+  gap: 6px;
+}
+
+.dbd-toolbar button {
+  height: 28px;
+  padding: 0 10px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 6px;
+  background: var(--dbd-surface);
+  box-shadow: var(--dbd-shadow);
+}
+
+.dbd-toolbar button:hover {
+  border-color: var(--dbd-accent);
+  color: var(--dbd-accent);
+}
+
+.dbd-notice {
+  position: absolute;
+  left: 50%;
+  top: 12px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  max-width: calc(100% - 24px);
+  padding: 8px 8px 8px 12px;
+  border-radius: 6px;
+  background: var(--dbd-danger);
+  color: #fff;
+  box-shadow: var(--dbd-shadow);
+  transform: translateX(-50%);
+}
+
+.dbd-notice button {
+  border: 0;
+  background: transparent;
+  color: #fff;
+  font-size: 16px;
+  line-height: 1;
+}
+
+.dbd-invalid {
+  height: 100%;
+  padding: 20px 24px;
+  overflow: auto;
+  background: var(--dbd-bg);
+}
+
+.dbd-invalid h2 {
+  margin: 0 0 8px;
+  color: var(--dbd-danger);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.dbd-invalid ul {
+  margin: 0 0 20px;
+  padding-left: 18px;
+  line-height: 1.7;
+}
+
+.dbd-invalid code {
+  padding: 1px 5px;
+  border-radius: 3px;
+  background: var(--dbd-surface-2);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}

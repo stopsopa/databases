@@ -1,0 +1,29 @@
+{
+  "version": 1,
+  "tables": {
+    "users": {
+      "x": 18,
+      "y": 8
+    },
+    "categories": {
+      "x": 689,
+      "y": -3
+    },
+    "products": {
+      "x": 696,
+      "y": 363
+    },
+    "orders": {
+      "x": 321,
+      "y": 137
+    },
+    "order_items": {
+      "x": 344,
+      "y": 347
+    },
+    "profiles": {
+      "x": 398,
+      "y": -8
+    }
+  }
+}

@@ -1,101 +1,183 @@
-import { useState } from "react";
-import heroImg from "./assets/hero.png";
-import reactLogo from "./assets/react.svg";
-import viteLogo from "./assets/vite.svg";
+/**
+ * Demo of <DbDiagram /> (src/dbdiagram/DbDiagram.tsx).
+ *
+ * Loads the two JSON documents from the disk through api.ts (data/schema.json, data/positions.json), gives them to
+ * the component and writes back what the component emits, each event to its own file:
+ *
+ *   onSchemaChange    -> PUT /api/schema     -> data/schema.json
+ *   onPositionsChange -> PUT /api/positions  -> data/positions.json
+ *
+ * The panel on the right shows both documents live and is editable: the diagram follows the JSON and the JSON
+ * follows the diagram. "Reset positions" removes data/positions.json, the component then gets nothing in
+ * `positions` and falls back to the cascade layout.
+ */
+
+import { useEffect, useRef, useState } from "react";
+import DbDiagram from "./dbdiagram/DbDiagram.tsx";
+import { formatIssue, validatePositions, validateSchema } from "./dbdiagram/schema.ts";
+import type { DbPositions, DbSchema, Result } from "./dbdiagram/schema.ts";
 import "./App.css";
 
+const th = (msg: string) => new Error(`src/App.tsx error: ${msg}`);
+
+const pretty = (value: unknown) => (value === undefined ? "" : JSON.stringify(value, null, 2));
+
+async function request(method: string, url: string, body?: unknown) {
+  const res = await fetch(url, {
+    method,
+    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
+    body: body === undefined ? undefined : JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => undefined);
+  if (!res.ok) throw th(`${method} ${url} responded with ${res.status}: ${JSON.stringify(json)}`);
+  return json;
+}
+
+type Doc = {
+  // what the component gets: parsed JSON, undefined = nothing
+  value: unknown;
+  // what the textarea shows, differs from the value while it is being edited into something not valid
+  text: string;
+  // why the text is not applied
+  error: string | null;
+};
+
+const doc = (value: unknown): Doc => ({ value, text: pretty(value), error: null });
+
 function App() {
-  const [count, setCount] = useState(0);
+  const [schema, setSchema] = useState<Doc | null>(null);
+  const [positions, setPositions] = useState<Doc>(doc(undefined));
+  // a new key mounts a fresh component, which aligns the view to the top left corner of the tables again
+  const [mount, setMount] = useState(0);
+  const [status, setStatus] = useState("loading...");
+  const [panel, setPanel] = useState(true);
+
+  // requests go one after another, so the files end up with what was emitted last
+  const queue = useRef<Promise<unknown>>(Promise.resolve());
+
+  const enqueue = (label: string, job: () => Promise<unknown>) => {
+    queue.current = queue.current
+      .then(job)
+      .then(() => setStatus(`${label} at ${new Date().toLocaleTimeString()}`))
+      .catch((e: unknown) => setStatus(e instanceof Error ? e.message : String(e)));
+    return queue.current;
+  };
+
+  const load = () =>
+    enqueue("loaded from the disk", async () => {
+      const data = await request("GET", "/api/diagram");
+      setSchema(doc(data.schema));
+      setPositions(doc(data.positions ?? undefined));
+      setMount((n) => n + 1);
+    });
+
+  const loadRef = useRef(load);
+
+  useEffect(() => {
+    loadRef.current();
+  }, []);
+
+  const saveSchema = (next: DbSchema) => enqueue("saved data/schema.json", () => request("PUT", "/api/schema", next));
+
+  const savePositions = (next: DbPositions) =>
+    enqueue("saved data/positions.json", () => request("PUT", "/api/positions", next));
+
+  const resetPositions = () => {
+    setPositions(doc(undefined));
+    setMount((n) => n + 1);
+    enqueue("removed data/positions.json", () => request("DELETE", "/api/positions"));
+  };
+
+  // text typed in the panel: applied (and saved) only when it is a valid document
+  const parse = <T,>(text: string, validate: (v: unknown) => Result<T>): { value: T } | { error: string } => {
+    let json: unknown;
+    try {
+      json = JSON.parse(text);
+    } catch (e) {
+      return { error: (e as Error).message };
+    }
+    const result = validate(json);
+    return result.ok ? { value: result.value } : { error: result.issues.map(formatIssue).join("\n") };
+  };
+
+  const editSchema = (text: string) => {
+    const result = parse(text, validateSchema);
+    if ("error" in result) return setSchema((d) => d && { ...d, text, error: result.error });
+    setSchema({ value: result.value, text, error: null });
+    saveSchema(result.value);
+  };
+
+  const editPositions = (text: string) => {
+    const result = parse(text, validatePositions);
+    if ("error" in result) return setPositions((d) => ({ ...d, text, error: result.error }));
+    setPositions({ value: result.value, text, error: null });
+    savePositions(result.value);
+  };
 
   return (
-    <>
-      <section id="center">
-        <div className="hero">
-          <img src={heroImg} className="base" width="170" height="179" alt="" />
-          <img src={reactLogo} className="framework" alt="React logo" />
-          <img src={viteLogo} className="vite" alt="Vite logo" />
-        </div>
-        <div>
-          <h1>Get started</h1>
-          <p>
-            Edit <code>src/App.tsx</code> and save to test <code>HMR</code>
-          </p>
-        </div>
-        <button type="button" className="counter" onClick={() => setCount((count) => count + 1)}>
-          Count is {count}
+    <div className="app">
+      <header className="app-bar">
+        <strong>DbDiagram</strong>
+        <button type="button" onClick={load}>
+          Reload from the disk
         </button>
-      </section>
+        <button type="button" onClick={resetPositions}>
+          Reset positions
+        </button>
+        <button type="button" onClick={() => setPanel((v) => !v)}>
+          {panel ? "Hide" : "Show"} JSON
+        </button>
+        <span className="app-status">{status}</span>
+      </header>
 
-      <div className="ticks"></div>
-
-      <section id="next-steps">
-        <div id="docs">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#documentation-icon"></use>
-          </svg>
-          <h2>Documentation</h2>
-          <p>Your questions, answered</p>
-          <ul>
-            <li>
-              <a href="https://vite.dev/" target="_blank">
-                <img className="logo" src={viteLogo} alt="" />
-                Explore Vite
-              </a>
-            </li>
-            <li>
-              <a href="https://react.dev/" target="_blank">
-                <img className="button-icon" src={reactLogo} alt="" />
-                Learn more
-              </a>
-            </li>
-          </ul>
+      <main className="app-main">
+        <div className="app-diagram">
+          {schema && (
+            <DbDiagram
+              key={mount}
+              schema={schema.value}
+              positions={positions.value}
+              onSchemaChange={(next) => {
+                setSchema(doc(next));
+                saveSchema(next);
+              }}
+              onPositionsChange={(next) => {
+                setPositions(doc(next));
+                savePositions(next);
+              }}
+            />
+          )}
         </div>
-        <div id="social">
-          <svg className="icon" role="presentation" aria-hidden="true">
-            <use href="/icons.svg#social-icon"></use>
-          </svg>
-          <h2>Connect with us</h2>
-          <p>Join the Vite community</p>
-          <ul>
-            <li>
-              <a href="https://github.com/vitejs/vite" target="_blank">
-                <svg className="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#github-icon"></use>
-                </svg>
-                GitHub
-              </a>
-            </li>
-            <li>
-              <a href="https://chat.vite.dev/" target="_blank">
-                <svg className="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#discord-icon"></use>
-                </svg>
-                Discord
-              </a>
-            </li>
-            <li>
-              <a href="https://x.com/vite_js" target="_blank">
-                <svg className="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#x-icon"></use>
-                </svg>
-                X.com
-              </a>
-            </li>
-            <li>
-              <a href="https://bsky.app/profile/vite.dev" target="_blank">
-                <svg className="button-icon" role="presentation" aria-hidden="true">
-                  <use href="/icons.svg#bluesky-icon"></use>
-                </svg>
-                Bluesky
-              </a>
-            </li>
-          </ul>
-        </div>
-      </section>
 
-      <div className="ticks"></div>
-      <section id="spacer"></section>
-    </>
+        {panel && schema && (
+          <aside className="app-panel">
+            <Editor title="data/schema.json" doc={schema} onChange={editSchema} />
+            <Editor
+              title="data/positions.json"
+              doc={positions}
+              onChange={editPositions}
+              placeholder="no file yet: cascade layout"
+            />
+          </aside>
+        )}
+      </main>
+    </div>
+  );
+}
+
+function Editor(props: { title: string; doc: Doc; onChange: (text: string) => void; placeholder?: string }) {
+  const { title, doc, onChange, placeholder } = props;
+  return (
+    <section className="app-editor">
+      <h2>{title}</h2>
+      <textarea
+        spellCheck={false}
+        value={doc.text}
+        placeholder={placeholder}
+        onChange={(e) => onChange(e.target.value)}
+      />
+      {doc.error && <pre className="app-error">{doc.error}</pre>}
+    </section>
   );
 }
 

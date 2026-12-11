@@ -1,9 +1,10 @@
-// static server of the production build (./dist), run with: node server.ts
+// static server of the production build (./dist) + the api of the demo (api.ts), run with: node server.ts
 // node >= 22.18 strips the types natively, no build step needed
 
 import express from "express";
 import fs from "node:fs";
 import path from "node:path";
+import { createApi } from "./api.ts";
 
 const dist = path.join(import.meta.dirname, "dist");
 const index = path.join(dist, "index.html");
@@ -16,6 +17,9 @@ if (!fs.existsSync(index)) {
 }
 
 const app = express();
+
+// the backend of the demo: /api/*, reads and writes ./data/*.json
+app.use(createApi());
 
 app.use(express.static(dist));
 

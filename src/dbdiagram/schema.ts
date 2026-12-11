@@ -1,0 +1,345 @@
+/**
+ * Specification of the two JSON documents which drive <DbDiagram /> and the validators of both.
+ *
+ *   1. DbSchema    - structure: tables, their columns and relations between columns
+ *   2. DbPositions - layout: top left corner of every table on the canvas
+ *
+ * They are deliberately two documents: structure is the thing worth reviewing and versioning,
+ * positions are noise which changes on every drag.
+ *
+ * Tables are identified by name, columns by name inside of a table. Relations and positions refer to them by
+ * these names, there are no artificial ids, so the JSON stays writable by hand.
+ *
+ * The types below are the specification, validateSchema() / validatePositions() check unknown data
+ * (parsed JSON) against it at runtime and return every problem found with its path:
+ *
+ *   const result = validateSchema(JSON.parse(text));
+ *   if (result.ok) {
+ *     result.value; // DbSchema
+ *   } else {
+ *     result.issues; // [{ path: "relations[0].to.column", message: `column "idd" doesn't exist in table "users"` }]
+ *   }
+ *
+ *   const schema = assertSchema(JSON.parse(text)); // the same, but throws listing all issues
+ *
+ * Besides the shape, validateSchema() checks the integrity: unique names of tables and columns, relations
+ * pointing to existing columns, no duplicated relations. Unknown keys are reported (catches typos).
+ *
+ * No dependencies and only erasable TypeScript syntax: this module is imported by the browser code and
+ * by node directly (api.ts), keep it that way.
+ */
+
+export const VERSION = 1;
+
+export const RELATION_KINDS = ["many-to-one", "one-to-one"] as const;
+export const REFERENTIAL_ACTIONS = ["cascade", "restrict", "set null", "no action"] as const;
+
+export type RelationKind = (typeof RELATION_KINDS)[number];
+export type ReferentialAction = (typeof REFERENTIAL_ACTIONS)[number];
+
+export type Column = {
+  // unique inside of the table
+  name: string;
+  // free text, as you would write it in SQL: "int", "varchar(255)", "decimal(10,2)"
+  type: string;
+  // default: false
+  primaryKey?: boolean;
+  // default: false (NOT NULL)
+  nullable?: boolean;
+  // default: false
+  unique?: boolean;
+  // default: false
+  autoIncrement?: boolean;
+  // default: no default value
+  default?: string | number | boolean | null;
+  comment?: string;
+};
+
+export type Table = {
+  // unique in the schema
+  name: string;
+  columns: Column[];
+  comment?: string;
+  // any css color, accent of the header of the table
+  color?: string;
+};
+
+export type ColumnRef = {
+  table: string;
+  column: string;
+};
+
+export type Relation = {
+  // the column holding the foreign key
+  from: ColumnRef;
+  // the column it references
+  to: ColumnRef;
+  // name of the constraint
+  name?: string;
+  // default: "many-to-one" (many rows of "from" point to one row of "to")
+  kind?: RelationKind;
+  onDelete?: ReferentialAction;
+  onUpdate?: ReferentialAction;
+};
+
+export type DbSchema = {
+  // optional link to a JSON Schema for editors, ignored
+  $schema?: string;
+  version: typeof VERSION;
+  tables: Table[];
+  relations: Relation[];
+};
+
+export type Point = {
+  x: number;
+  y: number;
+};
+
+export type DbPositions = {
+  $schema?: string;
+  version: typeof VERSION;
+  // name of the table -> top left corner of it, in pixels of the canvas (zoom 1). Negative values are fine.
+  // Tables missing here are laid out by the component (cascade), names of not existing tables are ignored.
+  tables: Record<string, Point>;
+};
+
+export type Issue = {
+  // where in the document: "tables[2].columns[0].name", empty string for the document itself
+  path: string;
+  message: string;
+};
+
+export type Result<T> = { ok: true; value: T } | { ok: false; issues: Issue[] };
+
+const th = (msg: string) => new Error(`src/dbdiagram/schema.ts error: ${msg}`);
+
+export const formatIssue = (issue: Issue) => (issue.path ? `${issue.path}: ${issue.message}` : issue.message);
+
+type Obj = Record<string, unknown>;
+
+const isObject = (value: unknown): value is Obj => typeof value === "object" && value !== null && !Array.isArray(value);
+
+const describe = (value: unknown) => {
+  if (value === null) return "null";
+  if (Array.isArray(value)) return "array";
+  return typeof value;
+};
+
+/**
+ * Small set of checks sharing one list of issues. Every check returns true when the value is fine,
+ * so the caller knows if it is safe to look deeper.
+ */
+function checker() {
+  const issues: Issue[] = [];
+
+  const add = (path: string, message: string) => {
+    issues.push({ path, message });
+    return false;
+  };
+
+  const join = (path: string, key: string) => (path ? `${path}.${key}` : key);
+
+  const object = (value: unknown, path: string, allowed: string[]): value is Obj => {
+    if (!isObject(value)) return add(path, `expected object, got ${describe(value)}`);
+    for (const key of Object.keys(value)) {
+      if (!allowed.includes(key)) add(join(path, key), `unknown key, allowed: ${allowed.join(", ")}`);
+    }
+    return true;
+  };
+
+  const present = (obj: Obj, key: string, path: string, optional: boolean) => {
+    if (obj[key] !== undefined) return true;
+    if (!optional) add(join(path, key), "is required");
+    return false;
+  };
+
+  const string = (obj: Obj, key: string, path: string, optional = false) => {
+    if (!present(obj, key, path, optional)) return false;
+    const value = obj[key];
+    if (typeof value !== "string") return add(join(path, key), `expected string, got ${describe(value)}`);
+    return true;
+  };
+
+  // string which is used as an identifier: not empty, no whitespace around
+  const name = (obj: Obj, key: string, path: string) => {
+    if (!string(obj, key, path)) return false;
+    const value = obj[key] as string;
+    if (value === "") return add(join(path, key), "can't be empty");
+    if (value !== value.trim()) return add(join(path, key), "can't start or end with whitespace");
+    return true;
+  };
+
+  const boolean = (obj: Obj, key: string, path: string) => {
+    if (!present(obj, key, path, true)) return false;
+    if (typeof obj[key] !== "boolean") return add(join(path, key), `expected boolean, got ${describe(obj[key])}`);
+    return true;
+  };
+
+  const number = (obj: Obj, key: string, path: string) => {
+    if (!present(obj, key, path, false)) return false;
+    const value = obj[key];
+    if (typeof value !== "number" || !Number.isFinite(value)) {
+      return add(join(path, key), `expected finite number, got ${describe(value)}`);
+    }
+    return true;
+  };
+
+  const oneOf = (obj: Obj, key: string, path: string, values: readonly string[]) => {
+    if (!present(obj, key, path, true)) return false;
+    if (!values.includes(obj[key] as string)) {
+      return add(join(path, key), `expected one of: ${values.map((v) => `"${v}"`).join(", ")}`);
+    }
+    return true;
+  };
+
+  const array = (obj: Obj, key: string, path: string): unknown[] | undefined => {
+    if (!present(obj, key, path, false)) return undefined;
+    const value = obj[key];
+    if (!Array.isArray(value)) {
+      add(join(path, key), `expected array, got ${describe(value)}`);
+      return undefined;
+    }
+    return value;
+  };
+
+  const version = (obj: Obj, path: string) => {
+    if (!present(obj, "version", path, false)) return false;
+    if (obj.version !== VERSION) return add(join(path, "version"), `expected ${VERSION}`);
+    return true;
+  };
+
+  return { issues, add, object, string, name, boolean, number, oneOf, array, version };
+}
+
+const COLUMN_KEYS = ["name", "type", "primaryKey", "nullable", "unique", "autoIncrement", "default", "comment"];
+const TABLE_KEYS = ["name", "columns", "comment", "color"];
+const RELATION_KEYS = ["from", "to", "name", "kind", "onDelete", "onUpdate"];
+
+export function validateSchema(input: unknown): Result<DbSchema> {
+  const c = checker();
+
+  if (!c.object(input, "", ["$schema", "version", "tables", "relations"])) return { ok: false, issues: c.issues };
+
+  c.string(input, "$schema", "", true);
+  c.version(input, "");
+
+  // table name -> names of its columns, only of what is valid enough to be referred to
+  const known = new Map<string, Set<string>>();
+
+  c.array(input, "tables", "")?.forEach((table, t) => {
+    const path = `tables[${t}]`;
+    if (!c.object(table, path, TABLE_KEYS)) return;
+
+    c.string(table, "comment", path, true);
+    c.string(table, "color", path, true);
+
+    const columns = new Set<string>();
+
+    if (c.name(table, "name", path)) {
+      const name = table.name as string;
+      if (known.has(name)) c.add(`${path}.name`, `duplicated table "${name}"`);
+      else known.set(name, columns);
+    }
+
+    c.array(table, "columns", path)?.forEach((column, i) => {
+      const cpath = `${path}.columns[${i}]`;
+      if (!c.object(column, cpath, COLUMN_KEYS)) return;
+
+      if (c.name(column, "name", cpath)) {
+        const name = column.name as string;
+        if (columns.has(name)) c.add(`${cpath}.name`, `duplicated column "${name}"`);
+        else columns.add(name);
+      }
+      c.string(column, "type", cpath);
+      c.boolean(column, "primaryKey", cpath);
+      c.boolean(column, "nullable", cpath);
+      c.boolean(column, "unique", cpath);
+      c.boolean(column, "autoIncrement", cpath);
+      c.string(column, "comment", cpath, true);
+
+      const def = column.default;
+      if (def !== undefined && def !== null && !["string", "number", "boolean"].includes(typeof def)) {
+        c.add(`${cpath}.default`, `expected string, number, boolean or null, got ${describe(def)}`);
+      }
+    });
+  });
+
+  // returns "table.column" when the reference is valid
+  const ref = (relation: Obj, key: "from" | "to", path: string) => {
+    const value = relation[key];
+    const rpath = `${path}.${key}`;
+    if (value === undefined) return void c.add(rpath, "is required");
+    if (!c.object(value, rpath, ["table", "column"])) return;
+    const fine = [c.name(value, "table", rpath), c.name(value, "column", rpath)].every(Boolean);
+    if (!fine) return;
+
+    const table = value.table as string;
+    const column = value.column as string;
+    const columns = known.get(table);
+    if (!columns) return void c.add(`${rpath}.table`, `table "${table}" doesn't exist`);
+    if (!columns.has(column)) {
+      return void c.add(`${rpath}.column`, `column "${column}" doesn't exist in table "${table}"`);
+    }
+    return `${table}.${column}`;
+  };
+
+  const seen = new Set<string>();
+
+  c.array(input, "relations", "")?.forEach((relation, i) => {
+    const path = `relations[${i}]`;
+    if (!c.object(relation, path, RELATION_KEYS)) return;
+
+    c.string(relation, "name", path, true);
+    c.oneOf(relation, "kind", path, RELATION_KINDS);
+    c.oneOf(relation, "onDelete", path, REFERENTIAL_ACTIONS);
+    c.oneOf(relation, "onUpdate", path, REFERENTIAL_ACTIONS);
+
+    const from = ref(relation, "from", path);
+    const to = ref(relation, "to", path);
+    if (!from || !to) return;
+
+    if (from === to) return void c.add(path, `column ${from} can't reference itself`);
+
+    const id = `${from} -> ${to}`;
+    if (seen.has(id)) return void c.add(path, `duplicated relation ${id}`);
+    seen.add(id);
+  });
+
+  return c.issues.length ? { ok: false, issues: c.issues } : { ok: true, value: input as DbSchema };
+}
+
+export function validatePositions(input: unknown): Result<DbPositions> {
+  const c = checker();
+
+  if (!c.object(input, "", ["$schema", "version", "tables"])) return { ok: false, issues: c.issues };
+
+  c.string(input, "$schema", "", true);
+  c.version(input, "");
+
+  const tables = input.tables;
+
+  if (tables === undefined) {
+    c.add("tables", "is required");
+  } else if (!isObject(tables)) {
+    c.add("tables", `expected object, got ${describe(tables)}`);
+  } else {
+    for (const [name, point] of Object.entries(tables)) {
+      // JSON.stringify keeps the name readable also when it has dots or spaces in it
+      const path = `tables[${JSON.stringify(name)}]`;
+      if (!c.object(point, path, ["x", "y"])) continue;
+      c.number(point, "x", path);
+      c.number(point, "y", path);
+    }
+  }
+
+  return c.issues.length ? { ok: false, issues: c.issues } : { ok: true, value: input as DbPositions };
+}
+
+function assert<T>(what: string, result: Result<T>): T {
+  if (result.ok) return result.value;
+  throw th(`invalid ${what}:\n${result.issues.map((issue) => `  ${formatIssue(issue)}`).join("\n")}`);
+}
+
+export const assertSchema = (input: unknown) => assert("schema", validateSchema(input));
+
+export const assertPositions = (input: unknown) => assert("positions", validatePositions(input));
