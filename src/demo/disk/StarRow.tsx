@@ -1,6 +1,6 @@
 /**
  * Demo of a custom row of <DbDiagram /> and of the metadata (not a part of the component, it lives next to
- * App.tsx on purpose): the default row with one thing added, a star which is kept in the metadata of the column.
+ * DemoDisk.tsx on purpose): the default row with one thing added, a star which is kept in the metadata of the column.
  *
  *   <DbDiagram<DemoTypes> renderRow={StarRow} ... />
  *
@@ -13,9 +13,9 @@
  * props.meta and props.onMeta() below are typed.
  */
 
-import RowView from "./dbdiagram/RowView.tsx";
-import type { DbNotes, DbPositions, DbSchema } from "./dbdiagram/schema.ts";
-import type { RowProps } from "./dbdiagram/types.ts";
+import RowView from "../../dbdiagram/RowView.tsx";
+import type { DbNotes, DbPositions, DbSchema } from "../../dbdiagram/schema.ts";
+import type { RowProps } from "../../dbdiagram/types.ts";
 
 // metadata of a table: none in this demo. Of a column: the star
 type ColumnMeta = { starred?: boolean };

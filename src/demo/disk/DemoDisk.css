@@ -1,4 +1,4 @@
-/* layout of the demo (App.tsx): bar on the top, the diagram filling the rest, JSON panel on the right */
+/* layout of the demo (DemoDisk.tsx): bar on the top, the diagram filling the rest, JSON panel on the right */
 
 .app {
   display: flex;

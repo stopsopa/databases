@@ -6,27 +6,12 @@
       "y": 24
     },
     "categories": {
-      "x": 786,
-      "y": 19
+      "x": 807,
+      "y": 53
     },
     "products": {
       "x": 537,
-      "y": 343,
-      "bezier": [
-        {
-          "column": "category_id",
-          "to": {
-            "table": "categories",
-            "column": "id"
-          },
-          "points": [
-            {
-              "x": 1299,
-              "y": 276
-            }
-          ]
-        }
-      ]
+      "y": 343
     },
     "orders": {
       "x": 35,

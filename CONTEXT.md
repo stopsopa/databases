@@ -20,7 +20,7 @@ Repository: https://github.com/stopsopa/databases
     of a config file. What a file needs, it imports itself;
   - the only things allowed outside are npm packages (now: `react`, `interestfor`). A new one has to be really
     needed, and has to be added to the list in the top comment of `DbDiagram.tsx` and in "Application" below;
-  - nothing specific to this repository gets in: the demo (`src/App.tsx`, `api.ts`, `data/`) uses the
+  - nothing specific to this repository gets in: the demos (`src/demo/`, `api.ts`, `data/`) use the
     component, never the other way round;
   - check before finishing: `grep -rnE '^import .*"\.\./' src/dbdiagram` prints nothing.
 - **No `title` attribute for hints, use the `popover-react-tooltip` skill instead.** Every time you would reach for
@@ -49,8 +49,10 @@ Everything lives in the root of the repository, there are no workspaces or sub-p
 ```
 index.html            entry of Vite, loads /src/main.tsx
 src/
-  main.tsx            mounts <App /> in #root, in StrictMode
-  App.tsx, *.css      demo of the component: loads/saves the JSON files through api.ts
+  main.tsx            mounts <Demos /> in #root, in StrictMode
+  demo/               demos of the component, see "Demos"
+    Demos.tsx         the home page: list of demos + the page of the opened one (#/<slug>)
+    disk/DemoDisk.tsx the first demo: loads/saves the JSON files through api.ts
   dbdiagram/          the component, see "Application"
                       popover/ and textarea/ inside: files of skills, copied as they are
 data/                 JSON files of the demo, read and written by api.ts
@@ -115,7 +117,7 @@ notes: DbNotes }` (`types.ts`). `DbSchema<TableMeta, ColumnMeta>` types `meta`, 
   defaults of the props `renderTable` / `renderRow`. They are rendered as components and get `meta`, `onMeta()`,
   the callbacks for every change and `root` (attributes which have to be spread on the outermost element: the
   diagram finds rows and measures tables by them). A custom one has to keep the heights from `layout.ts`.
-  The simplest custom one wraps the default and adds children: `src/StarRow.tsx` (demo, outside of the component)
+  The simplest custom one wraps the default and adds children: `src/demo/disk/StarRow.tsx` (demo, outside of the component)
   does it for rows and keeps a star in `meta` of a column. New UI of a row / table goes to these two files.
 - `DbNotes.tables[name]` is `{ note?, columns?: { [column]: note } }`, a note is `{ type, note }` (both strings):
   one for a table, one for each column. Written in `<NoteDialog />`, opened by the pencil of a table or of
@@ -146,6 +148,21 @@ notes: DbNotes }` (`types.ts`). `DbSchema<TableMeta, ColumnMeta>` types `meta`, 
   calculated from them, only the width of a table is measured in the DOM.
 - A column has `default` (optional, any of string, number, boolean, null), independent from `nullable`.
   `parseDefault()` / `formatDefault()` in `edit.ts` translate between it and the text typed in the UI.
+
+### Demos
+
+The home page (`src/demo/Demos.tsx`, rendered by `main.tsx`) lists the demos, a click opens one under a bar with
+a link back. The address is in the hash (`#/`, `#/<slug>`), no router and no setup of the server.
+
+A demo is `src/demo/<directory named after its purpose>/Demo<Name>.tsx`: a default export of a component which
+fills its parent. Files only that demo needs (css, custom rows) live in the same directory. To add one: create
+the file and add an entry to `DEMOS` in `Demos.tsx` (slug, title, `lazy(() => import(...))`). The home page is
+just a list of links, so the title has to say what the demo presents.
+Demos import from `src/dbdiagram/`, never the other way round.
+
+| Demo   | Directory        | What it shows                                                                          |
+| ------ | ---------------- | -------------------------------------------------------------------------------------- |
+| `disk` | `src/demo/disk/` | Documents in files on the disk through `api.ts`, live JSON panel, custom row + `meta`. |
 
 ### Files of skills
 
@@ -178,7 +195,7 @@ Hints are tooltips of the `popover-react-tooltip` skill, never the `title` attri
   are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.
 - Styles of a tooltip: `.dbd-tip` in `DbDiagram.css`. Never set `display` on it (a closed popover would show).
 
-The demo (`src/App.tsx`) keeps the three documents in three files, `data/schema.json`, `data/positions.json`
+The demo "disk" (`src/demo/disk/DemoDisk.tsx`) keeps the three documents in three files, `data/schema.json`, `data/positions.json`
 and `data/notes.json` (the last two don't exist until a table was moved / a note was written), through `api.ts`:
 `GET /api/diagram`, `PUT /api/schema`, `PUT /api/positions`, `PUT /api/notes`, `DELETE /api/positions` (env var
 `DATA_DIR` moves the directory). `schema.ts` is imported by node too (`api.ts` validates what it
@@ -231,7 +248,7 @@ keep the list of commands a flat literal object, escape bash variables as `\${x}
 Both tsconfigs are `noEmit` (tsc only checks, Vite and node do the rest) and share:
 
 - `verbatimModuleSyntax`: types have to be imported with `import type`.
-- `allowImportingTsExtensions`: imports carry the real extension (`import App from "./App.tsx"`). In node code it is
+- `allowImportingTsExtensions`: imports carry the real extension (`import Demos from "./demo/Demos.tsx"`). In node code it is
   required, node doesn't guess extensions.
 - `erasableSyntaxOnly`, `noUnusedLocals`, `noUnusedParameters`, `noFallthroughCasesInSwitch`.
 

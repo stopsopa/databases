@@ -1,5 +1,6 @@
 /**
- * Demo of <DbDiagram /> (src/dbdiagram/DbDiagram.tsx).
+ * Demo "disk" of <DbDiagram /> (src/dbdiagram/DbDiagram.tsx), listed in ../Demos.tsx: the documents of the diagram
+ * kept in files on the disk.
  *
  * Loads the three JSON documents from the disk through api.ts (data/schema.json, data/positions.json,
  * data/notes.json), gives them to
@@ -18,14 +19,14 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import DbDiagram from "./dbdiagram/DbDiagram.tsx";
-import { formatIssue, validateNotes, validatePositions, validateSchema } from "./dbdiagram/schema.ts";
-import type { DbNotes, DbPositions, DbSchema, Result } from "./dbdiagram/schema.ts";
+import DbDiagram from "../../dbdiagram/DbDiagram.tsx";
+import { formatIssue, validateNotes, validatePositions, validateSchema } from "../../dbdiagram/schema.ts";
+import type { DbNotes, DbPositions, DbSchema, Result } from "../../dbdiagram/schema.ts";
 import StarRow from "./StarRow.tsx";
 import type { DemoTypes } from "./StarRow.tsx";
-import "./App.css";
+import "./DemoDisk.css";
 
-const th = (msg: string) => new Error(`src/App.tsx error: ${msg}`);
+const th = (msg: string) => new Error(`src/demo/disk/DemoDisk.tsx error: ${msg}`);
 
 const pretty = (value: unknown) => (value === undefined ? "" : JSON.stringify(value, null, 2));
 
@@ -51,7 +52,7 @@ type Doc = {
 
 const doc = (value: unknown): Doc => ({ value, text: pretty(value), error: null });
 
-function App() {
+function DemoDisk() {
   const [schema, setSchema] = useState<Doc | null>(null);
   const [positions, setPositions] = useState<Doc>(doc(undefined));
   const [notes, setNotes] = useState<Doc>(doc(undefined));
@@ -137,7 +138,6 @@ function App() {
   return (
     <div className="app">
       <header className="app-bar">
-        <strong>DbDiagram</strong>
         <button type="button" onClick={load}>
           Reload from the disk
         </button>
@@ -212,4 +212,4 @@ function Editor(props: { title: string; doc: Doc; onChange: (text: string) => vo
   );
 }
 
-export default App;
+export default DemoDisk;
