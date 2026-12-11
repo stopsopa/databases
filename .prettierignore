@@ -11,3 +11,4 @@ preprocessed.js
 vite.config.*
 /src/dbdiagram/popover/
 /src/dbdiagram/textarea/
+/src/wc/popover/

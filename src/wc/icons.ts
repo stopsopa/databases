@@ -1,13 +1,14 @@
 /**
- * Icons of the buttons of <DbDiagram />: inline svg, drawn with a stroke in the color of the text around
- * (currentColor), sized by css (.dbd-svg in DbDiagram.css, 1em by default so they follow the font size).
+ * Icons of the buttons of <db-diagram>: inline svg, drawn with a stroke in the color of the text around
+ * (currentColor), sized by css (.dbd-svg, 1em by default so they follow the font size).
  *
- *   <Icon name="undo" />
+ *   button.append(icon("undo"));
  *
- * They are decoration (aria-hidden): a button with only an icon in it needs aria-label, and a tooltip
- * (popover-react-tooltip) instead of a title.
+ * They are decoration (aria-hidden): a button with only an icon in it needs aria-label and a tooltip.
  * A new icon: add its paths to ICONS, drawn in the 24 x 24 box with a 2px stroke like the others.
  */
+
+import { s } from "./dom.ts";
 
 const ICONS = {
   undo: ["M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"],
@@ -31,21 +32,19 @@ const ICONS = {
 
 export type IconName = keyof typeof ICONS;
 
-export default function Icon({ name }: { name: IconName }) {
-  return (
-    <svg
-      className="dbd-svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      aria-hidden="true"
-    >
-      {ICONS[name].map((d) => (
-        <path key={d} d={d} />
-      ))}
-    </svg>
+export function icon(name: IconName): SVGSVGElement {
+  return s(
+    "svg",
+    {
+      class: "dbd-svg",
+      viewBox: "0 0 24 24",
+      fill: "none",
+      stroke: "currentColor",
+      "stroke-width": "2",
+      "stroke-linecap": "round",
+      "stroke-linejoin": "round",
+      "aria-hidden": "true",
+    },
+    ...ICONS[name].map((d) => s("path", { d })),
   );
 }

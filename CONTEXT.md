@@ -11,21 +11,24 @@ Repository: https://github.com/stopsopa/databases
 - **Keep this file up to date.** It is the structure information for future AI conversations. Whenever a change
   makes something here stale or adds something a newcomer has to know (new file or directory, new command, new
   prop / event / field of the JSON documents, new convention), update this file in the same piece of work.
-- **`src/dbdiagram/` has to be ready, at all times, to be taken to a different project and used right from
-  there.** It is important: copying that one directory (plus installing the npm packages it names) has to be
-  all it takes. So with every change:
-  - everything the component needs lives inside of `src/dbdiagram/`: code, css, files of skills it is built with.
-    Nothing in it imports from elsewhere in `src/` or from the root of the repository (no `../` leaving it);
-  - it needs no setup outside of itself: no import in `main.tsx`, no global css, no change of `index.html` or
-    of a config file. What a file needs, it imports itself;
-  - the only things allowed outside are npm packages (now: `react`, `interestfor`). A new one has to be really
-    needed, and has to be added to the list in the top comment of `DbDiagram.tsx` and in "Application" below;
-  - nothing specific to this repository gets in: the demos (`src/demo/`, `api.ts`, `data/`) use the
-    component, never the other way round;
-  - check before finishing: `grep -rnE '^import .*"\.\./' src/dbdiagram` prints nothing.
-- **No `title` attribute for hints, use the `popover-react-tooltip` skill instead.** Every time you would reach for
-  `title="..."` on an element (also `<title>` inside svg), load that skill and build the tooltip the way it says.
-  It is already set up, see "Tooltips" below: no `title` attribute is left in `src/dbdiagram/`.
+- **`src/wc/` has to be ready, at all times, to be taken to a different project and used right from there.**
+  It is the web component `<db-diagram>`, the thing everything else here is built on. Copying that one directory
+  has to be all it takes. So with every change:
+  - everything it needs lives inside of `src/wc/`: code, css, files of skills it is built with. Nothing in it
+    imports from elsewhere in `src/` or from the root of the repository (no `../` leaving it);
+  - no dependencies: no npm package, no framework (no React). If one ever becomes really needed, name it in
+    the top comment of `src/wc/index.ts` and in "Application" below;
+  - it needs no setup outside of itself: no global css, no change of `index.html` or of a config file.
+    Importing `src/wc/index.ts` registers the element, what a file needs it imports itself;
+  - nothing specific to this repository gets in: the demos (`src/demo/`, `api.ts`, `data/`) and the React
+    wrapper (`src/dbdiagram/`) use it, never the other way round;
+  - check before finishing: `grep -rnE '^import .*"\.\./' src/wc` prints nothing.
+- **`src/dbdiagram/` is the React wrapper of it and has to stay thin and portable too**: taken together with
+  `src/wc/` (placed next to each other) it has to work in another project. It imports only from `../wc/`, `react`
+  and `react-dom`. No logic of the diagram goes there: a new feature is built in `src/wc/` and, when it has
+  an interface, exposed by the wrapper as a prop.
+- **No `title` attribute for hints** (also no `<title>` inside svg). In `src/wc/` a hint is `setTip(element, text)`
+  of `tips.ts` (see "Tooltips" below). In React code outside of the diagram use the `popover-react-tooltip` skill.
 
 ## Stack
 
@@ -53,8 +56,10 @@ src/
   demo/               demos of the component, see "Demos"
     Demos.tsx         the home page: list of demos + the page of the opened one (#/<slug>)
     disk/DemoDisk.tsx the first demo: loads/saves the JSON files through api.ts
-  dbdiagram/          the component, see "Application"
-                      popover/ and textarea/ inside: files of skills, copied as they are
+    wc/DemoWc.tsx     the web component used directly, with plain DOM
+  wc/                 the web component <db-diagram>: the whole diagram, see "Application"
+                      popover/ inside: files of skills, copied as they are
+  dbdiagram/          the React component <DbDiagram />: a thin wrapper of src/wc/
 data/                 JSON files of the demo, read and written by api.ts
 public/               files copied to dist as they are (favicon.svg, icons.svg)
 dist/                 output of the build, ignored by git, served by server.ts
@@ -73,81 +78,100 @@ tsconfig.node.json    node code: include ["vite.config.ts", "server.ts", "api.ts
 
 ## Application
 
-`src/dbdiagram/` is self-contained and portable: **everything the component needs has to live in this one
-directory**, so it can be copied to another project as it is. Outside of it only npm packages are allowed (now:
-`react`, `interestfor`). Nothing in it may import from elsewhere in `src/`, and nothing has to be set up in
-`main.tsx`. Files of skills the component uses are copied into it too (`popover/`, `textarea/`). Every file starts
-with a comment explaining it:
+The diagram is a **web component**, `<db-diagram>`, in `src/wc/`: a custom element with a shadow root, written
+in plain TypeScript with no framework and no dependencies. The React component `<DbDiagram />` in
+`src/dbdiagram/` is a thin wrapper of it. Every file starts with a comment explaining it.
 
-| File             | What it is                                                                                         |
-| ---------------- | -------------------------------------------------------------------------------------------------- |
-| `schema.ts`      | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbNotes`) as types + validators.       |
-| `layout.ts`      | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
-| `notes.ts`       | Pure functions for the notes document (`DbNotes`): get, set, rename, prune, used types.            |
-| `edit.ts`        | Pure functions for every change of the schema the UI can make.                                     |
-| `DbDiagram.tsx`  | The component: canvas, relations, toolbar, history. Props in, `onSchemas`... events out.           |
-| `types.ts`       | `DiagramTypes` (the type parameter of the component) and `RowProps` / `TableProps`. Types only.    |
-| `TableView.tsx`  | The default function rendering a table (prop `renderTable`).                                       |
-| `RowView.tsx`    | The default function rendering a row = a column of a table (prop `renderRow`).                     |
-| `parts.tsx`      | Pieces tables and rows are built of: `Tip`, `Tips`, `Editable`, `NoteButton`.                      |
-| `tips.ts`        | `TIPS` (texts of shared tooltips) and `hint()`.                                                    |
-| `io.ts`          | "Save" / "Load" of the component: the documents as files of the user (separate, zip, combined).    |
-| `zip.ts`         | Minimal zip writer and reader for the browser, no dependencies. Used by `io.ts`.                   |
-| `icons.tsx`      | `<Icon name="..." />`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.       |
-| `NoteDialog.tsx` | The modal dialog a note is written in (+ `NoteDialog.css`), used by `DbDiagram.tsx`.               |
-| `NoteView.tsx`   | How a note is shown in the tooltip of its pencil (+ `NoteView.css`): the place to change its look. |
-| `DbDiagram.css`  | Its styles, scoped under `.dbd`.                                                                   |
+`src/wc/` (portable on its own):
 
-How the component works (details are in the top comment of `DbDiagram.tsx`):
+| File              | What it is                                                                                         |
+| ----------------- | -------------------------------------------------------------------------------------------------- |
+| `index.ts`        | The entry: importing it registers `<db-diagram>` and exports everything a page needs.              |
+| `db-diagram.ts`   | The element (`DbDiagramElement`): properties, events, canvas, relations, toolbar, history.         |
+| `db-diagram.css`  | All its styles, adopted into the shadow root (imported as text: `?inline`).                        |
+| `types.ts`        | `DiagramTypes` (the type parameter), `RowProps` / `TableProps`, `RowRenderer` / `TableRenderer`.   |
+| `table.ts`        | `defaultRenderTable()`: the default function drawing a table, `tableExtra()`.                      |
+| `row.ts`          | `defaultRenderRow()`: the default function drawing a row, `rowExtra()`, `editable()`.              |
+| `note.ts`         | `defaultRenderNote()` (a note in its tooltip) and the modal dialog a note is written in.           |
+| `tips.ts`         | `TIPS` (texts), `setTip()` and the mechanism of tooltips.                                          |
+| `icons.ts`        | `icon(name)`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.                |
+| `dom.ts`          | `h()` / `s()` to create html / svg elements, `keyed()` to keep a list of children in sync.         |
+| `schema.ts`       | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbNotes`) as types + validators.       |
+| `layout.ts`       | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
+| `notes.ts`        | Pure functions for the notes document (`DbNotes`): get, set, rename, prune.                        |
+| `edit.ts`         | Pure functions for every change of the schema the UI can make.                                     |
+| `io.ts`, `zip.ts` | "Save" / "Load": the documents as files of the user (separate, zip, combined), a minimal zip.      |
+| `react.d.ts`      | Declares the `<db-diagram>` tag for JSX. Types only, projects without React can delete it.         |
+| `popover/`        | Files of skills, copied unchanged: `popover.css` (placement), `modal.js` (`<popover-modal>`).      |
 
-- Three documents in, three events out: `schemas` / `onSchemas`, `positions` / `onPositions`, `notes` /
-  `onNotes`. Props take objects (parsed JSON, never the text of it; a string fails the validation), events give
-  objects (`DbSchema`, `DbPositions`, `DbNotes`) ready for `JSON.stringify()`. `schemas` (tables, columns,
-  relations) is controlled by the parent, the component never keeps its own copy. `positions` and `notes` are
-  optional: without them tables are laid out in a cascade / there are no notes, and the component remembers
-  them itself.
+`src/dbdiagram/` (needs `src/wc/` next to it, `react`, `react-dom`):
+
+| File            | What it is                                                                                           |
+| --------------- | ---------------------------------------------------------------------------------------------------- |
+| `DbDiagram.tsx` | `<DbDiagram />`: props to properties of the element, its events to callbacks, portals for renderers. |
+| `types.ts`      | The types of the web component + `element` / `children` in the props of React renderers.             |
+| `RowView.tsx`   | `<RowView />`: the default row for a React custom row to wrap (calls `defaultRenderRow`).            |
+| `TableView.tsx` | `<TableView />`: the same for a table.                                                               |
+
+The interface of the element (details: top comment of `src/wc/db-diagram.ts`):
+
+| What                | Web component                                                       | React wrapper                         |
+| ------------------- | ------------------------------------------------------------------- | ------------------------------------- |
+| documents in        | properties `schemas`, `positions`, `notes` (objects, not JSON text) | props of the same names               |
+| documents out       | events `schemas`, `positions`, `notes` (`e.detail`), or `el.on()`   | `onSchemas`, `onPositions`, `onNotes` |
+| custom table / row  | properties `renderTable`, `renderRow`: `(props, element) => void`   | the same props, React components      |
+| custom note tooltip | property `renderNote`: `(note, box) => void`                        | prop `renderNote`                     |
+| custom css          | property `css` (string / `CSSStyleSheet` / array), `--dbd-*`, parts | prop `css`                            |
+| options             | `generateName`, `viewPadding`, `noteMaxWidth`, `noteMaxHeight`      | props of the same names               |
+| methods             | `undo()`, `redo()`, `fit()`, `save(format)`, `load(files)`          | not exposed                           |
+
+How it works:
+
+- The element keeps the three documents itself. A change made in the UI updates them, redraws and fires the
+  event of each document which changed. Setting a property replaces that document. The React wrapper gives
+  a prop to the element only when it changed by identity: passing back what a callback gave is a no-op, and
+  a prop left undefined never resets what the user did.
+- Everything is validated (`schema.ts`): invalid input shows the list of problems instead of the diagram, a
+  change which would break the schema is refused with a message.
+- Shadow DOM: the css of the page doesn't reach the inside and the other way round. Styling from outside:
+  `--dbd-*` variables on the element, `::part(table | header | row | toolbar)`, and the `css` property, which
+  is also how what a custom row / table adds gets styled.
+- No framework inside. `render()` of the element runs after every change (batched in a microtask) and updates
+  the DOM in place: `keyed()` keeps the elements of tables, rows and relations, their content is updated, not
+  rebuilt (so an input being edited or a hovered element survives a redraw). Listeners are added once and read
+  the current props from a `WeakMap`.
+- Rendering of a table and of a row: the diagram creates and owns the element of each table and row (class,
+  `data-*`, position) and calls `renderTable(props, element)` / `renderRow(props, element)` to fill it, again
+  on every change with the same element. Defaults: `table.ts`, `row.ts`. A custom one usually calls the default
+  and adds to `tableExtra(el)` / `rowExtra(el)`. The heights from `layout.ts` have to be kept. In React the
+  wrapper turns these calls into portals rendering the given component into that element.
 - Metadata: a table and a column of the schema can carry `meta`, any JSON value of the application. The
-  component never reads or validates what is in it, it only carries it through every operation (edits in
-  `edit.ts` spread what they don't know), undo, save and load.
-- Generic: `<DbDiagram<T> ...>` where `T extends DiagramTypes = { schema: DbSchema; positions: DbPositions;
-notes: DbNotes }` (`types.ts`). `DbSchema<TableMeta, ColumnMeta>` types `meta`, and from `T` follow the types of
-  the events and of the props of the render functions. Inside, `Canvas` works on the base types and casts back
-  to `T` in `emit()` and where the props of rows / tables are built: keep it that way, don't spread casts.
-- Rendering of a table and of a row is not in `DbDiagram.tsx`: it is in `TableView.tsx` and `RowView.tsx`, the
-  defaults of the props `renderTable` / `renderRow`. They are rendered as components and get `meta`, `onMeta()`,
-  the callbacks for every change and `root` (attributes which have to be spread on the outermost element: the
-  diagram finds rows and measures tables by them). A custom one has to keep the heights from `layout.ts`.
-  The simplest custom one wraps the default and adds children: `src/demo/disk/StarRow.tsx` (demo, outside of the component)
-  does it for rows and keeps a star in `meta` of a column. New UI of a row / table goes to these two files.
-- `DbNotes.tables[name]` is `{ note?, columns?: { [column]: note } }`, a note is `{ type, note }` (both strings):
-  one for a table, one for each column. Written in `<NoteDialog />`, opened by the pencil of a table or of
-  a column: `type` is picked from `NOTE_TYPES` in `schema.ts` (`markdown`, `text`; the spec accepts any string),
-  the text is a textarea growing with its content. Saving an empty text removes the note.
-- "Save" and "Load" in the toolbar are dropdown menus (see "Files of skills"), everything happens in the browser
-  (`io.ts`). What is saved is named by the prop `generateName` (a function called on every save, default
-  `defaultGenerateName()`: time of saving + `_default_project_name`): one combined JSON `<name>.json`
-  (`{ schema, positions, notes }`), a zip `<name>.zip` with `<name>/schema.json`... in it, or separate files in
-  a directory `<name>/` (the user picks where, `showDirectoryPicker`; browsers without it download
-  `<name>__schema.json`...). Loading recognises the format by content (`readFiles()`), validates, loads nothing
-  when anything is wrong, and goes through `apply()` as one undoable operation. Documents which are not in the
-  loaded files stay as they are.
-- Other props of `<DbDiagram />`: `noteMaxWidth` / `noteMaxHeight` (the biggest size of the tooltip showing
-  a note, default 320 / 240, number = px or a css length; passed to the css as `--dbd-note-max-*`), `viewPadding`,
-  `className`.
-- The order of `columns` in the schema is the order in the table, the grip on the left of a column drags it
-  up or down (`moveColumn()` in `edit.ts`).
+  diagram never reads or validates what is in it, it carries it through every operation (edits in `edit.ts`
+  spread what they don't know), undo, save and load. Renderers get `meta` and `onMeta()`.
+- Generic: `DbDiagramElement<T>` / `<DbDiagram<T>>` where `T extends DiagramTypes = { schema: DbSchema;
+positions: DbPositions; notes: DbNotes }`. `DbSchema<TableMeta, ColumnMeta>` types `meta`, and from `T` follow
+  the types of the events and of the props of the renderers. Inside, the element works on the base types.
+- Every change of the documents goes through `change(schema, positions, notes)` in `db-diagram.ts` (null: not
+  changed): it validates, records one step of the undo / redo history (a snapshot of all three documents) and
+  fires the events. A new operation has to go through it too.
 - Tables and columns are identified by name, there are no ids. Renaming cascades to relations, positions and
   notes, removing drops what belonged to the removed thing from all three documents.
 - `DbPositions.tables[name]` is `{ x, y, bezier? }`. `bezier` holds the points the lines of relations are led
   through by hand, kept on the table with the foreign key: `[{ column, to: { table, column }, points: [{ x, y }] }]`,
   absolute canvas coordinates. Points follow a table being dragged (`shiftRoutes()` in `layout.ts`).
-- Every change of the documents goes through `apply(schema, positions, notes)` in `DbDiagram.tsx` (null: not
-  changed): it validates, records one step of the undo / redo history (kept inside of the component, a snapshot
-  of all three documents) and emits. A new operation has to go through it too.
-- Heights of the parts of a table are constants in `layout.ts` shared with the css as variables: lines are
-  calculated from them, only the width of a table is measured in the DOM.
+- `DbNotes.tables[name]` is `{ note?, columns?: { [column]: note } }`, a note is `{ type, note }` (both strings).
+  Written in the modal dialog of `note.ts`: `type` is picked from `NOTE_TYPES` in `schema.ts` (`markdown`,
+  `text`; the spec accepts any string). Saving an empty text removes the note.
 - A column has `default` (optional, any of string, number, boolean, null), independent from `nullable`.
   `parseDefault()` / `formatDefault()` in `edit.ts` translate between it and the text typed in the UI.
+- The order of `columns` in the schema is the order in the table, the grip on the left of a column drags it.
+- "Save" and "Load" (`io.ts`): what is saved is named by `generateName()` (default: time of saving +
+  `_default_project_name`): one combined JSON `<name>.json`, a zip `<name>.zip` with `<name>/schema.json`... in
+  it, or separate files in a directory `<name>/` (the user picks where, `showDirectoryPicker`; browsers without
+  it download `<name>__schema.json`...). Loading recognises the format by content, validates, loads nothing
+  when anything is wrong, and is one undoable operation.
+- Heights of the parts of a table are constants in `layout.ts` given to the css as variables: lines are
+  calculated from them, only the width of a table is measured in the DOM.
 
 ### Demos
 
@@ -158,42 +182,41 @@ A demo is `src/demo/<directory named after its purpose>/Demo<Name>.tsx`: a defau
 fills its parent. Files only that demo needs (css, custom rows) live in the same directory. To add one: create
 the file and add an entry to `DEMOS` in `Demos.tsx` (slug, title, `lazy(() => import(...))`). The home page is
 just a list of links, so the title has to say what the demo presents.
-Demos import from `src/dbdiagram/`, never the other way round.
+Demos import from `src/dbdiagram/` and `src/wc/`, never the other way round.
 
-| Demo   | Directory        | What it shows                                                                          |
-| ------ | ---------------- | -------------------------------------------------------------------------------------- |
-| `disk` | `src/demo/disk/` | Documents in files on the disk through `api.ts`, live JSON panel, custom row + `meta`. |
+| Demo   | Directory        | What it shows                                                                                                 |
+| ------ | ---------------- | ------------------------------------------------------------------------------------------------------------- |
+| `disk` | `src/demo/disk/` | The React component: documents in files on the disk (`api.ts`), live JSON panel, a React custom row + `meta`. |
+| `wc`   | `src/demo/wc/`   | The web component used with plain DOM: properties, events, `renderRow`, `css`.                                |
 
 ### Files of skills
 
-`src/dbdiagram/popover/` and `src/dbdiagram/textarea/` hold files copied unchanged from skills. They are in `.prettierignore` and in the
-ignores of `eslint.config.js`: don't format or edit them, a needed change belongs upstream (tell the user).
+`src/wc/popover/` holds files copied unchanged from skills. They are in `.prettierignore` and in the ignores of
+`eslint.config.js`: don't format or edit them, a needed change belongs upstream (tell the user).
 
-| Skill                         | Files                                                                            | Used by                                   |
-| ----------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- |
-| `popover-react-tooltip`       | `popover.css`, `popover.js` (+ `.d.ts`), `popover-react.d.ts`, npm `interestfor` | `DbDiagram.tsx`                           |
-| `popover-react-dropdown-menu` | `popover.css` (the same file)                                                    | `DbDiagram.tsx` (`.dbd-menu`: Save, Load) |
-| `popover-react-modal-dialog`  | `PopoverModal.tsx`, `modal.js` (+ `.d.ts`)                                       | `NoteDialog.tsx`                          |
-| `textarea-resize`             | `textareaResize.ts`, `addCss.ts`                                                 | `NoteDialog.tsx`                          |
+| Skill                                          | Files                  | Used for                                           |
+| ---------------------------------------------- | ---------------------- | -------------------------------------------------- |
+| `popover-*-tooltip`, `popover-*-dropdown-menu` | `popover.css`          | placement of tooltips and of the Save / Load menus |
+| `popover-*-modal-dialog`                       | `modal.js` (+ `.d.ts`) | `<popover-modal>`, the dialog of a note            |
 
-They are imported by the components which use them, not by `main.tsx`, so the components stay self-contained.
-A modal of the skill stays rendered while closed (never `{open && <Modal>}`). A textarea of `textarea-resize` needs
-a `data-textareaautoresize` id unique on the page and no `height` in css.
+Not everything of the skills can be used inside of a shadow root, which is why these are gone from the project:
+`popover.js` and the `interestfor` polyfill (they look elements up in the document: tooltips are done by
+`tips.ts` with the same native Popover API), `PopoverModal.tsx` (React), and `textarea-resize` (it watches the
+document: the textarea of a note grows by a few lines of `note.ts`).
 
 ### Tooltips
 
-Hints are tooltips of the `popover-react-tooltip` skill, never the `title` attribute:
+Never the `title` attribute. In `src/wc/`:
 
-- `src/dbdiagram/popover/` holds the files of the skill (`popover.css`, `popover.js`, `popover.d.ts`, `popover-react.d.ts`),
-  copied unchanged and listed in `.prettierignore`. The polyfill is the npm package `interestfor`. All three are
-  imported by `DbDiagram.tsx` itself (not by `main.tsx`), so the component stays self-contained.
-- A `<button>` gets `interestfor={id}`, any other element `{...hint(id)}` (`popoverTarget` + `data-popover-hover`).
-  An icon-only button also gets `aria-label`.
-- Texts used in many places are in the `TIPS` object in `tips.ts`, rendered once per instance by `<Tips />`
-  and shared by id (`tid` + key). Texts of one table (comments, colors) are `<Tip>` elements next to their anchor.
-- A tooltip can't be anchored to an svg element. That is why the points of a line and the bar of the selected line
-  are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.
-- Styles of a tooltip: `.dbd-tip` in `DbDiagram.css`. Never set `display` on it (a closed popover would show).
+- `setTip(element, "text")` (or `{ note }` for a note, `null` to remove) marks an element. One `popover="hint"`
+  element per diagram shows all tooltips: `installTooltips()` in `tips.ts` watches the pointer and the keyboard
+  focus, fills it and opens it next to the element. Placement classes come from `popover/popover.css`
+  (`{ where: "left" }`...). Texts used in many places are in `TIPS`.
+- An icon-only button also gets `aria-label`.
+- A tooltip can't be anchored to an svg element. That is why the points of a line and the bar of the selected
+  line are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.
+- Styles of a tooltip: `.dbd-tip` in `db-diagram.css`. Never set `display` on it (a closed popover would show).
+- The Save / Load menus are a `<button popovertarget>` + `<ul popover="auto">` in the same shadow root: native.
 
 The demo "disk" (`src/demo/disk/DemoDisk.tsx`) keeps the three documents in three files, `data/schema.json`, `data/positions.json`
 and `data/notes.json` (the last two don't exist until a table was moved / a note was written), through `api.ts`:

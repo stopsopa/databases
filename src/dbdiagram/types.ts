@@ -1,135 +1,45 @@
 /**
- * The types <DbDiagram /> is generic over, and the props of the two functions which render a table and a row.
- *
- * The component takes ONE type parameter describing its three documents:
- *
- *   type DiagramTypes = { schema: DbSchema; positions: DbPositions; notes: DbNotes };   // the base form
- *
- * Give your own to say what the metadata of tables and columns is (Table.meta, Column.meta of ./schema.ts):
- *
- *   type TableMeta = { owner: string };
- *   type ColumnMeta = { pii?: boolean };
+ * Types of the React component <DbDiagram /> (./DbDiagram.tsx). It is a wrapper of the web component
+ * <db-diagram> (../wc/), so these are the types of the web component (../wc/types.ts, read the comments there)
+ * plus what React adds to the props of the two functions rendering a table and a row.
  *
  *   type Mine = {
- *     schema: DbSchema<TableMeta, ColumnMeta>;
+ *     schema: DbSchema<{ owner: string }, { pii?: boolean }>;   // meta of a table, meta of a column
  *     positions: DbPositions;
  *     notes: DbNotes;
  *   };
  *
- *   <DbDiagram<Mine>
- *     schemas={schema}
- *     onSchemas={(next) => next.tables[0].meta?.owner}    // typed: string | undefined
- *     renderRow={MyRow}                                   // (props: RowProps<Mine>) => ...
- *     renderTable={MyTable}                               // (props: TableProps<Mine>) => ...
- *   />
- *
- * Everything else follows from it: the events, the props of renderRow / renderTable, `meta` and onMeta() in them.
- * Each of the three members only has to be assignable to its base type, so they can be narrowed further.
- *
- * `meta` is always optional (`meta?:`): tables and columns created in the UI don't have one until onMeta() gives it.
- * The types are a promise of the caller: at runtime the component validates the documents against the base
- * spec only, what is inside of `meta` is not checked.
+ *   <DbDiagram<Mine> renderRow={MyRow} ... />        // function MyRow(props: RowProps<Mine>) { ... }
  *
  * Only types here, nothing at runtime.
  */
 
-import type { CSSProperties, PointerEvent, ReactNode } from "react";
-import type { DbNotes, DbPositions, DbSchema, Note, Point } from "./schema.ts";
+import type { ReactNode } from "react";
+import type { RowProps as BaseRowProps, TableProps as BaseTableProps } from "../wc/types.ts";
+import type { DiagramTypes } from "../wc/types.ts";
 
-export type DiagramTypes = {
-  schema: DbSchema;
-  positions: DbPositions;
-  notes: DbNotes;
-};
-
-// the types of a table, of a column and of their metadata, as the given documents define them
-export type TableOf<T extends DiagramTypes> = T["schema"]["tables"][number];
-export type ColumnOf<T extends DiagramTypes> = TableOf<T>["columns"][number];
-export type TableMetaOf<T extends DiagramTypes> = TableOf<T>["meta"];
-export type ColumnMetaOf<T extends DiagramTypes> = ColumnOf<T>["meta"];
+export type { ColumnMetaOf, ColumnOf, DiagramTypes, TableMetaOf, TableOf } from "../wc/types.ts";
 
 /**
- * Props of the function rendering one row (one column of a table): the prop renderRow of <DbDiagram />,
- * the default is ./RowView.tsx.
- *
- * What a custom one has to keep, the diagram relies on it:
- *   - {...root} on its outermost element: by these attributes the diagram finds the row a relation is dropped on
- *   - the height of the row (ROW_H of ./layout.ts, the css class of `root` sets it): lines of relations are
- *     calculated from it, not measured
+ * Props of the React component rendering one row: the prop renderRow of <DbDiagram />.
+ * What it returns is rendered inside of the element of the row, which the diagram creates and owns
+ * (class, data-*). Keep the height of the row.
  */
-export type RowProps<T extends DiagramTypes = DiagramTypes> = {
-  table: TableOf<T>;
-  column: ColumnOf<T>;
-  // position of the column in the table
-  index: number;
-  // column.meta
-  meta: ColumnMetaOf<T>;
-  // the note of the column (the third document)
-  note: Note | undefined;
-  // true while this column is being dragged to another place in the table
-  sorting: boolean;
-  // prefix of ids of the shared tooltips: `${tid}${key}` with a key of TIPS (./tips.ts)
-  tid: string;
-  // to spread on the outermost element
-  root: { className: string; "data-dbd-table": string; "data-dbd-column": string };
-  // whatever the caller wants to add to the row, the default row puts it before the pencil of the note
+export type RowProps<T extends DiagramTypes = DiagramTypes> = BaseRowProps<T> & {
+  // the element of the row what is returned gets rendered into. <RowView /> needs it: pass all props to it
+  element: HTMLElement;
+  // for <RowView />: what to add to the default row, it lands before the pencil of the note
   children?: ReactNode;
-
-  // Changes. Each is one operation of the diagram: validated, undoable, emitted through onSchemas.
-  // keys set to undefined are removed from the column
-  onUpdate: (patch: Partial<ColumnOf<T>>) => void;
-  // undefined removes the metadata
-  onMeta: (meta: ColumnMetaOf<T>) => void;
-  onRemove: () => void;
-  // opens the dialog of the note
-  onNote: () => void;
-  // for onPointerDown of the handles: start drawing a relation from this column / dragging it up or down
-  onStartLink: (e: PointerEvent) => void;
-  onStartSort: (e: PointerEvent) => void;
 };
 
 /**
- * Props of the function rendering one table: the prop renderTable of <DbDiagram />, the default is
- * ./TableView.tsx.
- *
- * What a custom one has to keep:
- *   - {...root} on its outermost element: position, stacking, the handler which drags the table, and the attribute
- *     the diagram measures the width by
- *   - the heights of what is above the rows (BORDER + HEADER_H of ./layout.ts) and of each row
- *   - {rows} rendered as they are, one under another
+ * Props of the React component rendering one table: the prop renderTable of <DbDiagram />.
+ * props.rows is the element with the rows (not a React node): a table of your own has to put it somewhere
+ * inside of props.element itself, <TableView /> does it.
  */
-export type TableProps<T extends DiagramTypes = DiagramTypes> = {
-  table: TableOf<T>;
-  // table.meta
-  meta: TableMetaOf<T>;
-  // the note of the table itself
-  note: Note | undefined;
-  // top left corner on the canvas (already in root.style)
-  at: Point;
-  // true while the table is being dragged
-  dragging: boolean;
-  // colors used by tables of the schema, offered when picking one
-  palette: string[];
-  // prefix of ids of the shared tooltips, see RowProps
-  tid: string;
-  // to spread on the outermost element
-  root: {
-    className: string;
-    style: CSSProperties;
-    "data-dbd-box": string;
-    onPointerDown: (e: PointerEvent) => void;
-  };
-  // the rows, already rendered with renderRow
-  rows: ReactNode;
-  // whatever the caller wants to add to the header, the default table puts it after the name
+export type TableProps<T extends DiagramTypes = DiagramTypes> = BaseTableProps<T> & {
+  // the element of the table what is returned gets rendered into
+  element: HTMLElement;
+  // for <TableView />: what to add to the default header, it lands after the name
   children?: ReactNode;
-
-  onRename: (name: string) => void;
-  // undefined: back to the default color
-  onColor: (color: string | undefined) => void;
-  // undefined removes the metadata
-  onMeta: (meta: TableMetaOf<T>) => void;
-  onRemove: () => void;
-  onAddColumn: () => void;
-  onNote: () => void;
 };

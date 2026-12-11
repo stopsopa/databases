@@ -13,7 +13,7 @@
 
 export type ZipFile = { name: string; data: Uint8Array<ArrayBuffer> };
 
-const th = (msg: string) => new Error(`src/dbdiagram/zip.ts error: ${msg}`);
+const th = (msg: string) => new Error(`src/wc/zip.ts error: ${msg}`);
 
 const LOCAL = 0x04034b50;
 const CENTRAL = 0x02014b50;

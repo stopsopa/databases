@@ -20,13 +20,20 @@
 
 import { useEffect, useRef, useState } from "react";
 import DbDiagram from "../../dbdiagram/DbDiagram.tsx";
-import { formatIssue, validateNotes, validatePositions, validateSchema } from "../../dbdiagram/schema.ts";
-import type { DbNotes, DbPositions, DbSchema, Result } from "../../dbdiagram/schema.ts";
+import { formatIssue, validateNotes, validatePositions, validateSchema } from "../../wc/schema.ts";
+import type { DbNotes, DbPositions, DbSchema, Result } from "../../wc/schema.ts";
 import StarRow from "./StarRow.tsx";
 import type { DemoTypes } from "./StarRow.tsx";
 import "./DemoDisk.css";
 
 const th = (msg: string) => new Error(`src/demo/disk/DemoDisk.tsx error: ${msg}`);
+
+// The star of StarRow.tsx. It is rendered inside of the diagram, which is a shadow root: the css of this page
+// doesn't reach it, the styles go in through the prop `css`
+const STAR_CSS = `
+  .app-star { padding: 0 2px; border: 0; background: none; color: var(--dbd-line); font-size: 13px; line-height: 1; }
+  .app-star.app-on { color: #e0a100; }
+`;
 
 const pretty = (value: unknown) => (value === undefined ? "" : JSON.stringify(value, null, 2));
 
@@ -160,6 +167,7 @@ function DemoDisk() {
             <DbDiagram<DemoTypes>
               key={mount}
               renderRow={stars ? StarRow : undefined}
+              css={STAR_CSS}
               schemas={schema.value}
               positions={positions.value}
               onSchemas={(next) => {

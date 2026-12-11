@@ -14,7 +14,7 @@
  */
 
 import RowView from "../../dbdiagram/RowView.tsx";
-import type { DbNotes, DbPositions, DbSchema } from "../../dbdiagram/schema.ts";
+import type { DbNotes, DbPositions, DbSchema } from "../../wc/schema.ts";
 import type { RowProps } from "../../dbdiagram/types.ts";
 
 // metadata of a table: none in this demo. Of a column: the star

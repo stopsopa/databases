@@ -33,6 +33,11 @@ const DEMOS: Demo[] = [
     title: "Diagram kept in JSON files on the disk (schema, positions, notes), with a live JSON editor",
     component: lazy(() => import("./disk/DemoDisk.tsx")),
   },
+  {
+    slug: "wc",
+    title: "The web component <db-diagram>: properties in, events out, custom row and css injected (no React inside)",
+    component: lazy(() => import("./wc/DemoWc.tsx")),
+  },
 ];
 
 const read = () => window.location.hash.replace(/^#\/?/, "");

@@ -1,9 +1,0 @@
-/* Styles of <NoteView />: the content of the tooltip of a note. The box of the tooltip is .dbd-tip (DbDiagram.css) */
-
-.dbd-note-view hr {
-  height: 1px;
-  margin: 4px 0;
-  border: 0;
-  background: currentcolor;
-  opacity: 0.35;
-}

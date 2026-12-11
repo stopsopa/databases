@@ -7,7 +7,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
   // src/dbdiagram/popover, src/dbdiagram/textarea: files of skills copied as they are, not ours to lint
-  globalIgnores(["dist", "src/dbdiagram/popover", "src/dbdiagram/textarea"]),
+  globalIgnores(["dist", "src/dbdiagram/popover", "src/dbdiagram/textarea", "src/wc/popover"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

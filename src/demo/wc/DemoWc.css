@@ -1,0 +1,39 @@
+/* layout of the demo (DemoWc.tsx): a bar with the options on the top, the element filling the rest */
+
+.demo-wc {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.demo-wc header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-h);
+}
+
+.demo-wc label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.demo-wc .app-status {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 12px;
+}
+
+/* the frame shows where the element starts and ends, it belongs to the demo */
+.demo-wc-frame {
+  flex: 1;
+  min-height: 0;
+  margin: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  overflow: hidden;
+}

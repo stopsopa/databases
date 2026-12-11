@@ -1,11 +1,17 @@
 /*
- * Styles of <DbDiagram />, everything is scoped under .dbd and prefixed with dbd-.
- * Heights of the parts of a table come from layout.ts as css variables (--dbd-header-h, --dbd-row-h,
- * --dbd-footer-h, --dbd-border): relations are drawn from these numbers, don't override them here.
- * Colors can be themed by overriding the variables below on .dbd.
+ * Styles of <db-diagram> (./db-diagram.ts), adopted into its shadow root: nothing here reaches the page and the
+ * css of the page doesn't reach here. What the page can do:
+ *   - set the --dbd-* variables below on the element (or any parent): db-diagram { --dbd-accent: crimson }
+ *   - style the parts: db-diagram::part(table | header | row | toolbar) { ... }
+ *   - inject any css into the shadow root: element.css = ".dbd-row { ... }"
+ * Heights of the parts of a table come from layout.ts as variables (--dbd-header-h, --dbd-row-h,
+ * --dbd-footer-h, --dbd-border): relations are drawn from these numbers, don't override them.
  */
 
-.dbd {
+:host {
+  display: block;
+  width: 100%;
+  height: 100%;
   --dbd-bg: #f6f7f9;
   --dbd-dot: #d5d9e0;
   --dbd-surface: #ffffff;
@@ -17,22 +23,10 @@
   --dbd-danger: #d43f3f;
   --dbd-relation: #8a94a6;
   --dbd-shadow: 0 1px 2px rgb(16 24 40 / 8%), 0 4px 12px rgb(16 24 40 / 8%);
-
-  position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  color: var(--dbd-text);
-  font:
-    13px/1.2 system-ui,
-    "Segoe UI",
-    Roboto,
-    sans-serif;
-  text-align: left;
 }
 
 @media (prefers-color-scheme: dark) {
-  .dbd {
+  :host {
     --dbd-bg: #14161b;
     --dbd-dot: #2b303a;
     --dbd-surface: #1e2129;
@@ -45,6 +39,20 @@
     --dbd-relation: #717b8e;
     --dbd-shadow: 0 1px 2px rgb(0 0 0 / 40%), 0 4px 12px rgb(0 0 0 / 35%);
   }
+}
+
+.dbd {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  color: var(--dbd-text);
+  font:
+    13px/1.2 system-ui,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  text-align: left;
 }
 
 .dbd *,
@@ -700,4 +708,123 @@
   background: var(--dbd-surface-2);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 12px;
+}
+
+/* ---- from NoteDialog.css */
+
+.dbd-note-dialog {
+  --modal-background: var(--dbd-surface);
+  --modal-color: var(--dbd-text);
+  --modal-title-color: var(--dbd-text);
+  --modal-border: 1px solid var(--dbd-line);
+  --modal-radius: 8px;
+}
+
+.dbd-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dbd-note-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dbd-note-form label > span {
+  color: var(--dbd-muted);
+  font-size: 12px;
+}
+
+.dbd-note-form select,
+.dbd-note-form textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 4px;
+  background: var(--dbd-bg);
+  color: var(--dbd-text);
+  font: inherit;
+  outline: none;
+}
+
+.dbd-note-form select {
+  align-self: flex-start;
+  min-width: 160px;
+}
+
+.dbd-note-form textarea {
+  width: 100%;
+  line-height: 1.4;
+}
+
+.dbd-note-form select:focus,
+.dbd-note-form textarea:focus {
+  border-color: var(--dbd-accent);
+}
+
+.dbd-note-dialog .dbd-note-cancel,
+.dbd-note-dialog .dbd-note-save {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 4px;
+  background: transparent;
+}
+
+.dbd-note-dialog .dbd-note-save {
+  border-color: var(--dbd-accent);
+  background: var(--dbd-accent);
+  color: #fff;
+}
+
+/* ---- from NoteView.css */
+
+.dbd-note-view hr {
+  height: 1px;
+  margin: 4px 0;
+  border: 0;
+  background: currentcolor;
+  opacity: 0.35;
+}
+
+/* the textarea of a note grows with its text (./note-dialog.ts sets the height) */
+.dbd-note-form textarea {
+  overflow: hidden;
+  resize: none;
+}
+
+/* where a custom row / table adds its own things (rowExtra(), tableExtra()) */
+.dbd-extra {
+  display: contents;
+}
+
+.dbd-edit {
+  display: contents;
+}
+
+popover-modal:not(:defined) {
+  display: none;
+}
+
+/* ---- only in the web component */
+
+/* display: flex of some classes would win over the hidden attribute */
+.dbd [hidden] {
+  display: none !important;
+}
+
+.dbd-canvas {
+  position: absolute;
+  inset: 0;
+}
+
+/* groups of elements with no box of their own: what is inside is laid out as if the group was not there */
+.dbd-layer {
+  display: contents;
+}
+
+/* the points of a line are shown while the pointer is over the line */
+.dbd-relation-controls.dbd-hot .dbd-waypoint {
+  opacity: 1;
 }

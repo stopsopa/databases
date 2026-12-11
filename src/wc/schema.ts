@@ -168,7 +168,7 @@ export type Issue = {
 
 export type Result<T> = { ok: true; value: T } | { ok: false; issues: Issue[] };
 
-const th = (msg: string) => new Error(`src/dbdiagram/schema.ts error: ${msg}`);
+const th = (msg: string) => new Error(`src/wc/schema.ts error: ${msg}`);
 
 export const formatIssue = (issue: Issue) => (issue.path ? `${issue.path}: ${issue.message}` : issue.message);
 

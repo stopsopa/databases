@@ -31,8 +31,8 @@
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
-import { formatIssue, validateNotes, validatePositions, validateSchema } from "./src/dbdiagram/schema.ts";
-import type { Result } from "./src/dbdiagram/schema.ts";
+import { formatIssue, validateNotes, validatePositions, validateSchema } from "./src/wc/schema.ts";
+import type { Result } from "./src/wc/schema.ts";
 
 const th = (msg: string) => new Error(`api.ts error: ${msg}`);
 
