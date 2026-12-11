@@ -50,9 +50,15 @@
   min-height: 0;
 }
 
+/* the div <DbDiagram /> is rendered in. The frame belongs to the demo, not to the component:
+   it shows where the component starts and ends on the page */
 .app-diagram {
   flex: 1;
   min-width: 0;
+  margin: 12px;
+  border: 2px solid var(--accent);
+  border-radius: 8px;
+  overflow: hidden;
 }
 
 .app-panel {
