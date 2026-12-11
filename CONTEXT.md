@@ -84,6 +84,8 @@ with a comment explaining it:
 | `notes.ts`       | Pure functions for the notes document (`DbNotes`): get, set, rename, prune, used types.            |
 | `edit.ts`        | Pure functions for every change of the schema the UI can make.                                     |
 | `DbDiagram.tsx`  | The component: `schema`, `positions`, `notes` props in, `on*Change` events out.                    |
+| `io.ts`          | "Save" / "Load" of the component: the documents as files of the user (separate, zip, combined).    |
+| `zip.ts`         | Minimal zip writer and reader for the browser, no dependencies. Used by `io.ts`.                   |
 | `NoteDialog.tsx` | The modal dialog a note is written in (+ `NoteDialog.css`), used by `DbDiagram.tsx`.               |
 | `NoteView.tsx`   | How a note is shown in the tooltip of its pencil (+ `NoteView.css`): the place to change its look. |
 | `DbDiagram.css`  | Its styles, scoped under `.dbd`.                                                                   |
@@ -98,6 +100,11 @@ How the component works (details are in the top comment of `DbDiagram.tsx`):
   one for a table, one for each column. Written in `<NoteDialog />`, opened by the pencil of a table or of
   a column: `type` is picked from `NOTE_TYPES` in `schema.ts` (`markdown`, `text`; the spec accepts any string),
   the text is a textarea growing with its content. Saving an empty text removes the note.
+- "Save" and "Load" in the toolbar are dropdown menus (see "Files of skills"), everything happens in the browser:
+  separate files `schema.json` / `positions.json` / `notes.json`, a zip with them, or one combined JSON
+  `{ schema, positions, notes }`. Loading recognises the format by content (`readFiles()` in `io.ts`), validates,
+  loads nothing when anything is wrong, and goes through `apply()` as one undoable operation. Documents which are
+  not in the loaded files stay as they are. Prop `exportName` (default `dbdiagram`) names the zip / combined file.
 - Other props of `<DbDiagram />`: `noteMaxWidth` / `noteMaxHeight` (the biggest size of the tooltip showing
   a note, default 320 / 240, number = px or a css length; passed to the css as `--dbd-note-max-*`), `viewPadding`,
   `className`.
@@ -121,11 +128,12 @@ How the component works (details are in the top comment of `DbDiagram.tsx`):
 `src/dbdiagram/popover/` and `src/dbdiagram/textarea/` hold files copied unchanged from skills. They are in `.prettierignore` and in the
 ignores of `eslint.config.js`: don't format or edit them, a needed change belongs upstream (tell the user).
 
-| Skill                        | Files                                                                            | Used by          |
-| ---------------------------- | -------------------------------------------------------------------------------- | ---------------- |
-| `popover-react-tooltip`      | `popover.css`, `popover.js` (+ `.d.ts`), `popover-react.d.ts`, npm `interestfor` | `DbDiagram.tsx`  |
-| `popover-react-modal-dialog` | `PopoverModal.tsx`, `modal.js` (+ `.d.ts`)                                       | `NoteDialog.tsx` |
-| `textarea-resize`            | `textareaResize.ts`, `addCss.ts`                                                 | `NoteDialog.tsx` |
+| Skill                         | Files                                                                            | Used by                                   |
+| ----------------------------- | -------------------------------------------------------------------------------- | ----------------------------------------- |
+| `popover-react-tooltip`       | `popover.css`, `popover.js` (+ `.d.ts`), `popover-react.d.ts`, npm `interestfor` | `DbDiagram.tsx`                           |
+| `popover-react-dropdown-menu` | `popover.css` (the same file)                                                    | `DbDiagram.tsx` (`.dbd-menu`: Save, Load) |
+| `popover-react-modal-dialog`  | `PopoverModal.tsx`, `modal.js` (+ `.d.ts`)                                       | `NoteDialog.tsx`                          |
+| `textarea-resize`             | `textareaResize.ts`, `addCss.ts`                                                 | `NoteDialog.tsx`                          |
 
 They are imported by the components which use them, not by `main.tsx`, so the components stay self-contained.
 A modal of the skill stays rendered while closed (never `{open && <Modal>}`). A textarea of `textarea-resize` needs

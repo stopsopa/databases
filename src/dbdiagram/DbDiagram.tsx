@@ -36,6 +36,12 @@
  * the same onSchemaChange / onPositionsChange / onNotesChange. The shortcuts work when the component was the last thing clicked
  * and the keyboard is not in a text field.
  *
+ * Files: the "Save" and "Load" buttons in the corner (dropdown menus of the popover-react-dropdown-menu skill)
+ * download the three documents and load them back, in the browser, with no server: as separate JSON files,
+ * as one zip archive or as one combined JSON { schema, positions, notes } (./io.ts). Loading validates what was
+ * picked, refuses all of it when anything is wrong, and otherwise is one operation like any other: emitted through
+ * the same events and undoable.
+ *
  * View: on mount the canvas is aligned so the top left corner of the rectangle containing all tables lands in the
  * top left corner of the component (viewPadding pixels away from the edges). Later changes of props don't move
  * the view: to load a different diagram give the component a new `key`.
@@ -75,6 +81,8 @@ import { EMPTY_NOTES, getNote, pruneNotes, renameColumnNotes, renameTableNotes, 
 import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from "./layout.ts";
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
+import { readFiles, saveDocuments } from "./io.ts";
+import type { Format } from "./io.ts";
 import { BORDER, FALLBACK_W, FOOTER_H, HEADER_H, ROW_H, STUB } from "./layout.ts";
 import type { Anchor, PositionMap, Route, Segment } from "./layout.ts";
 import { formatIssue, validateNotes, validatePositions, validateSchema } from "./schema.ts";
@@ -101,6 +109,8 @@ export type DbDiagramProps = {
   // is pixels, a string any css length ("30vw", "20em"). A longer note is scrolled inside of the tooltip
   noteMaxWidth?: number | string;
   noteMaxHeight?: number | string;
+  // default: "dbdiagram". Name (without the extension) of the files "Save" downloads as a zip and as a combined JSON
+  exportName?: string;
   // default: 24. Distance in pixels between the top left corner of the tables and of the component after mount
   viewPadding?: number;
   className?: string;
@@ -258,6 +268,7 @@ export default function DbDiagram(props: DbDiagramProps) {
         onSchemaChange={props.onSchemaChange}
         onPositionsChange={props.onPositionsChange}
         viewPadding={props.viewPadding ?? 24}
+        exportName={props.exportName ?? "dbdiagram"}
       />
     </div>
   );
@@ -286,10 +297,13 @@ type CanvasProps = {
   onSchemaChange: DbDiagramProps["onSchemaChange"];
   onPositionsChange: DbDiagramProps["onPositionsChange"];
   viewPadding: number;
+  exportName: string;
 };
 
 function Canvas(props: CanvasProps) {
-  const { schema, positions, notes, onSchemaChange, onPositionsChange, onNotesChange, viewPadding } = props;
+  const { schema, positions, notes, onSchemaChange, onPositionsChange, onNotesChange, viewPadding, exportName } = props;
+  // the hidden <input type="file"> behind the "Load" menu
+  const fileRef = useRef<HTMLInputElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
 
   // used only when the positions are not given through the prop
@@ -665,6 +679,43 @@ function Canvas(props: CanvasProps) {
     if (apply(next, forgetRoutes(next))) setSelected(null);
   };
 
+  // ---- files
+
+  const save = (format: Format) => {
+    const documents = { schema, positions: snapshot().positions, notes: pruneNotes(schema, notesDoc) };
+    saveDocuments(documents, format, exportName).catch((e: unknown) => setNotice(String(e)));
+  };
+
+  // opens the file picker of the browser, what was picked comes to load()
+  const pick = (accept: string, multiple: boolean) => {
+    const input = fileRef.current;
+    if (!input) return;
+    input.accept = accept;
+    input.multiple = multiple;
+    // so picking the same file again is a change too
+    input.value = "";
+    input.click();
+  };
+
+  // One operation: what the files have replaces what is here, documents which were not in the files stay.
+  // Anything wrong in any of the files: nothing is loaded.
+  const load = async (files: File[]) => {
+    if (!files.length) return;
+    const { documents, errors } = await readFiles(files);
+    if (errors.length) return setNotice(errors.join("; "));
+    const nextSchema = documents.schema ?? schema;
+    const nextNotes = documents.notes ? pruneNotes(nextSchema, documents.notes) : notesFor(nextSchema);
+    if (!apply(documents.schema ?? null, documents.positions ?? null, nextNotes)) return;
+    setSelected(null);
+    // the tables can be anywhere now: back to their top left corner
+    setView((v) => fit(resolvePositions(nextSchema, documents.positions ?? layout), viewPadding, v.zoom));
+  };
+
+  // choosing an item closes the menu
+  const closeMenu = (e: React.MouseEvent<HTMLElement>) => {
+    if ((e.target as HTMLElement).closest("button")) e.currentTarget.hidePopover();
+  };
+
   // ---- render
 
   // what is drawn: the schema with the column being dragged already at its new place
@@ -846,6 +897,61 @@ function Canvas(props: CanvasProps) {
       </div>
 
       <div className="dbd-toolbar">
+        <button type="button" popoverTarget={`${tid}menu-save`}>
+          Save ▾
+        </button>
+        <ul id={`${tid}menu-save`} className="dbd-menu top-left" popover="auto" data-popover="" onClick={closeMenu}>
+          <li>
+            <button type="button" onClick={() => save("files")}>
+              Separate JSON files
+              <small>schema.json, positions.json, notes.json</small>
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => save("zip")}>
+              Zip archive
+              <small>{exportName}.zip with the three files</small>
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => save("combined")}>
+              One combined JSON
+              <small>
+                {exportName}.json: {"{ schema, positions, notes }"}
+              </small>
+            </button>
+          </li>
+        </ul>
+        <button type="button" popoverTarget={`${tid}menu-load`}>
+          Load ▾
+        </button>
+        <ul id={`${tid}menu-load`} className="dbd-menu top-left" popover="auto" data-popover="" onClick={closeMenu}>
+          <li>
+            <button type="button" onClick={() => pick(".json,application/json", true)}>
+              Separate JSON files…
+              <small>any of schema.json, positions.json, notes.json</small>
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => pick(".zip,application/zip", false)}>
+              Zip archive…
+              <small>with these files in it</small>
+            </button>
+          </li>
+          <li>
+            <button type="button" onClick={() => pick(".json,application/json", false)}>
+              One combined JSON…
+              <small>{"{ schema, positions, notes }"}</small>
+            </button>
+          </li>
+        </ul>
+        <input
+          ref={fileRef}
+          type="file"
+          hidden
+          aria-label="Files to load"
+          onChange={(e) => load([...(e.target.files ?? [])])}
+        />
         <button type="button" interestfor={`${tid}undo`} disabled={!history.undo.length} onClick={() => travel("undo")}>
           ↶ Undo
         </button>

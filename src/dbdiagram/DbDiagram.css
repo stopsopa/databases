@@ -561,6 +561,50 @@
   color: var(--dbd-accent);
 }
 
+/* ---- dropdown menu (popover-react-dropdown-menu skill). No display on the list itself: a closed popover has
+   to stay display: none */
+.dbd-menu {
+  min-width: 220px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 6px;
+  background: var(--dbd-surface);
+  color: var(--dbd-text);
+  box-shadow: var(--dbd-shadow);
+  list-style: none;
+  --popover-offset: 4px;
+}
+
+.dbd .dbd-menu button {
+  display: block;
+  width: 100%;
+  height: auto;
+  padding: 6px 10px;
+  border: 0;
+  border-radius: 4px;
+  background: none;
+  box-shadow: none;
+  text-align: start;
+}
+
+.dbd .dbd-menu button:hover {
+  background: var(--dbd-surface-2);
+  color: var(--dbd-accent);
+}
+
+.dbd-menu small {
+  display: block;
+  color: var(--dbd-muted);
+  font-size: 11px;
+}
+
+/* the button while its menu (the next element) is open */
+.dbd-toolbar button:has(+ .dbd-menu:popover-open) {
+  border-color: var(--dbd-accent);
+  color: var(--dbd-accent);
+}
+
 .dbd-notice {
   position: absolute;
   left: 50%;
