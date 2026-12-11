@@ -3,11 +3,11 @@
  *
  * Three formats, the same for both directions:
  *
- *   "files"     separate files: schema.json, positions.json, notes.json
- *   "zip"       one archive with these three files in it
- *   "combined"  one JSON file: { "schema": ..., "positions": ..., "notes": ... }
+ *   "files"     separate files in a directory: <name>/schema.json, <name>/positions.json, <name>/notes.json
+ *   "zip"       one archive <name>.zip with that directory in it
+ *   "combined"  one JSON file <name>.json: { "schema": ..., "positions": ..., "notes": ... }
  *
- *   saveDocuments(documents, "zip", "dbdiagram");       // starts the download(s)
+ *   saveDocuments(documents, "zip", generateName());    // see saveDocuments() for what <name> becomes
  *   const { documents, errors } = await readFiles(files);  // files: File[] picked by the user
  *
  * readFiles() doesn't have to be told the format: an archive is recognised by its content, a JSON by its shape
@@ -52,22 +52,79 @@ function download(name: string, blob: Blob) {
 const json = (text: string) => new Blob([text], { type: "application/json" });
 
 /**
- * name: of the archive and of the combined file (without the extension). Separate files are always
- * schema.json, positions.json, notes.json: that is how they are recognised when loaded.
+ * The default of the prop generateName of <DbDiagram />: the name given to what is saved, a new one for each save.
+ * For example 2026_12_11_21_30_05_default_project_name
+ */
+export function defaultGenerateName(): string {
+  const now = new Date();
+  const two = (value: number) => String(value).padStart(2, "0");
+  const timestamp = [
+    now.getFullYear(),
+    two(now.getMonth() + 1),
+    two(now.getDate()),
+    two(now.getHours()),
+    two(now.getMinutes()),
+    two(now.getSeconds()),
+  ].join("_");
+  return `${timestamp}_default_project_name`;
+}
+
+// the name is used as a name of a file and of a directory: nothing what a file system refuses
+const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_").trim() || defaultGenerateName();
+
+// File System Access API: only in Chromium browsers, and not in the types of TypeScript
+type DirectoryPicker = (options?: { mode?: "read" | "readwrite" }) => Promise<FileSystemDirectoryHandle>;
+
+/**
+ * name: what generateName() returned. One file is named with it, several files go to a directory named with it:
+ *
+ *   "combined"  <name>.json
+ *   "zip"       <name>.zip, inside: <name>/schema.json, <name>/positions.json, <name>/notes.json
+ *   "files"     <name>/schema.json, <name>/positions.json, <name>/notes.json
+ *
+ * A page can't create a directory by downloading, so for "files" the user is asked to pick a directory
+ * (showDirectoryPicker, Chromium browsers) and <name>/ is created in it. Where that is not possible (Firefox,
+ * Safari) the three files are downloaded one after another with the name as a prefix: <name>__schema.json...
+ * (the browser may ask once if the page is allowed to download several files).
+ *
+ * Returns what to tell the user about where it went, undefined when a plain download says it all,
+ * null when the user cancelled picking the directory.
  */
 export async function saveDocuments(documents: Documents, format: Format, name: string) {
-  if (format === "combined") return download(`${name}.json`, json(pretty(documents)));
+  const base = safeName(name);
+
+  if (format === "combined") return void download(`${base}.json`, json(pretty(documents)));
 
   const files = KINDS.map((kind) => ({ name: `${kind}.json`, text: pretty(documents[kind]) }));
 
-  if (format === "files") {
-    // one download after another: the browser may ask once if the page is allowed to download several files
-    for (const file of files) download(file.name, json(file.text));
-    return;
+  if (format === "zip") {
+    const encoder = new TextEncoder();
+    const entries = files.map((file) => ({ name: `${base}/${file.name}`, data: encoder.encode(file.text) }));
+    return void download(`${base}.zip`, await zip(entries));
   }
 
-  const encoder = new TextEncoder();
-  download(`${name}.zip`, await zip(files.map((file) => ({ name: file.name, data: encoder.encode(file.text) }))));
+  const picker = (window as unknown as { showDirectoryPicker?: DirectoryPicker }).showDirectoryPicker;
+
+  if (!picker) {
+    for (const file of files) download(`${base}__${file.name}`, json(file.text));
+    return `This browser can't create a directory: downloaded as ${base}__schema.json, ...`;
+  }
+
+  let parent: FileSystemDirectoryHandle;
+  try {
+    parent = await picker.call(window, { mode: "readwrite" });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === "AbortError") return null;
+    throw e;
+  }
+  const directory = await parent.getDirectoryHandle(base, { create: true });
+  for (const file of files) {
+    const handle = await directory.getFileHandle(file.name, { create: true });
+    const writable = await handle.createWritable();
+    await writable.write(file.text);
+    await writable.close();
+  }
+  return `Saved ${files.map((file) => file.name).join(", ")} to ${parent.name}/${base}/`;
 }
 
 const isObject = (value: unknown): value is Record<string, unknown> =>

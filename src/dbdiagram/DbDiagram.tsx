@@ -38,7 +38,9 @@
  *
  * Files: the "Save" and "Load" buttons in the corner (dropdown menus of the popover-react-dropdown-menu skill)
  * download the three documents and load them back, in the browser, with no server: as separate JSON files,
- * as one zip archive or as one combined JSON { schema, positions, notes } (./io.ts). Loading validates what was
+ * as one zip archive or as one combined JSON { schema, positions, notes } (./io.ts). What is saved is named by
+ * the prop generateName (a function, called on every save): the file when it is one, the directory when there
+ * are several. Loading validates what was
  * picked, refuses all of it when anything is wrong, and otherwise is one operation like any other: emitted through
  * the same events and undoable.
  *
@@ -81,7 +83,7 @@ import { EMPTY_NOTES, getNote, pruneNotes, renameColumnNotes, renameTableNotes, 
 import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from "./layout.ts";
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
-import { readFiles, saveDocuments } from "./io.ts";
+import { defaultGenerateName, readFiles, saveDocuments } from "./io.ts";
 import type { Format } from "./io.ts";
 import { BORDER, FALLBACK_W, FOOTER_H, HEADER_H, ROW_H, STUB } from "./layout.ts";
 import type { Anchor, PositionMap, Route, Segment } from "./layout.ts";
@@ -109,8 +111,10 @@ export type DbDiagramProps = {
   // is pixels, a string any css length ("30vw", "20em"). A longer note is scrolled inside of the tooltip
   noteMaxWidth?: number | string;
   noteMaxHeight?: number | string;
-  // default: "dbdiagram". Name (without the extension) of the files "Save" downloads as a zip and as a combined JSON
-  exportName?: string;
+  // Called on every "Save", returns the name of what is saved: of the file when it is one (<name>.zip,
+  // <name>.json), of the directory when there are several (<name>/schema.json...).
+  // default: defaultGenerateName of ./io.ts, the time of saving + "_default_project_name"
+  generateName?: () => string;
   // default: 24. Distance in pixels between the top left corner of the tables and of the component after mount
   viewPadding?: number;
   className?: string;
@@ -268,7 +272,7 @@ export default function DbDiagram(props: DbDiagramProps) {
         onSchemaChange={props.onSchemaChange}
         onPositionsChange={props.onPositionsChange}
         viewPadding={props.viewPadding ?? 24}
-        exportName={props.exportName ?? "dbdiagram"}
+        generateName={props.generateName ?? defaultGenerateName}
       />
     </div>
   );
@@ -297,11 +301,12 @@ type CanvasProps = {
   onSchemaChange: DbDiagramProps["onSchemaChange"];
   onPositionsChange: DbDiagramProps["onPositionsChange"];
   viewPadding: number;
-  exportName: string;
+  generateName: () => string;
 };
 
 function Canvas(props: CanvasProps) {
-  const { schema, positions, notes, onSchemaChange, onPositionsChange, onNotesChange, viewPadding, exportName } = props;
+  const { schema, positions, notes, onSchemaChange, onPositionsChange, onNotesChange, viewPadding, generateName } =
+    props;
   // the hidden <input type="file"> behind the "Load" menu
   const fileRef = useRef<HTMLInputElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -329,6 +334,8 @@ function Canvas(props: CanvasProps) {
   // tables brought to the front by touching them, the last one is on the top
   const [raised, setRaised] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
+  // a message which is not an error: where the files were saved
+  const [info, setInfo] = useState<string | null>(null);
   // undo: the states before each operation, the last one is the most recent. redo: the states which were undone
   // used only when the notes are not given through the prop
   const [localNotes, setLocalNotes] = useState<DbNotes>();
@@ -683,7 +690,10 @@ function Canvas(props: CanvasProps) {
 
   const save = (format: Format) => {
     const documents = { schema, positions: snapshot().positions, notes: pruneNotes(schema, notesDoc) };
-    saveDocuments(documents, format, exportName).catch((e: unknown) => setNotice(String(e)));
+    setInfo(null);
+    saveDocuments(documents, format, generateName())
+      .then((message) => setInfo(message ?? null))
+      .catch((e: unknown) => setNotice(String(e)));
   };
 
   // opens the file picker of the browser, what was picked comes to load()
@@ -904,21 +914,19 @@ function Canvas(props: CanvasProps) {
           <li>
             <button type="button" onClick={() => save("files")}>
               Separate JSON files
-              <small>schema.json, positions.json, notes.json</small>
+              <small>[name]/schema.json, positions.json, notes.json</small>
             </button>
           </li>
           <li>
             <button type="button" onClick={() => save("zip")}>
               Zip archive
-              <small>{exportName}.zip with the three files</small>
+              <small>[name].zip with the directory [name]/ in it</small>
             </button>
           </li>
           <li>
             <button type="button" onClick={() => save("combined")}>
               One combined JSON
-              <small>
-                {exportName}.json: {"{ schema, positions, notes }"}
-              </small>
+              <small>[name].json: {"{ schema, positions, notes }"}</small>
             </button>
           </li>
         </ul>
@@ -972,6 +980,15 @@ function Canvas(props: CanvasProps) {
           {Math.round(view.zoom * 100)}%
         </button>
       </div>
+
+      {info && !notice && (
+        <div className="dbd-notice dbd-info" role="status">
+          <span>{info}</span>
+          <button type="button" aria-label={TIPS.dismiss} interestfor={`${tid}dismiss`} onClick={() => setInfo(null)}>
+            ×
+          </button>
+        </div>
+      )}
 
       {notice && (
         <div className="dbd-notice" role="alert">

@@ -621,6 +621,10 @@
   transform: translateX(-50%);
 }
 
+.dbd-notice.dbd-info {
+  background: var(--dbd-accent);
+}
+
 .dbd-notice button {
   border: 0;
   background: transparent;

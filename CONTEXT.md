@@ -100,11 +100,14 @@ How the component works (details are in the top comment of `DbDiagram.tsx`):
   one for a table, one for each column. Written in `<NoteDialog />`, opened by the pencil of a table or of
   a column: `type` is picked from `NOTE_TYPES` in `schema.ts` (`markdown`, `text`; the spec accepts any string),
   the text is a textarea growing with its content. Saving an empty text removes the note.
-- "Save" and "Load" in the toolbar are dropdown menus (see "Files of skills"), everything happens in the browser:
-  separate files `schema.json` / `positions.json` / `notes.json`, a zip with them, or one combined JSON
-  `{ schema, positions, notes }`. Loading recognises the format by content (`readFiles()` in `io.ts`), validates,
-  loads nothing when anything is wrong, and goes through `apply()` as one undoable operation. Documents which are
-  not in the loaded files stay as they are. Prop `exportName` (default `dbdiagram`) names the zip / combined file.
+- "Save" and "Load" in the toolbar are dropdown menus (see "Files of skills"), everything happens in the browser
+  (`io.ts`). What is saved is named by the prop `generateName` (a function called on every save, default
+  `defaultGenerateName()`: time of saving + `_default_project_name`): one combined JSON `<name>.json`
+  (`{ schema, positions, notes }`), a zip `<name>.zip` with `<name>/schema.json`... in it, or separate files in
+  a directory `<name>/` (the user picks where, `showDirectoryPicker`; browsers without it download
+  `<name>__schema.json`...). Loading recognises the format by content (`readFiles()`), validates, loads nothing
+  when anything is wrong, and goes through `apply()` as one undoable operation. Documents which are not in the
+  loaded files stay as they are.
 - Other props of `<DbDiagram />`: `noteMaxWidth` / `noteMaxHeight` (the biggest size of the tooltip showing
   a note, default 320 / 240, number = px or a css length; passed to the css as `--dbd-note-max-*`), `viewPadding`,
   `className`.
