@@ -11,6 +11,18 @@ Repository: https://github.com/stopsopa/databases
 - **Keep this file up to date.** It is the structure information for future AI conversations. Whenever a change
   makes something here stale or adds something a newcomer has to know (new file or directory, new command, new
   prop / event / field of the JSON documents, new convention), update this file in the same piece of work.
+- **`src/dbdiagram/` has to be ready, at all times, to be taken to a different project and used right from
+  there.** It is important: copying that one directory (plus installing the npm packages it names) has to be
+  all it takes. So with every change:
+  - everything the component needs lives inside of `src/dbdiagram/`: code, css, files of skills it is built with.
+    Nothing in it imports from elsewhere in `src/` or from the root of the repository (no `../` leaving it);
+  - it needs no setup outside of itself: no import in `main.tsx`, no global css, no change of `index.html` or
+    of a config file. What a file needs, it imports itself;
+  - the only things allowed outside are npm packages (now: `react`, `interestfor`). A new one has to be really
+    needed, and has to be added to the list in the top comment of `DbDiagram.tsx` and in "Application" below;
+  - nothing specific to this repository gets in: the demo (`src/App.tsx`, `api.ts`, `data/`) uses the
+    component, never the other way round;
+  - check before finishing: `grep -rnE '^import .*"\.\./' src/dbdiagram` prints nothing.
 - **No `title` attribute for hints, use the `popover-react-tooltip` skill instead.** Every time you would reach for
   `title="..."` on an element (also `<title>` inside svg), load that skill and build the tooltip the way it says.
   It is already set up, see "Tooltips" below: no `title` attribute is left in `src/dbdiagram/`.
