@@ -83,7 +83,7 @@ import { EMPTY_NOTES, getNote, pruneNotes, renameColumnNotes, renameTableNotes, 
 import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from "./layout.ts";
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
-import { defaultGenerateName, readFiles, saveDocuments } from "./io.ts";
+import { defaultGenerateName, filesWarning, readFiles, saveDocuments } from "./io.ts";
 import type { Format } from "./io.ts";
 import { BORDER, FALLBACK_W, FOOTER_H, HEADER_H, ROW_H, STUB } from "./layout.ts";
 import type { Anchor, PositionMap, Route, Segment } from "./layout.ts";
@@ -915,6 +915,7 @@ function Canvas(props: CanvasProps) {
             <button type="button" onClick={() => save("files")}>
               Separate JSON files
               <small>[name]/schema.json, positions.json, notes.json</small>
+              <small className="dbd-menu-warning">⚠ {filesWarning()}</small>
             </button>
           </li>
           <li>

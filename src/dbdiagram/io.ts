@@ -75,6 +75,17 @@ const safeName = (name: string) => name.replace(/[\\/:*?"<>|]/g, "_").trim() || 
 // File System Access API: only in Chromium browsers, and not in the types of TypeScript
 type DirectoryPicker = (options?: { mode?: "read" | "readwrite" }) => Promise<FileSystemDirectoryHandle>;
 
+const directoryPicker = () => (window as unknown as { showDirectoryPicker?: DirectoryPicker }).showDirectoryPicker;
+
+/**
+ * What the browser is going to ask the user when saving separate files (format "files"), to warn about it
+ * before it happens. It depends on what the browser can do, see saveDocuments().
+ */
+export const filesWarning = () =>
+  directoryPicker()
+    ? "The browser will ask you to pick a folder and to allow this page to save files in it"
+    : "The browser might ask you to allow this page to download multiple files";
+
 /**
  * name: what generateName() returned. One file is named with it, several files go to a directory named with it:
  *
@@ -103,7 +114,7 @@ export async function saveDocuments(documents: Documents, format: Format, name: 
     return void download(`${base}.zip`, await zip(entries));
   }
 
-  const picker = (window as unknown as { showDirectoryPicker?: DirectoryPicker }).showDirectoryPicker;
+  const picker = directoryPicker();
 
   if (!picker) {
     for (const file of files) download(`${base}__${file.name}`, json(file.text));

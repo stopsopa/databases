@@ -599,6 +599,13 @@
   font-size: 11px;
 }
 
+/* what the browser is going to ask after choosing the item */
+.dbd-menu small.dbd-menu-warning {
+  max-width: 260px;
+  margin-top: 2px;
+  color: #b26a00;
+}
+
 /* the button while its menu (the next element) is open */
 .dbd-toolbar button:has(+ .dbd-menu:popover-open) {
   border-color: var(--dbd-accent);
