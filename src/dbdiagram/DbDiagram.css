@@ -129,19 +129,93 @@
   stroke-dasharray: 5 4;
 }
 
+/* ---- what can be pressed on a line (html, placed over the svg) */
+
+.dbd-relation-controls {
+  position: absolute;
+  left: 0;
+  top: 0;
+}
+
+/* a point the line is led through: always there, shown when the line (or the point) is hovered or selected */
+.dbd-waypoint {
+  position: absolute;
+  width: 12px;
+  height: 12px;
+  margin: -6px 0 0 -6px;
+  border: 2px solid var(--dbd-accent);
+  border-radius: 50%;
+  background: var(--dbd-surface);
+  cursor: move;
+  opacity: 0;
+}
+
+.dbd-waypoint.dbd-on,
+.dbd-waypoint:hover {
+  opacity: 1;
+}
+
+.dbd-waypoint:hover {
+  background: var(--dbd-accent);
+}
+
+/* name and buttons of the selected line */
+.dbd-relation-bar {
+  position: absolute;
+  /* over the tables: between two close tables there is no room for it */
+  z-index: 100000;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  transform: translate(-50%, -50%);
+  white-space: nowrap;
+  cursor: default;
+}
+
+.dbd-relation-label {
+  padding: 2px 6px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 9px;
+  background: var(--dbd-surface);
+  color: var(--dbd-muted);
+  font-size: 11px;
+}
+
+.dbd .dbd-relation-button {
+  width: 18px;
+  height: 18px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  color: #fff;
+  font-size: 13px;
+  line-height: 18px;
+}
+
 .dbd-relation-remove {
-  pointer-events: all;
-  cursor: pointer;
+  background: var(--dbd-danger);
 }
 
-.dbd-relation-remove circle {
-  fill: var(--dbd-danger);
+.dbd-relation-reset {
+  background: var(--dbd-accent);
 }
 
-.dbd-relation-remove path {
-  stroke: #fff;
-  stroke-width: 1.8;
-  stroke-linecap: round;
+/* ---- tooltip (popover-react-tooltip skill). No display here: a closed popover has to stay display: none */
+.dbd-tip {
+  max-width: 280px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #3c4043;
+  color: #fff;
+  font:
+    12px/1.4 system-ui,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  white-space: pre-line;
+  pointer-events: none;
+  --popover-offset: 6px;
 }
 
 /* ---- table */
@@ -184,6 +258,82 @@
   flex: 1;
 }
 
+/* ---- color of a table */
+
+.dbd-color {
+  position: relative;
+  display: flex;
+}
+
+.dbd .dbd-color-dot {
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--dbd-table-color, var(--dbd-accent));
+}
+
+.dbd-color-dot:hover {
+  box-shadow: 0 0 0 3px var(--dbd-line);
+}
+
+.dbd-colors {
+  position: absolute;
+  left: -6px;
+  top: calc(100% + 8px);
+  z-index: 10;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  width: 162px;
+  padding: 8px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 6px;
+  background: var(--dbd-surface);
+  box-shadow: var(--dbd-shadow);
+  cursor: default;
+}
+
+.dbd .dbd-swatch {
+  position: relative;
+  width: 22px;
+  height: 22px;
+  padding: 0;
+  border: 1px solid var(--dbd-line);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.dbd-swatch:hover,
+.dbd-swatch.dbd-on {
+  box-shadow:
+    0 0 0 2px var(--dbd-surface),
+    0 0 0 4px var(--dbd-accent);
+}
+
+/* no color: the default one, crossed */
+.dbd .dbd-swatch-none {
+  background: linear-gradient(45deg, transparent 46%, var(--dbd-danger) 46% 54%, transparent 54%), var(--dbd-surface);
+}
+
+/* any color: opens the picker of the browser */
+.dbd-swatch-wheel {
+  overflow: hidden;
+  background: conic-gradient(#f33, #fc0, #3c3, #0cc, #36f, #c3f, #f33);
+}
+
+.dbd-swatch-wheel input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  opacity: 0;
+  cursor: pointer;
+}
+
 .dbd-row {
   position: relative;
   display: flex;
@@ -211,6 +361,21 @@
   color: var(--dbd-muted);
   font-family: ui-monospace, Menlo, Consolas, monospace;
   font-size: 12px;
+}
+
+.dbd-column-default {
+  color: var(--dbd-muted);
+  font-family: ui-monospace, Menlo, Consolas, monospace;
+  font-size: 12px;
+}
+
+/* no default value: only the "=" to double click, shown when the row is hovered */
+.dbd-column-default.dbd-unset:not(.dbd-input) {
+  opacity: 0;
+}
+
+.dbd-row:hover .dbd-column-default.dbd-unset:not(.dbd-input) {
+  opacity: 0.6;
 }
 
 .dbd-input {
@@ -339,7 +504,13 @@
   box-shadow: var(--dbd-shadow);
 }
 
-.dbd-toolbar button:hover {
+.dbd-toolbar button:disabled {
+  color: var(--dbd-muted);
+  opacity: 0.6;
+  cursor: default;
+}
+
+.dbd-toolbar button:hover:not(:disabled) {
   border-color: var(--dbd-accent);
   color: var(--dbd-accent);
 }

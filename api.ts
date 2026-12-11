@@ -21,7 +21,7 @@
  *   server.ts        app.use(createApi())                  (xx prod)
  *
  * The directory is ./data of the directory the server was started in (both servers are started from the root of
- * the project), override with the argument: createApi("/some/where").
+ * the project), override with the env var DATA_DIR or with the argument: createApi("/some/where").
  */
 
 import fs from "node:fs";
@@ -71,7 +71,7 @@ function readJson(file: string): unknown {
   }
 }
 
-export function createApi(dir: string = path.resolve("data")) {
+export function createApi(dir: string = path.resolve(process.env.DATA_DIR || "data")) {
   const files = {
     schema: path.join(dir, "schema.json"),
     positions: path.join(dir, "positions.json"),

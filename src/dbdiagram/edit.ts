@@ -90,12 +90,50 @@ export function updateColumn(schema: DbSchema, table: string, column: string, pa
   };
 }
 
+/**
+ * Default value of a column <-> the text shown and typed in the UI.
+ *   typed:  42 -> number, true / false -> boolean, null -> null, anything else -> string.
+ *           Quotes force a string: '42' -> "42", 'null' -> "null"
+ *   shown:  the same way back, so a string which would be read as something else is shown in quotes
+ */
+export function parseDefault(text: string): NonNullable<Column["default"]> | null {
+  const quoted = /^'(.*)'$|^"(.*)"$/s.exec(text);
+  if (quoted) return quoted[1] ?? quoted[2];
+  if (/^null$/i.test(text)) return null;
+  if (/^true$/i.test(text)) return true;
+  if (/^false$/i.test(text)) return false;
+  if (text.trim() !== "" && Number.isFinite(Number(text))) return Number(text);
+  return text;
+}
+
+export function formatDefault(value: Column["default"]): string {
+  if (value === undefined) return "";
+  if (value === null) return "NULL";
+  if (typeof value !== "string") return String(value);
+  return value === "" || parseDefault(value) !== value ? `'${value}'` : value;
+}
+
 export function removeColumn(schema: DbSchema, table: string, column: string): DbSchema {
   const is = (ref: ColumnRef) => ref.table === table && ref.column === column;
   return {
     ...mapTable(schema, table, (t) => ({ ...t, columns: t.columns.filter((c) => c.name !== column) })),
     relations: schema.relations.filter((r) => !is(r.from) && !is(r.to)),
   };
+}
+
+// colors used by tables, each once, in the order of the schema: the palette offered when picking a color
+export function tableColors(schema: DbSchema): string[] {
+  const colors = schema.tables.flatMap((table) => (table.color ? [table.color] : []));
+  return [...new Set(colors)];
+}
+
+// undefined removes the color: the table goes back to the default one
+export function setTableColor(schema: DbSchema, name: string, color: string | undefined): DbSchema {
+  return mapTable(schema, name, (table) => {
+    const next = { ...table, color };
+    if (color === undefined) delete next.color;
+    return next;
+  });
 }
 
 export function addRelation(schema: DbSchema, from: ColumnRef, to: ColumnRef): DbSchema {

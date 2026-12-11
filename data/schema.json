@@ -5,79 +5,205 @@
       "name": "users",
       "comment": "People who can log in",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "email", "type": "varchar(255)", "unique": true },
-        { "name": "name", "type": "varchar(120)" },
-        { "name": "created_at", "type": "datetime" }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "unique": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime"
+        }
       ]
     },
     {
       "name": "categories",
       "color": "#e08a00",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "parent_id", "type": "int", "nullable": true },
-        { "name": "name", "type": "varchar(120)" }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "parent_id",
+          "type": "int",
+          "nullable": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)"
+        }
       ]
     },
     {
       "name": "products",
       "color": "#e08a00",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "category_id", "type": "int" },
-        { "name": "name", "type": "varchar(255)" },
-        { "name": "price", "type": "decimal(10,2)", "default": 0 }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "category_id",
+          "type": "int"
+        },
+        {
+          "name": "name",
+          "type": "int"
+        },
+        {
+          "name": "price",
+          "type": "decimal(10,2)",
+          "default": 0
+        }
       ]
     },
     {
       "name": "orders",
       "color": "#1f9d61",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "user_id", "type": "int" },
-        { "name": "status", "type": "varchar(20)", "default": "new" },
-        { "name": "created_at", "type": "datetime" }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "user_id",
+          "type": "int"
+        },
+        {
+          "name": "status",
+          "type": "varchar(20)",
+          "default": "new"
+        },
+        {
+          "name": "created_at",
+          "type": "datetime"
+        }
       ]
     },
     {
       "name": "order_items",
       "color": "#1f9d61",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "order_id", "type": "int" },
-        { "name": "product_id", "type": "int" },
-        { "name": "quantity", "type": "int", "default": 1 }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "order_id",
+          "type": "int"
+        },
+        {
+          "name": "product_id",
+          "type": "int"
+        },
+        {
+          "name": "quantity",
+          "type": "int",
+          "default": 1
+        }
       ]
     },
     {
       "name": "profiles",
       "columns": [
-        { "name": "user_id", "type": "int", "primaryKey": true },
-        { "name": "bio", "type": "text", "nullable": true }
+        {
+          "name": "user_id",
+          "type": "int",
+          "primaryKey": true
+        },
+        {
+          "name": "bio",
+          "type": "text",
+          "nullable": true
+        }
+      ],
+      "color": "#667593"
+    },
+    {
+      "name": "new_table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        }
       ]
     }
   ],
   "relations": [
-    { "from": { "table": "orders", "column": "user_id" }, "to": { "table": "users", "column": "id" } },
     {
-      "from": { "table": "order_items", "column": "order_id" },
-      "to": { "table": "orders", "column": "id" },
-      "onDelete": "cascade"
+      "from": {
+        "table": "orders",
+        "column": "user_id"
+      },
+      "to": {
+        "table": "users",
+        "column": "id"
+      }
     },
-    { "from": { "table": "order_items", "column": "product_id" }, "to": { "table": "products", "column": "id" } },
-    { "from": { "table": "products", "column": "category_id" }, "to": { "table": "categories", "column": "id" } },
     {
       "name": "fk_categories_parent",
-      "from": { "table": "categories", "column": "parent_id" },
-      "to": { "table": "categories", "column": "id" },
+      "from": {
+        "table": "categories",
+        "column": "parent_id"
+      },
+      "to": {
+        "table": "categories",
+        "column": "id"
+      },
       "onDelete": "set null"
     },
     {
-      "from": { "table": "profiles", "column": "user_id" },
-      "to": { "table": "users", "column": "id" },
+      "from": {
+        "table": "profiles",
+        "column": "user_id"
+      },
+      "to": {
+        "table": "users",
+        "column": "id"
+      },
       "kind": "one-to-one",
       "onDelete": "cascade"
+    },
+    {
+      "from": {
+        "table": "products",
+        "column": "category_id"
+      },
+      "to": {
+        "table": "categories",
+        "column": "id"
+      }
+    },
+    {
+      "from": {
+        "table": "order_items",
+        "column": "product_id"
+      },
+      "to": {
+        "table": "products",
+        "column": "id"
+      }
     }
   ]
 }

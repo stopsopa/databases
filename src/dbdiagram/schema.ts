@@ -2,7 +2,8 @@
  * Specification of the two JSON documents which drive <DbDiagram /> and the validators of both.
  *
  *   1. DbSchema    - structure: tables, their columns and relations between columns
- *   2. DbPositions - layout: top left corner of every table on the canvas
+ *   2. DbPositions - layout: top left corner of every table on the canvas and the points the lines of
+ *                    relations are led through
  *
  * They are deliberately two documents: structure is the thing worth reviewing and versioning,
  * positions are noise which changes on every drag.
@@ -50,7 +51,8 @@ export type Column = {
   unique?: boolean;
   // default: false
   autoIncrement?: boolean;
-  // default: no default value
+  // DEFAULT of the column, independent from the other flags. default: no default value.
+  // null is a value too (DEFAULT NULL), it is not the same as the key missing
   default?: string | number | boolean | null;
   comment?: string;
 };
@@ -95,12 +97,29 @@ export type Point = {
   y: number;
 };
 
+// The line of one relation led by hand. It lives in the position of the table holding the foreign key
+// (the "from" side of the relation), so `column` is a column of that table.
+export type Bezier = {
+  column: string;
+  // the referenced column, together with `column` it says which relation it is
+  to: ColumnRef;
+  // points the line goes through on its way from `column` to `to`, in this order, in pixels of the canvas
+  // (the same space as x and y of tables). The curve between them is calculated.
+  points: Point[];
+};
+
+export type TablePosition = Point & {
+  // default: none, every line of this table takes the shortest way
+  bezier?: Bezier[];
+};
+
 export type DbPositions = {
   $schema?: string;
   version: typeof VERSION;
   // name of the table -> top left corner of it, in pixels of the canvas (zoom 1). Negative values are fine.
-  // Tables missing here are laid out by the component (cascade), names of not existing tables are ignored.
-  tables: Record<string, Point>;
+  // Tables missing here are laid out by the component (cascade), names of not existing tables are ignored,
+  // the same goes for `bezier` of relations which don't exist.
+  tables: Record<string, TablePosition>;
 };
 
 export type Issue = {
@@ -326,9 +345,27 @@ export function validatePositions(input: unknown): Result<DbPositions> {
     for (const [name, point] of Object.entries(tables)) {
       // JSON.stringify keeps the name readable also when it has dots or spaces in it
       const path = `tables[${JSON.stringify(name)}]`;
-      if (!c.object(point, path, ["x", "y"])) continue;
+      if (!c.object(point, path, ["x", "y", "bezier"])) continue;
       c.number(point, "x", path);
       c.number(point, "y", path);
+      if (point.bezier === undefined) continue;
+
+      c.array(point, "bezier", path)?.forEach((bezier, b) => {
+        const bpath = `${path}.bezier[${b}]`;
+        if (!c.object(bezier, bpath, ["column", "to", "points"])) return;
+        c.name(bezier, "column", bpath);
+        if (bezier.to === undefined) c.add(`${bpath}.to`, "is required");
+        else if (c.object(bezier.to, `${bpath}.to`, ["table", "column"])) {
+          c.name(bezier.to, "table", `${bpath}.to`);
+          c.name(bezier.to, "column", `${bpath}.to`);
+        }
+        c.array(bezier, "points", bpath)?.forEach((p, i) => {
+          const ppath = `${bpath}.points[${i}]`;
+          if (!c.object(p, ppath, ["x", "y"])) return;
+          c.number(p, "x", ppath);
+          c.number(p, "y", ppath);
+        });
+      });
     }
   }
 
