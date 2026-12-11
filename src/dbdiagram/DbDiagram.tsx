@@ -3,37 +3,39 @@
  * in the fashion of the designer of phpMyAdmin. Fully driven by three JSON documents (spec: ./schema.ts):
  *
  *   <DbDiagram
- *     schema={schema}                      // DbSchema: tables, columns, relations (required)
+ *     schemas={schema}                     // DbSchema: tables, columns, relations (required)
  *     positions={positions}                // DbPositions: top left corner of each table (optional)
- *     onSchemaChange={(next) => ...}       // new DbSchema after every change of the structure made in the UI
+ *     onSchemas={(next) => ...}       // new DbSchema after every change of the structure made in the UI
  *     notes={notes}                        // DbNotes: a note of each table and column (optional)
- *     onNotesChange={(next) => ...}        // all notes, after a note was written, changed or removed
+ *     onNotes={(next) => ...}        // all notes, after a note was written, changed or removed
  *     noteMaxWidth={320}                   // the biggest size of the tooltip showing a note (optional)
  *     noteMaxHeight={240}
  *   />
  *
- * The props take what JSON.parse() returned, the component validates them itself and renders the list of
- * problems instead of the diagram when they are not valid.
+ * The three props take objects, never JSON text: what JSON.parse() returned (a string is refused like any other
+ * invalid value). The component validates them itself and renders the list of problems instead of the diagram
+ * when they are not valid. The three events give objects too (DbSchema, DbPositions, DbNotes), ready for
+ * JSON.stringify().
  *
  * How the data flows:
- *   - schema is controlled: the component never keeps its own copy, a change in the UI is only emitted through
- *     onSchemaChange and becomes visible when the parent passes it back. What is emitted is always valid,
+ *   - schemas (the schema) is controlled: the component never keeps its own copy, a change in the UI is only emitted through
+ *     onSchemas and becomes visible when the parent passes it back. What is emitted is always valid,
  *     a change which would break the schema (duplicated name...) is refused with a message.
  *   - positions: controlled when given. When the prop is undefined the component remembers the positions
  *     itself, starting from the cascade layout (see ./layout.ts). Tables missing in the given positions
  *     are laid out in a cascade too.
- *   - onPositionsChange fires when a table was dropped after dragging, when the line of a relation was led
+ *   - onPositions fires when a table was dropped after dragging, when the line of a relation was led
  *     differently (its points are a part of the positions, `bezier` of a table), and also when a table was added,
  *     renamed or removed (the list of tables changed, so the list of positions did too).
  *
  *   - notes: like positions, controlled when given, otherwise the component remembers them itself. A note is
  *     { type, note }, one for a table and one for each column (./notes.ts). They follow renames and are dropped with
- *     what they describe, onNotesChange fires then too.
+ *     what they describe, onNotes fires then too.
  *
  * History: every operation made in the UI can be undone and redone: the buttons in the corner, ctrl/cmd + Z,
  * ctrl/cmd + shift + Z (or ctrl + Y). The component keeps the history itself (the last HISTORY_LIMIT operations,
  * until it is unmounted) and undoing is nothing special for the parent: the previous documents are emitted through
- * the same onSchemaChange / onPositionsChange / onNotesChange. The shortcuts work when the component was the last thing clicked
+ * the same onSchemas / onPositions / onNotes. The shortcuts work when the component was the last thing clicked
  * and the keyboard is not in a text field.
  *
  * Files: the "Save" and "Load" buttons in the corner (dropdown menus of the popover-react-dropdown-menu skill)
@@ -98,15 +100,15 @@ import "./popover/popover.js";
 import "./DbDiagram.css";
 
 export type DbDiagramProps = {
-  // parsed JSON of the structure, see DbSchema in ./schema.ts
-  schema: unknown;
-  // parsed JSON of the positions, see DbPositions in ./schema.ts. undefined: cascade layout
+  // the structure: an object (parsed JSON, not the text of it), see DbSchema in ./schema.ts
+  schemas: unknown;
+  // the positions: an object (parsed JSON), see DbPositions in ./schema.ts. undefined: cascade layout
   positions?: unknown;
-  onSchemaChange?: (schema: DbSchema) => void;
-  onPositionsChange?: (positions: DbPositions) => void;
-  // parsed JSON of the notes, see DbNotes in ./schema.ts. undefined: no notes
+  onSchemas?: (schema: DbSchema) => void;
+  onPositions?: (positions: DbPositions) => void;
+  // the notes: an object (parsed JSON), see DbNotes in ./schema.ts. undefined: no notes
   notes?: unknown;
-  onNotesChange?: (notes: DbNotes) => void;
+  onNotes?: (notes: DbNotes) => void;
   // default: 320 and 240. The biggest size of the tooltip showing a note (the pencil of a table / column): a number
   // is pixels, a string any css length ("30vw", "20em"). A longer note is scrolled inside of the tooltip
   noteMaxWidth?: number | string;
@@ -227,7 +229,7 @@ function track(onMove: (e: PointerEvent) => void, onUp: (e: PointerEvent) => voi
 }
 
 export default function DbDiagram(props: DbDiagramProps) {
-  const { schema, positions, notes, className } = props;
+  const { schemas: schema, positions, notes, className } = props;
 
   const checkedSchema = useMemo(() => validateSchema(schema), [schema]);
   const checkedPositions = useMemo(
@@ -268,9 +270,9 @@ export default function DbDiagram(props: DbDiagramProps) {
         schema={checkedSchema.value}
         positions={checkedPositions?.value}
         notes={checkedNotes?.value}
-        onNotesChange={props.onNotesChange}
-        onSchemaChange={props.onSchemaChange}
-        onPositionsChange={props.onPositionsChange}
+        onNotes={props.onNotes}
+        onSchemas={props.onSchemas}
+        onPositions={props.onPositions}
         viewPadding={props.viewPadding ?? 24}
         generateName={props.generateName ?? defaultGenerateName}
       />
@@ -297,16 +299,15 @@ type CanvasProps = {
   schema: DbSchema;
   positions: DbPositions | undefined;
   notes: DbNotes | undefined;
-  onNotesChange: DbDiagramProps["onNotesChange"];
-  onSchemaChange: DbDiagramProps["onSchemaChange"];
-  onPositionsChange: DbDiagramProps["onPositionsChange"];
+  onNotes: DbDiagramProps["onNotes"];
+  onSchemas: DbDiagramProps["onSchemas"];
+  onPositions: DbDiagramProps["onPositions"];
   viewPadding: number;
   generateName: () => string;
 };
 
 function Canvas(props: CanvasProps) {
-  const { schema, positions, notes, onSchemaChange, onPositionsChange, onNotesChange, viewPadding, generateName } =
-    props;
+  const { schema, positions, notes, onSchemas, onPositions, onNotes, viewPadding, generateName } = props;
   // the hidden <input type="file"> behind the "Load" menu
   const fileRef = useRef<HTMLInputElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -395,14 +396,14 @@ function Canvas(props: CanvasProps) {
   // ---- emitting
 
   const emit = (nextSchema: DbSchema | null, nextPositions: DbPositions | null, nextNotes: DbNotes | null) => {
-    if (nextSchema) onSchemaChange?.(nextSchema);
+    if (nextSchema) onSchemas?.(nextSchema);
     if (nextPositions) {
       setLocal(nextPositions);
-      onPositionsChange?.(nextPositions);
+      onPositions?.(nextPositions);
     }
     if (nextNotes) {
       setLocalNotes(nextNotes);
-      onNotesChange?.(nextNotes);
+      onNotes?.(nextNotes);
     }
   };
 

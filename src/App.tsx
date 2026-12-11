@@ -5,9 +5,9 @@
  * data/notes.json), gives them to
  * the component and writes back what the component emits, each event to its own file:
  *
- *   onSchemaChange    -> PUT /api/schema     -> data/schema.json
- *   onPositionsChange -> PUT /api/positions  -> data/positions.json
- *   onNotesChange     -> PUT /api/notes      -> data/notes.json
+ *   onSchemas   -> PUT /api/schema     -> data/schema.json
+ *   onPositions -> PUT /api/positions -> data/positions.json
+ *   onNotes     -> PUT /api/notes      -> data/notes.json
  *
  * The panel on the right shows the documents live and is editable: the diagram follows the JSON and the JSON
  * follows the diagram. "Reset positions" removes data/positions.json, the component then gets nothing in
@@ -148,18 +148,18 @@ function App() {
           {schema && (
             <DbDiagram
               key={mount}
-              schema={schema.value}
+              schemas={schema.value}
               positions={positions.value}
-              onSchemaChange={(next) => {
+              onSchemas={(next) => {
                 setSchema(doc(next));
                 saveSchema(next);
               }}
-              onPositionsChange={(next) => {
+              onPositions={(next) => {
                 setPositions(doc(next));
                 savePositions(next);
               }}
               notes={notes.value}
-              onNotesChange={(next) => {
+              onNotes={(next) => {
                 setNotes(doc(next));
                 saveNotes(next);
               }}

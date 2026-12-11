@@ -83,7 +83,7 @@ with a comment explaining it:
 | `layout.ts`      | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
 | `notes.ts`       | Pure functions for the notes document (`DbNotes`): get, set, rename, prune, used types.            |
 | `edit.ts`        | Pure functions for every change of the schema the UI can make.                                     |
-| `DbDiagram.tsx`  | The component: `schema`, `positions`, `notes` props in, `on*Change` events out.                    |
+| `DbDiagram.tsx`  | The component: `schemas`, `positions`, `notes` props in, `onSchemas`... events out.                |
 | `io.ts`          | "Save" / "Load" of the component: the documents as files of the user (separate, zip, combined).    |
 | `zip.ts`         | Minimal zip writer and reader for the browser, no dependencies. Used by `io.ts`.                   |
 | `NoteDialog.tsx` | The modal dialog a note is written in (+ `NoteDialog.css`), used by `DbDiagram.tsx`.               |
@@ -92,10 +92,12 @@ with a comment explaining it:
 
 How the component works (details are in the top comment of `DbDiagram.tsx`):
 
-- Three JSON documents in, three events out: `schema` / `onSchemaChange`, `positions` / `onPositionsChange`,
-  `notes` / `onNotesChange`. `schema` (`DbSchema`: tables, columns, relations) is controlled by the parent, the
-  component never keeps its own copy. `positions` (`DbPositions`) and `notes` (`DbNotes`) are optional: without
-  them tables are laid out in a cascade / there are no notes, and the component remembers them itself.
+- Three documents in, three events out: `schemas` / `onSchemas`, `positions` / `onPositions`, `notes` /
+  `onNotes`. Props take objects (parsed JSON, never the text of it; a string fails the validation), events give
+  objects (`DbSchema`, `DbPositions`, `DbNotes`) ready for `JSON.stringify()`. `schemas` (tables, columns,
+  relations) is controlled by the parent, the component never keeps its own copy. `positions` and `notes` are
+  optional: without them tables are laid out in a cascade / there are no notes, and the component remembers
+  them itself.
 - `DbNotes.tables[name]` is `{ note?, columns?: { [column]: note } }`, a note is `{ type, note }` (both strings):
   one for a table, one for each column. Written in `<NoteDialog />`, opened by the pencil of a table or of
   a column: `type` is picked from `NOTE_TYPES` in `schema.ts` (`markdown`, `text`; the spec accepts any string),
