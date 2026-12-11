@@ -40,8 +40,7 @@ src/
   main.tsx            mounts <App /> in #root, in StrictMode
   App.tsx, *.css      demo of the component: loads/saves the JSON files through api.ts
   dbdiagram/          the component, see "Application"
-  popover/            files of the popover-* skills (tooltip, modal dialog), copied as they are
-  textarea/           files of the textarea-resize skill, copied as they are
+                      popover/ and textarea/ inside: files of skills, copied as they are
 data/                 JSON files of the demo, read and written by api.ts
 public/               files copied to dist as they are (favicon.svg, icons.svg)
 dist/                 output of the build, ignored by git, served by server.ts
@@ -60,7 +59,11 @@ tsconfig.node.json    node code: include ["vite.config.ts", "server.ts", "api.ts
 
 ## Application
 
-`src/dbdiagram/` is self-contained (it needs only React, `src/popover/`, `src/textarea/` and the `interestfor` package), every file starts with a comment explaining it:
+`src/dbdiagram/` is self-contained and portable: **everything the component needs has to live in this one
+directory**, so it can be copied to another project as it is. Outside of it only npm packages are allowed (now:
+`react`, `interestfor`). Nothing in it may import from elsewhere in `src/`, and nothing has to be set up in
+`main.tsx`. Files of skills the component uses are copied into it too (`popover/`, `textarea/`). Every file starts
+with a comment explaining it:
 
 | File             | What it is                                                                                         |
 | ---------------- | -------------------------------------------------------------------------------------------------- |
@@ -103,7 +106,7 @@ How the component works (details are in the top comment of `DbDiagram.tsx`):
 
 ### Files of skills
 
-`src/popover/` and `src/textarea/` hold files copied unchanged from skills. They are in `.prettierignore` and in the
+`src/dbdiagram/popover/` and `src/dbdiagram/textarea/` hold files copied unchanged from skills. They are in `.prettierignore` and in the
 ignores of `eslint.config.js`: don't format or edit them, a needed change belongs upstream (tell the user).
 
 | Skill                        | Files                                                                            | Used by          |
@@ -120,7 +123,7 @@ a `data-textareaautoresize` id unique on the page and no `height` in css.
 
 Hints are tooltips of the `popover-react-tooltip` skill, never the `title` attribute:
 
-- `src/popover/` holds the files of the skill (`popover.css`, `popover.js`, `popover.d.ts`, `popover-react.d.ts`),
+- `src/dbdiagram/popover/` holds the files of the skill (`popover.css`, `popover.js`, `popover.d.ts`, `popover-react.d.ts`),
   copied unchanged and listed in `.prettierignore`. The polyfill is the npm package `interestfor`. All three are
   imported by `DbDiagram.tsx` itself (not by `main.tsx`), so the component stays self-contained.
 - A `<button>` gets `interestfor={id}`, any other element `{...hint(id)}` (`popoverTarget` + `data-popover-hover`).

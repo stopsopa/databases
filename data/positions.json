@@ -11,7 +11,22 @@
     },
     "products": {
       "x": 504,
-      "y": 420
+      "y": 420,
+      "bezier": [
+        {
+          "column": "category_id",
+          "to": {
+            "table": "categories",
+            "column": "id"
+          },
+          "points": [
+            {
+              "x": 1210,
+              "y": 306
+            }
+          ]
+        }
+      ]
     },
     "orders": {
       "x": 152,

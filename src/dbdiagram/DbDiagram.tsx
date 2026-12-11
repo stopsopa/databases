@@ -51,10 +51,16 @@
  * ctrl / cmd / alt + click (or double click) a point to remove it, the round arrow on a selected line removes all
  * of them. Points follow the tables: when a table is moved, the points nearer to it move more.
  *
- * Hints are tooltips of the popover-react-tooltip skill (src/popover/), never the title attribute: texts used
+ * Hints are tooltips of the popover-react-tooltip skill (./popover/), never the title attribute: texts used
  * in many places are rendered once (<Tips />) and shared by id, see TIPS.
  *
  * The component fills its parent, which has to have a size.
+ *
+ * Taking it to another project: copy this whole directory (src/dbdiagram/), everything the component needs is in
+ * it, including the files of the skills it is built with (./popover/, ./textarea/). Outside of it only two npm
+ * packages are needed: react (19) and interestfor (`pnpm add interestfor`). Then import DbDiagram from
+ * "./dbdiagram/DbDiagram.tsx", nothing to set up in the entry file. The project has to compile TypeScript with
+ * `allowImportingTsExtensions` (imports here carry the .ts / .tsx extension) and to bundle imported css (Vite does).
  */
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -76,9 +82,9 @@ import type { Column, ColumnRef, DbNotes, DbPositions, DbSchema, Issue, Note, Po
 import type { Table, TableNotes } from "./schema.ts";
 // tooltips (the popover-react-tooltip skill): placement, the polyfill of interestfor, hover on any element.
 // Imported here, not in the entry file of the application, so the component stays self contained
-import "../popover/popover.css";
+import "./popover/popover.css";
 import "interestfor";
-import "../popover/popover.js";
+import "./popover/popover.js";
 import "./DbDiagram.css";
 
 export type DbDiagramProps = {

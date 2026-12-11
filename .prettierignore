@@ -9,5 +9,5 @@ yarn.lock
 /dist/
 preprocessed.js
 vite.config.*
-/src/popover/
-/src/textarea/
+/src/dbdiagram/popover/
+/src/dbdiagram/textarea/

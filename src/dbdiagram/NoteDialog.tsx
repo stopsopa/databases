@@ -15,13 +15,13 @@
  * each time it opens.
  *
  * Built with two skills, their files are imported here so the component needs nothing set up outside:
- *   - popover-react-modal-dialog: <Modal> of ../popover/PopoverModal.tsx
- *   - textarea-resize: ../textarea/textareaResize.ts, the textarea grows with its content
+ *   - popover-react-modal-dialog: <Modal> of ./popover/PopoverModal.tsx
+ *   - textarea-resize: ./textarea/textareaResize.ts, the textarea grows with its content
  */
 
 import { useId, useState } from "react";
-import { Modal } from "../popover/PopoverModal.tsx";
-import "../textarea/textareaResize.ts";
+import { Modal } from "./popover/PopoverModal.tsx";
+import "./textarea/textareaResize.ts";
 import { NOTE_TYPES } from "./schema.ts";
 import type { Note } from "./schema.ts";
 import "./NoteDialog.css";
