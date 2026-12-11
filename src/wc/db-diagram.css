@@ -67,7 +67,7 @@
   cursor: pointer;
 }
 
-/* an icon of ./icons.tsx: as big as the text next to it, in its color */
+/* an icon of ./icons.ts: as big as the text next to it, in its color */
 .dbd-svg {
   flex: none;
   width: 1em;
@@ -218,7 +218,7 @@
   background: var(--dbd-accent);
 }
 
-/* ---- tooltip (popover-react-tooltip skill). No display here: a closed popover has to stay display: none */
+/* ---- tooltip (popover-vanilla-tooltip skill, ./tips.ts). No display here: a closed popover has to stay display: none */
 .dbd-tip {
   max-width: 280px;
   padding: 4px 8px;
@@ -605,7 +605,7 @@
   color: var(--dbd-accent);
 }
 
-/* ---- dropdown menu (popover-react-dropdown-menu skill). No display on the list itself: a closed popover has
+/* ---- dropdown menu (native popovertarget + ./popover/popover.css). No display on the list itself: a closed popover has
    to stay display: none */
 .dbd-menu {
   min-width: 220px;
@@ -714,7 +714,9 @@
   font-size: 12px;
 }
 
-/* ---- from NoteDialog.css */
+/* ---- the dialog of a note (./note.ts): <popover-modal> of the popover-vanilla-modal-dialog skill.
+   The modal itself is styled only through its --modal-* variables, the rest is our own content inside of it.
+   No height for the textarea: the textarea-resize skill sets it */
 
 .dbd-note-dialog {
   --modal-background: var(--dbd-surface);
@@ -782,7 +784,7 @@
   color: #fff;
 }
 
-/* ---- from NoteView.css */
+/* ---- a note in its tooltip (defaultRenderNote of ./note.ts) */
 
 .dbd-note-view hr {
   height: 1px;

@@ -1,5 +1,5 @@
 /**
- * Saving the documents of <DbDiagram /> to files of the user and loading them back, all in the browser.
+ * Saving the documents of <db-diagram> to files of the user and loading them back, all in the browser.
  *
  * Three formats, the same for both directions:
  *
@@ -52,7 +52,7 @@ function download(name: string, blob: Blob) {
 const json = (text: string) => new Blob([text], { type: "application/json" });
 
 /**
- * The default of the prop generateName of <DbDiagram />: the name given to what is saved, a new one for each save.
+ * The default of the property generateName of <db-diagram>: the name given to what is saved, a new one for each save.
  * For example 2026_12_11_21_30_05_default_project_name
  */
 export function defaultGenerateName(): string {

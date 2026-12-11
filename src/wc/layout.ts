@@ -1,5 +1,5 @@
 /**
- * Geometry of <DbDiagram />: pure functions, no React and no DOM.
+ * Geometry of <db-diagram>: pure functions, no DOM.
  *
  *   - resolvePositions(): where every table is. Takes what DbPositions says and lays out the tables which
  *     are not mentioned there in a cascade (each one step right and down from the previous one, so the header
@@ -12,7 +12,7 @@
  *   - sides(), routeSegments()...: the line of a relation. From each column a straight stub of STUB pixels
  *     sticks out of the table, the curve runs between the ends of the two stubs through the points of the route.
  *
- * Heights of the parts of a table are constants shared with the css (DbDiagram.tsx passes them as css
+ * Heights of the parts of a table are constants shared with the css (db-diagram.ts passes them as css
  * variables), thanks to that the vertical position of a column is known without measuring the DOM.
  * Only the width of a table is measured.
  */

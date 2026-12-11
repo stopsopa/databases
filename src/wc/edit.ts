@@ -1,5 +1,5 @@
 /**
- * Every change of the structure the UI of <DbDiagram /> can make, as pure functions: DbSchema in, new DbSchema out,
+ * Every change of the structure the UI of <db-diagram> can make, as pure functions: DbSchema in, new DbSchema out,
  * the input is never mutated.
  *
  * They keep the references consistent (renaming a table or a column renames it in relations too, removing one

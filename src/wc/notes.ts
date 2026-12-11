@@ -1,5 +1,5 @@
 /**
- * Everything about the third JSON document of <DbDiagram />, DbNotes (spec: ./schema.ts): one optional note
+ * Everything about the third JSON document of <db-diagram>, DbNotes (spec: ./schema.ts): one optional note
  * for each table and for each column, each in the shape { type, note }.
  *
  * Pure functions: DbNotes in, new DbNotes out, the input is never mutated. Tables and columns are referred

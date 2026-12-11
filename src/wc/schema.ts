@@ -1,5 +1,5 @@
 /**
- * Specification of the three JSON documents which drive <DbDiagram /> and the validators of them.
+ * Specification of the three JSON documents which drive <db-diagram> and the validators of them.
  *
  *   1. DbSchema    - structure: tables, their columns and relations between columns
  *   2. DbPositions - layout: top left corner of every table on the canvas and the points the lines of

@@ -1,5 +1,5 @@
 /**
- * Minimal zip archive, written and read in the browser, no dependencies. Just enough for <DbDiagram /> to save
+ * Minimal zip archive, written and read in the browser, no dependencies. Just enough for <db-diagram> to save
  * its JSON documents as one file and to load them back (./io.ts), also from an archive made by another tool.
  *
  *   const blob = await zip([{ name: "schema.json", data: new TextEncoder().encode("{}") }]);
