@@ -1,5 +1,5 @@
 /**
- * <db-diagram> - a web component (custom element, shadow DOM, no framework and no dependencies) drawing a
+ * <db-diagram> - a web component (custom element, shadow DOM, no framework) drawing a
  * relational database: tables and relations between columns on an infinite canvas, in the fashion of the
  * designer of phpMyAdmin. Fully driven by three JSON documents (spec: ./schema.ts).
  *
@@ -29,7 +29,8 @@
  * Other properties:
  *   renderTable, renderRow   functions drawing a table / a row, to replace how they look and to work with the
  *                            metadata of tables and columns. Contracts: ./types.ts. Defaults: ./table.ts, ./row.ts
- *   renderNote               fills the tooltip of a note. Default: defaultRenderNote of ./note.ts
+ *   renderNote               fills the tooltip of a note. Default: defaultRenderNote of ./note.ts. Set it
+ *                            before the documents: a tooltip is filled when its note is first drawn
  *   css                      css injected into the shadow root (a string, a CSSStyleSheet or an array of them),
  *                            after the styles of the element, so it wins. Classes: ./db-diagram.css
  *   generateName             () => string, names what "Save" saves. Default: defaultGenerateName of ./io.ts
@@ -68,13 +69,13 @@ import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from 
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
 import type { Anchor, PositionMap, Route, Segment } from "./layout.ts";
-import { createNoteDialog, defaultRenderNote } from "./note.ts";
+import { createNoteDialog } from "./note.ts";
 import { EMPTY_NOTES, getNote, pruneNotes, renameColumnNotes, renameTableNotes, setNote } from "./notes.ts";
 import { defaultRenderRow } from "./row.ts";
 import { formatIssue, validateNotes, validatePositions, validateSchema } from "./schema.ts";
 import type { Column, ColumnRef, DbNotes, DbPositions, DbSchema, Issue, Note, Point, Relation } from "./schema.ts";
 import { defaultRenderTable } from "./table.ts";
-import { installTooltips, setTip, TIPS } from "./tips.ts";
+import { bindTooltips, setTip, sharedTips, TIPS } from "./tips.ts";
 import type { ColumnOf, DiagramEvents, DiagramTypes, NoteRenderer, RowProps, RowRenderer } from "./types.ts";
 import type { TableOf, TableProps, TableRenderer } from "./types.ts";
 import styles from "./db-diagram.css?inline";
@@ -197,6 +198,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     baseSheets ??= [sheet(popoverStyles), sheet(styles)];
     this.root.adoptedStyleSheets = baseSheets;
     this.dom = this.build();
+    bindTooltips(this.root);
     // width of the tables is the only thing taken from the DOM
     this.observer = new ResizeObserver(() => {
       let changed = false;
@@ -411,7 +413,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     this.cleanup = [
       () => document.removeEventListener("pointerdown", onPointerDown, true),
       () => document.removeEventListener("keydown", onKey),
-      installTooltips(this.root, this.dom.tip, (note, box) => (this.noteRenderer ?? defaultRenderNote)(note, box)),
+      this.dom.dialog.watch(this.root),
     ];
     this.update();
   }
@@ -866,11 +868,11 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     setTip(dismiss, TIPS.dismiss);
     const notice = h("div", { class: "dbd-notice", hidden: true }, message, dismiss);
 
-    const tip = h("span", { popover: "hint", "data-popover": "", class: "dbd-tip" });
     const dialog = createNoteDialog();
     const canvas = h("div", { class: "dbd-canvas" }, viewport, toolbar, notice);
     const invalid = h("div", { class: "dbd-invalid", hidden: true });
-    const box = h("div", { class: "dbd" }, canvas, invalid, tip, dialog.element);
+    // the tooltips of the texts used in many places, one of each for the whole diagram
+    const box = h("div", { class: "dbd" }, canvas, invalid, ...sharedTips(), dialog.element);
     this.root.append(box);
 
     return {
@@ -885,7 +887,6 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       draft,
       draftSvg,
       toolbar,
-      tip,
       dialog,
     };
   }

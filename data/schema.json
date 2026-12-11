@@ -14,11 +14,17 @@
         {
           "name": "email",
           "type": "varchar(255)",
-          "unique": true
+          "unique": true,
+          "meta": {
+            "color": "#773737"
+          }
         },
         {
           "name": "name",
-          "type": "varchar(120)"
+          "type": "varchar(120)",
+          "meta": {
+            "color": "#1d4441"
+          }
         },
         {
           "name": "created_at",
@@ -132,7 +138,10 @@
         {
           "name": "user_id",
           "type": "int",
-          "primaryKey": true
+          "primaryKey": true,
+          "meta": {
+            "color": "#691c1c"
+          }
         },
         {
           "name": "bio",

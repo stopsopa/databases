@@ -792,12 +792,6 @@
   opacity: 0.35;
 }
 
-/* the textarea of a note grows with its text (./note-dialog.ts sets the height) */
-.dbd-note-form textarea {
-  overflow: hidden;
-  resize: none;
-}
-
 /* where a custom row / table adds its own things (rowExtra(), tableExtra()) */
 .dbd-extra {
   display: contents;

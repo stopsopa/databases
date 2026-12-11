@@ -10,6 +10,7 @@
  */
 
 import { h } from "./dom.ts";
+import { watchTextareaAutoResizeIn } from "./textarea/textareaResize.ts";
 import "./popover/modal.js";
 import type { ModalElement } from "./popover/modal.js";
 import { NOTE_TYPES } from "./schema.ts";
@@ -24,13 +25,9 @@ export function createNoteDialog() {
   let onSave: (note: Note | null) => void = () => {};
 
   const select = h("select");
-  const textarea = h("textarea", { rows: 4, autofocus: true });
-  // as tall as its text: no scrollbar inside, the dialog scrolls when it has to
-  const grow = () => {
-    textarea.style.height = "auto";
-    textarea.style.height = `${textarea.scrollHeight + 2}px`;
-  };
-  textarea.addEventListener("input", grow);
+  // The textarea grows with its text: the textarea-resize skill (./textarea/). It needs an id which is unique
+  // in its tree: the shadow root of the diagram, where this is the only such textarea.
+  const textarea = h("textarea", { rows: 4, autofocus: true, "data-textareaautoresize": "dbd-note" });
 
   const save = () => {
     const text = textarea.value.trim();
@@ -66,10 +63,13 @@ export function createNoteDialog() {
     select.value = current;
     textarea.value = note?.note ?? "";
     element.show();
-    grow();
     // after the modal did its own moving of the focus (to itself, it can't see into the shadow root it is in)
     setTimeout(() => textarea.focus(), 50);
   };
 
-  return { element, open };
+  // the skill watches document, which doesn't see into a shadow root: this tells it to watch that root too.
+  // Returns the function stopping it
+  const watch = (root: ShadowRoot) => watchTextareaAutoResizeIn(root);
+
+  return { element, open, watch };
 }

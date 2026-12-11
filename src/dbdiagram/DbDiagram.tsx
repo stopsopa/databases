@@ -35,8 +35,8 @@
  * Type parameter: <DbDiagram<Mine> ...>, Mine describes the three documents and with them the metadata of
  * tables and columns, see ./types.ts.
  *
- * Taking it to another project: copy src/wc/ (the web component, no dependencies) and src/dbdiagram/ (this
- * wrapper, needs only react and react-dom) next to each other. Nothing to set up in the entry file.
+ * Taking it to another project: copy src/wc/ (the web component, needs the npm package interestfor) and
+ * src/dbdiagram/ (this wrapper, needs only react and react-dom) next to each other. Nothing to set up in the entry file.
  *
  * The component fills its parent, which has to have a size.
  */

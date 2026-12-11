@@ -16,8 +16,9 @@ Repository: https://github.com/stopsopa/databases
   has to be all it takes. So with every change:
   - everything it needs lives inside of `src/wc/`: code, css, files of skills it is built with. Nothing in it
     imports from elsewhere in `src/` or from the root of the repository (no `../` leaving it);
-  - no dependencies: no npm package, no framework (no React). If one ever becomes really needed, name it in
-    the top comment of `src/wc/index.ts` and in "Application" below;
+  - no framework (no React) and one npm package only, `interestfor` (the polyfill the tooltip skill requires).
+    If another ever becomes really needed, name it in the top comment of `src/wc/index.ts` and in
+    "Application" below;
   - it needs no setup outside of itself: no global css, no change of `index.html` or of a config file.
     Importing `src/wc/index.ts` registers the element, what a file needs it imports itself;
   - nothing specific to this repository gets in: the demos (`src/demo/`, `api.ts`, `data/`) and the React
@@ -28,7 +29,13 @@ Repository: https://github.com/stopsopa/databases
   and `react-dom`. No logic of the diagram goes there: a new feature is built in `src/wc/` and, when it has
   an interface, exposed by the wrapper as a prop.
 - **No `title` attribute for hints** (also no `<title>` inside svg). In `src/wc/` a hint is `setTip(element, text)`
-  of `tips.ts` (see "Tooltips" below). In React code outside of the diagram use the `popover-react-tooltip` skill.
+  of `tips.ts`, which writes the markup of the `popover-vanilla-tooltip` skill (see "Tooltips" below). In React
+  code outside of the diagram use the `popover-react-tooltip` skill.
+- **Components of the user's skills are used, not rewritten.** In `src/wc/`: tooltips = `popover-vanilla-tooltip`,
+  the modal dialog = `popover-vanilla-modal-dialog`, the growing textarea = `textarea-resize`, dropdown menus =
+  native `popovertarget` + `popover.css`. Never write an own replacement of one of them (the user rejected that
+  on 2026-12-11). When a file of a skill can't do something (it happened with shadow DOM), patch the copy in the
+  project minimally, mark every change with `PATCH(...)`, and tell the user what belongs upstream.
 
 ## Stack
 
@@ -81,30 +88,30 @@ tsconfig.node.json    node code: include ["vite.config.ts", "server.ts", "api.ts
 ## Application
 
 The diagram is a **web component**, `<db-diagram>`, in `src/wc/`: a custom element with a shadow root, written
-in plain TypeScript with no framework and no dependencies. The React component `<DbDiagram />` in
+in plain TypeScript with no framework (one npm package: the `interestfor` polyfill). The React component `<DbDiagram />` in
 `src/dbdiagram/` is a thin wrapper of it. Every file starts with a comment explaining it.
 
 `src/wc/` (portable on its own):
 
-| File              | What it is                                                                                         |
-| ----------------- | -------------------------------------------------------------------------------------------------- |
-| `index.ts`        | The entry: importing it registers `<db-diagram>` and exports everything a page needs.              |
-| `db-diagram.ts`   | The element (`DbDiagramElement`): properties, events, canvas, relations, toolbar, history.         |
-| `db-diagram.css`  | All its styles, adopted into the shadow root (imported as text: `?inline`).                        |
-| `types.ts`        | `DiagramTypes` (the type parameter), `RowProps` / `TableProps`, `RowRenderer` / `TableRenderer`.   |
-| `table.ts`        | `defaultRenderTable()`: the default function drawing a table, `tableExtra()`.                      |
-| `row.ts`          | `defaultRenderRow()`: the default function drawing a row, `rowExtra()`, `editable()`.              |
-| `note.ts`         | `defaultRenderNote()` (a note in its tooltip) and the modal dialog a note is written in.           |
-| `tips.ts`         | `TIPS` (texts), `setTip()` and the mechanism of tooltips.                                          |
-| `icons.ts`        | `icon(name)`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.                |
-| `dom.ts`          | `h()` / `s()` to create html / svg elements, `keyed()` to keep a list of children in sync.         |
-| `schema.ts`       | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbNotes`) as types + validators.       |
-| `layout.ts`       | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
-| `notes.ts`        | Pure functions for the notes document (`DbNotes`): get, set, rename, prune.                        |
-| `edit.ts`         | Pure functions for every change of the schema the UI can make.                                     |
-| `io.ts`, `zip.ts` | "Save" / "Load": the documents as files of the user (separate, zip, combined), a minimal zip.      |
-| `react.d.ts`      | Declares the `<db-diagram>` tag for JSX. Types only, projects without React can delete it.         |
-| `popover/`        | Files of skills, copied unchanged: `popover.css` (placement), `modal.js` (`<popover-modal>`).      |
+| File                    | What it is                                                                                         |
+| ----------------------- | -------------------------------------------------------------------------------------------------- |
+| `index.ts`              | The entry: importing it registers `<db-diagram>` and exports everything a page needs.              |
+| `db-diagram.ts`         | The element (`DbDiagramElement`): properties, events, canvas, relations, toolbar, history.         |
+| `db-diagram.css`        | All its styles, adopted into the shadow root (imported as text: `?inline`).                        |
+| `types.ts`              | `DiagramTypes` (the type parameter), `RowProps` / `TableProps`, `RowRenderer` / `TableRenderer`.   |
+| `table.ts`              | `defaultRenderTable()`: the default function drawing a table, `tableExtra()`.                      |
+| `row.ts`                | `defaultRenderRow()`: the default function drawing a row, `rowExtra()`, `editable()`.              |
+| `note.ts`               | `defaultRenderNote()` (a note in its tooltip) and the modal dialog a note is written in.           |
+| `tips.ts`               | `TIPS` (texts) and `setTip()`: writes the markup of the tooltip skill for an element.              |
+| `icons.ts`              | `icon(name)`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.                |
+| `dom.ts`                | `h()` / `s()` to create html / svg elements, `keyed()` to keep a list of children in sync.         |
+| `schema.ts`             | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbNotes`) as types + validators.       |
+| `layout.ts`             | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
+| `notes.ts`              | Pure functions for the notes document (`DbNotes`): get, set, rename, prune.                        |
+| `edit.ts`               | Pure functions for every change of the schema the UI can make.                                     |
+| `io.ts`, `zip.ts`       | "Save" / "Load": the documents as files of the user (separate, zip, combined), a minimal zip.      |
+| `react.d.ts`            | Declares the `<db-diagram>` tag for JSX. Types only, projects without React can delete it.         |
+| `popover/`, `textarea/` | Files of skills, see "Files of skills".                                                            |
 
 `src/dbdiagram/` (needs `src/wc/` next to it, `react`, `react-dom`):
 
@@ -197,27 +204,39 @@ a comment on the top, in the ignores of Prettier and ESLint): tabs for demo page
 
 ### Files of skills
 
-`src/wc/popover/` holds files copied unchanged from skills. They are in `.prettierignore` and in the ignores of
-`eslint.config.js`: don't format or edit them, a needed change belongs upstream (tell the user).
+`src/wc/popover/` and `src/wc/textarea/` hold files of skills. They are in `.prettierignore` and in the ignores
+of `eslint.config.js`: don't format them, and don't edit them beyond the patches described here.
 
-| Skill                                          | Files                  | Used for                                           |
-| ---------------------------------------------- | ---------------------- | -------------------------------------------------- |
-| `popover-*-tooltip`, `popover-*-dropdown-menu` | `popover.css`          | placement of tooltips and of the Save / Load menus |
-| `popover-*-modal-dialog`                       | `modal.js` (+ `.d.ts`) | `<popover-modal>`, the dialog of a note            |
+| Skill                           | Files in the project                      | Used for                                   | State   |
+| ------------------------------- | ----------------------------------------- | ------------------------------------------ | ------- |
+| `popover-vanilla-tooltip`       | `popover/popover.css`                     | placement of tooltips and of the menus     | as is   |
+| `popover-vanilla-tooltip`       | `popover/popover.ts`, npm `interestfor`   | tooltips (`tips.ts`)                       | PATCHED |
+| `popover-vanilla-modal-dialog`  | `popover/modal.js` (+ `.d.ts`)            | `<popover-modal>`, the dialog of a note    | as is   |
+| `textarea-resize`               | `textarea/textareaResize.ts`, `addCss.ts` | the textarea of a note grows with its text | PATCHED |
+| `popover-vanilla-dropdown-menu` | `popover/popover.css` (the same file)     | Save / Load menus, native `popovertarget`  | as is   |
 
-Not everything of the skills can be used inside of a shadow root, which is why these are gone from the project:
-`popover.js` and the `interestfor` polyfill (they look elements up in the document: tooltips are done by
-`tips.ts` with the same native Popover API), `PopoverModal.tsx` (React), and `textarea-resize` (it watches the
-document: the textarea of a note grows by a few lines of `note.ts`).
+The patches exist because the diagram lives in a shadow root and the two scripts only knew `document`. Each
+change is marked `PATCH(shadow-dom)` and described at the top of the file. They belong upstream:
+
+- `popover.ts`: the popover is looked up in the tree of the invoker (`getRootNode()`), and a new export
+  `bindPopover(root)` adds the listeners to a shadow root too (`bindTooltips()` in `tips.ts` calls it).
+- `textareaResize.ts` + `addCss.ts`: the style and the check of the id use the tree of the textarea, the
+  `input` listener reads `composedPath()`, and a new export `watchTextareaAutoResizeIn(root)` watches a shadow
+  root (`note.ts` calls it).
+
+When the skills get these changes upstream, replace the copies with the new files and delete the patches.
 
 ### Tooltips
 
-Never the `title` attribute. In `src/wc/`:
+Never the `title` attribute. In `src/wc/` tooltips are the ones of the `popover-vanilla-tooltip` skill:
 
-- `setTip(element, "text")` (or `{ note }` for a note, `null` to remove) marks an element. One `popover="hint"`
-  element per diagram shows all tooltips: `installTooltips()` in `tips.ts` watches the pointer and the keyboard
-  focus, fills it and opens it next to the element. Placement classes come from `popover/popover.css`
-  (`{ where: "left" }`...). Texts used in many places are in `TIPS`.
+- `setTip(element, "text")` (or `{ note }` for a note, `null` to remove) only writes the markup of the skill:
+  a `<button>` gets `interestfor="id"`, any other element `popovertarget="id" data-popover-hover`, and the
+  tooltip is a `<span id popover="hint" data-popover class="top dbd-tip">`. Showing and hiding is done by the
+  browser / the `interestfor` polyfill (buttons) and by `popover/popover.ts` (everything else).
+- Texts used in many places are in `TIPS`: one tooltip element of each per diagram (`sharedTips()`, ids
+  `tip-<key>`; ids are per shadow root, no prefix needed). Any other content (a comment, a note, a color) gets
+  a tooltip of its own, kept inside of the element it belongs to.
 - An icon-only button also gets `aria-label`.
 - A tooltip can't be anchored to an svg element. That is why the points of a line and the bar of the selected
   line are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.

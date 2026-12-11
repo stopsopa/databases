@@ -8,7 +8,8 @@
  *   diagram.schemas = schema;
  *   diagram.addEventListener("schemas", (e) => console.log(e.detail));
  *
- * Taking it to another project: copy this whole directory (src/wc/). It has no dependencies, also no framework.
+ * Taking it to another project: copy this whole directory (src/wc/) and install its one npm package,
+ * `interestfor` (the polyfill the tooltips need outside of Chrome / Edge). No framework.
  * The project has to compile TypeScript with `allowImportingTsExtensions` (imports carry the .ts extension) and
  * its bundler has to give the text of a css file for an import ending with "?inline" (Vite does): that is how
  * the styles get into the shadow root.

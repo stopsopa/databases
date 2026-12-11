@@ -1,20 +1,29 @@
 /**
- * Tooltips of <db-diagram>: the texts used in many places, and the mechanism.
+ * Tooltips of <db-diagram>: the texts used in many places, and how an element gets one.
  *
  *   setTip(button, TIPS.undo);                       a text
  *   setTip(pencil, { note });                        a note, rendered by renderNote of the diagram
  *   setTip(row, column.comment, { where: "left" });  undefined / null / "": no tooltip
  *
- * Never the title attribute. One element per diagram (a popover="hint" in its shadow root) shows them all:
- * installTooltips() watches the pointer and the keyboard focus over the elements marked by setTip(), fills
- * that element with the content of the one in question and opens it next to it. Placement is the css of
- * ./popover/popover.css (the classes: top, bottom, left, right, top-left...).
+ * Never the title attribute. The tooltips are the ones of the popover-vanilla-tooltip skill, used the way the
+ * skill says, setTip() only writes its markup:
+ *   - a tooltip is <span id popover="hint" data-popover class="top dbd-tip">, placed by ./popover/popover.css
+ *   - a <button> points to it with interestfor="id" (native in Chrome / Edge, elsewhere the `interestfor`
+ *     polyfill, imported here)
+ *   - any other element with popovertarget="id" data-popover-hover, handled by ./popover/popover.ts
  *
- * Why not popover.js / the interestfor polyfill of the popover skills, which the React version used: they look
- * elements up in the document, and a shadow root is closed to that. Here the same native Popover API is called
- * directly.
+ * Texts of TIPS are rendered once per diagram (sharedTips(), ids "tip-<key>") and shared by every element
+ * showing them: ids are per shadow root, so they need no prefix. Any other content gets a tooltip of its own,
+ * kept inside of the element it belongs to.
+ *
+ * Shadow DOM: popover.ts of the skill had to be patched to see into a shadow root (see the top of that file),
+ * bindTooltips(root) is the call which makes it listen there.
  */
 
+import "interestfor";
+import { attr, h } from "./dom.ts";
+import { defaultRenderNote } from "./note.ts";
+import { bindPopover } from "./popover/popover.ts";
 import type { Note } from "./schema.ts";
 
 export const TIPS = {
@@ -45,103 +54,69 @@ export const TIPS = {
 
 export type TipContent = string | { note: Note };
 
-type Tip = { content: TipContent; where: string };
+const tip = (id: string, where = "top") =>
+  h("span", { id, popover: "hint", "data-popover": "", class: `${where} dbd-tip` });
 
-const tips = new WeakMap<Element, Tip>();
+// text of TIPS -> id of its shared tooltip
+const shared = new Map(Object.entries(TIPS).map(([key, text]) => [text, `tip-${key}`]));
 
-const MARK = "data-tip";
+// the tooltips of all texts of TIPS, to be put once into the shadow root of a diagram
+export const sharedTips = () =>
+  Object.entries(TIPS).map(([key, text]) => {
+    const el = tip(`tip-${key}`);
+    el.textContent = text;
+    return el;
+  });
 
-export function setTip(el: Element, content: TipContent | null | undefined, options: { where?: string } = {}) {
-  if (content === null || content === undefined || content === "") {
-    tips.delete(el);
-    el.removeAttribute(MARK);
-    return;
-  }
-  tips.set(el, { content, where: options.where ?? "top" });
-  if (!el.hasAttribute(MARK)) el.setAttribute(MARK, "");
+// makes [popovertarget][data-popover-hover] of the skill work inside of this shadow root
+export const bindTooltips = (root: ShadowRoot) => bindPopover(root);
+
+// tooltips which belong to one element only
+const own = new WeakMap<Element, HTMLElement>();
+let count = 0;
+
+const isButton = (el: Element) =>
+  el instanceof HTMLButtonElement || (el instanceof HTMLAnchorElement && el.hasAttribute("href"));
+
+function point(el: Element, id: string | null) {
+  if (isButton(el)) return attr(el, "interestfor", id);
+  attr(el, "popovertarget", id);
+  attr(el, "data-popover-hover", id === null ? null : "");
 }
 
-const SHOW_DELAY = 300;
-const HIDE_DELAY = 150;
+// the function drawing a note in its tooltip: the one given to the diagram the element is in, or the default
+function fillNote(el: Element, note: Note, box: HTMLElement) {
+  const root = el.getRootNode();
+  const host =
+    root instanceof ShadowRoot ? (root.host as { renderNote?: (note: Note, box: HTMLElement) => void }) : null;
+  (host?.renderNote ?? defaultRenderNote)(note, box);
+}
 
-/**
- * root: where the marked elements are (the shadow root). box: the popover="hint" element showing the tooltips.
- * fillNote: puts a note into the box. Returns the function removing the listeners.
- */
-export function installTooltips(root: ShadowRoot, box: HTMLElement, fillNote: (note: Note, box: HTMLElement) => void) {
-  let anchor: Element | null = null;
-  let showTimer: ReturnType<typeof setTimeout> | undefined;
-  let hideTimer: ReturnType<typeof setTimeout> | undefined;
+export function setTip(el: Element, content: TipContent | null | undefined, options: { where?: string } = {}) {
+  const sharedId = typeof content === "string" && !options.where ? shared.get(content) : undefined;
 
-  const isOpen = () => box.matches(":popover-open");
+  if (!content || sharedId) {
+    own.get(el)?.remove();
+    own.delete(el);
+    return point(el, sharedId ?? null);
+  }
 
-  const hide = () => {
-    clearTimeout(showTimer);
-    clearTimeout(hideTimer);
-    anchor = null;
-    if (isOpen()) box.hidePopover();
-  };
-
-  const show = (el: Element) => {
-    const tip = tips.get(el);
-    if (!tip || !el.isConnected) return hide();
-    if (isOpen()) box.hidePopover();
-    const isNote = typeof tip.content !== "string";
-    box.className = `${tip.where} dbd-tip${isNote ? " dbd-tip-note" : ""}`;
-    box.replaceChildren();
-    if (typeof tip.content === "string") box.textContent = tip.content;
-    else fillNote(tip.content.note, box);
-    try {
-      // source: the element the popover is anchored to
-      box.showPopover({ source: el as HTMLElement });
-    } catch {
-      box.showPopover();
-    }
-  };
-
-  const marked = (target: EventTarget | null) => (target instanceof Element ? target.closest(`[${MARK}]`) : null);
-
-  const over = (e: Event) => {
-    // back over the tooltip itself (the one of a note can be scrolled): it stays
-    if (e.target instanceof Node && box.contains(e.target)) return clearTimeout(hideTimer);
-    const el = marked(e.target);
-    if (!el) return;
-    clearTimeout(hideTimer);
-    if (el === anchor) return;
-    clearTimeout(showTimer);
-    anchor = el;
-    // moving from one element to its neighbour while a tooltip is shown: no waiting
-    showTimer = setTimeout(() => show(el), isOpen() ? 0 : SHOW_DELAY);
-  };
-
-  const out = (e: Event) => {
-    if (!anchor) return;
-    const to = (e as PointerEvent).relatedTarget;
-    if (to instanceof Node && (anchor.contains(to) || box.contains(to))) return;
-    clearTimeout(showTimer);
-    clearTimeout(hideTimer);
-    hideTimer = setTimeout(hide, HIDE_DELAY);
-  };
-
-  const focusIn = (e: Event) => {
-    const el = marked(e.target);
-    if (el && el === e.target && el.matches(":focus-visible")) {
-      anchor = el;
-      show(el);
-    }
-  };
-
-  // a press is the start of something else (a drag, an edit): the tooltip is in the way
-  const events: [string, EventListener][] = [
-    ["pointerover", over],
-    ["pointerout", out],
-    ["pointerdown", hide],
-    ["focusin", focusIn],
-    ["focusout", hide],
-  ];
-  for (const [type, listener] of events) root.addEventListener(type, listener);
-  return () => {
-    hide();
-    for (const [type, listener] of events) root.removeEventListener(type, listener);
-  };
+  let box = own.get(el);
+  if (!box) {
+    count += 1;
+    box = tip(`tip-own-${count}`);
+    own.set(el, box);
+  }
+  const isNote = typeof content !== "string";
+  attr(box, "class", `${options.where ?? "top"} dbd-tip${isNote ? " dbd-tip-note" : ""}`);
+  // filled again only when what it shows changed
+  const signature = JSON.stringify(content);
+  if (box.dataset.shows !== signature) {
+    box.dataset.shows = signature;
+    if (isNote) fillNote(el, content.note, box);
+    else box.textContent = content;
+  }
+  // inside of the element: it goes away with it, and comes back when the element was filled again
+  if (box.parentNode !== el) el.append(box);
+  point(el, box.id);
 }

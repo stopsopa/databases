@@ -11,3 +11,4 @@ preprocessed.js
 vite.config.*
 /src/wc/popover/
 /src/demo/tabs/
+/src/wc/textarea/
