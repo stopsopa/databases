@@ -1,0 +1,11 @@
+node_modules
+/coverage/
+/package.json
+pnpm-workspace.yaml
+pnpm-lock.yaml
+yarn.lock
+/var/
+/build/
+/dist/
+preprocessed.js
+vite.config.*
