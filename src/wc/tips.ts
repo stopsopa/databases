@@ -33,7 +33,7 @@ export const TIPS = {
   notNull: "NOT NULL",
   edit: "Double click to edit",
   default:
-    "Default value, double click to edit.\nEmpty: no default. NULL, true, 42 are read as such, quote them ('42') for text",
+    'Default value of the column (optional): double click to set or change it.\nLeave it empty for no default. Text goes in quotes: "new". Without quotes 42, true and NULL are a number, a boolean and null',
   link: "Drag onto the column this one references",
   grip: "Drag up or down to change the order of columns",
   note: "Write a note",

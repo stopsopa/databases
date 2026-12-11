@@ -21,6 +21,8 @@ type EditableOptions = {
   tip: string;
   // shown before the value, not a part of what is edited
   prefix?: string;
+  // shown (after the prefix) when the value is empty, so there is something to see and to double click
+  placeholder?: string;
   // default: false = an empty text is not committed
   allowEmpty?: boolean;
   onCommit: (value: string) => void;
@@ -39,7 +41,7 @@ export function editable(options: EditableOptions): Editable {
 
   const show = (extra = "") => {
     label.className = `${options.className}${extra ? ` ${extra}` : ""}`;
-    const content = `${options.prefix ?? ""}${value}`;
+    const content = `${options.prefix ?? ""}${value || (options.placeholder ?? "")}`;
     if (label.textContent !== content) label.textContent = content;
   };
   setTip(label, options.tip);
@@ -126,6 +128,7 @@ function build(row: HTMLElement, props: RowProps): Parts {
       className: "dbd-column-default",
       tip: TIPS.default,
       prefix: "= ",
+      placeholder: "default",
       allowEmpty: true,
       onCommit: (text) => parts.props.onUpdate({ default: text === "" ? undefined : parseDefault(text) }),
     }),

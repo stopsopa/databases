@@ -91,14 +91,28 @@ export function updateColumn(schema: DbSchema, table: string, column: string, pa
 }
 
 /**
- * Default value of a column <-> the text shown and typed in the UI.
- *   typed:  42 -> number, true / false -> boolean, null -> null, anything else -> string.
- *           Quotes force a string: '42' -> "42", 'null' -> "null"
- *   shown:  the same way back, so a string which would be read as something else is shown in quotes
+ * Default value of a column <-> the text shown and typed in the UI. The text is written the way JSON writes
+ * the value, so its type is always visible:
+ *
+ *   typed                 kept as                shown
+ *   "new"  or  'new'      the string "new"       "new"
+ *   42                    the number 42          42
+ *   "42"                  the string "42"        "42"
+ *   true / false          a boolean              true
+ *   null / NULL           null                   NULL
+ *   new                   the string "new"       "new"      (text without quotes is still text)
  */
 export function parseDefault(text: string): NonNullable<Column["default"]> | null {
-  const quoted = /^'(.*)'$|^"(.*)"$/s.exec(text);
-  if (quoted) return quoted[1] ?? quoted[2];
+  if (/^".*"$/s.test(text)) {
+    try {
+      const parsed: unknown = JSON.parse(text);
+      if (typeof parsed === "string") return parsed;
+    } catch {
+      // not a JSON string (a quote inside is not escaped): what is between the outer quotes
+    }
+    return text.slice(1, -1);
+  }
+  if (/^'.*'$/s.test(text)) return text.slice(1, -1);
   if (/^null$/i.test(text)) return null;
   if (/^true$/i.test(text)) return true;
   if (/^false$/i.test(text)) return false;
@@ -109,8 +123,8 @@ export function parseDefault(text: string): NonNullable<Column["default"]> | nul
 export function formatDefault(value: Column["default"]): string {
   if (value === undefined) return "";
   if (value === null) return "NULL";
-  if (typeof value !== "string") return String(value);
-  return value === "" || parseDefault(value) !== value ? `'${value}'` : value;
+  // a string always in quotes: that is what says it is a string
+  return typeof value === "string" ? JSON.stringify(value) : String(value);
 }
 
 // the column at the index `from` lands at the index `to`, the others keep their order

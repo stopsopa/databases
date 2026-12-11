@@ -418,13 +418,17 @@
   font-size: 12px;
 }
 
-/* no default value: only the "=" to double click, shown when the row is hovered */
+/* no default value: the placeholder "= default" says where to double click to set one. Always visible,
+   only quieter than a real value, and plain while the row is hovered */
 .dbd-column-default.dbd-unset:not(.dbd-input) {
-  opacity: 0;
+  font-style: italic;
+  opacity: 0.45;
 }
 
 .dbd-row:hover .dbd-column-default.dbd-unset:not(.dbd-input) {
-  opacity: 0.6;
+  opacity: 0.9;
+  text-decoration: underline dotted;
+  cursor: text;
 }
 
 .dbd-input {
