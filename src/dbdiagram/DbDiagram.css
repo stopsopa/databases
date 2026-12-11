@@ -218,6 +218,16 @@
   --popover-offset: 6px;
 }
 
+/* The tooltip of a note: its biggest size comes from the props noteMaxWidth / noteMaxHeight of the component.
+   A longer note is scrolled, so unlike other tooltips this one can be entered with the pointer */
+.dbd-tip.dbd-tip-note {
+  max-width: var(--dbd-note-max-width);
+  max-height: var(--dbd-note-max-height);
+  overflow: auto;
+  overflow-wrap: anywhere;
+  pointer-events: auto;
+}
+
 /* ---- table */
 
 .dbd-table {
@@ -352,6 +362,27 @@
   box-shadow: inset 0 0 0 1.5px var(--dbd-accent);
 }
 
+/* dragging it moves the column up or down */
+.dbd-grip {
+  width: 8px;
+  margin-right: -2px;
+  color: var(--dbd-muted);
+  font-size: 10px;
+  letter-spacing: -3px;
+  cursor: ns-resize;
+  opacity: 0;
+}
+
+.dbd-row:hover .dbd-grip,
+.dbd-row.dbd-sorting .dbd-grip {
+  opacity: 1;
+}
+
+.dbd-row.dbd-sorting {
+  background: var(--dbd-surface-2);
+  box-shadow: inset 0 0 0 1.5px var(--dbd-accent);
+}
+
 .dbd-column-name {
   flex: 1;
 }
@@ -432,6 +463,21 @@
 .dbd-header:hover .dbd-icon,
 .dbd-row:hover .dbd-icon {
   visibility: visible;
+}
+
+/* the pencil of a note: stays visible when there is a note */
+.dbd .dbd-note-button {
+  font-size: 12px !important;
+}
+
+.dbd .dbd-note-button.dbd-on {
+  color: var(--dbd-accent) !important;
+  visibility: visible;
+}
+
+.dbd .dbd-note-button:hover {
+  background: var(--dbd-accent);
+  color: #fff !important;
 }
 
 .dbd-icon:hover {

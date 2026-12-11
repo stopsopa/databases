@@ -1,17 +1,19 @@
 /**
- * Specification of the two JSON documents which drive <DbDiagram /> and the validators of both.
+ * Specification of the three JSON documents which drive <DbDiagram /> and the validators of them.
  *
  *   1. DbSchema    - structure: tables, their columns and relations between columns
  *   2. DbPositions - layout: top left corner of every table on the canvas and the points the lines of
  *                    relations are led through
  *
- * They are deliberately two documents: structure is the thing worth reviewing and versioning,
- * positions are noise which changes on every drag.
+ *   3. DbNotes     - notes: one optional note { type, note } for each table and for each column
+ *
+ * They are deliberately separate documents: structure is the thing worth reviewing and versioning,
+ * positions are noise which changes on every drag, notes are a commentary which doesn't belong to the database.
  *
  * Tables are identified by name, columns by name inside of a table. Relations and positions refer to them by
  * these names, there are no artificial ids, so the JSON stays writable by hand.
  *
- * The types below are the specification, validateSchema() / validatePositions() check unknown data
+ * The types below are the specification, validateSchema() / validatePositions() / validateNotes() check unknown data
  * (parsed JSON) against it at runtime and return every problem found with its path:
  *
  *   const result = validateSchema(JSON.parse(text));
@@ -120,6 +122,31 @@ export type DbPositions = {
   // Tables missing here are laid out by the component (cascade), names of not existing tables are ignored,
   // the same goes for `bezier` of relations which don't exist.
   tables: Record<string, TablePosition>;
+};
+
+// what the dialog of a note offers as its type: how the text of the note is meant to be read
+export const NOTE_TYPES = ["markdown", "text"] as const;
+
+export type Note = {
+  // how the text is meant to be read. The UI offers NOTE_TYPES, the spec accepts any string
+  type: string;
+  // the text of the note
+  note: string;
+};
+
+export type TableNotes = {
+  // note of the table itself
+  note?: Note;
+  // name of the column -> its note
+  columns?: Record<string, Note>;
+};
+
+export type DbNotes = {
+  $schema?: string;
+  version: typeof VERSION;
+  // name of the table -> its notes. Tables and columns without a note are not listed,
+  // names of not existing tables and columns are ignored.
+  tables: Record<string, TableNotes>;
 };
 
 export type Issue = {
@@ -372,6 +399,45 @@ export function validatePositions(input: unknown): Result<DbPositions> {
   return c.issues.length ? { ok: false, issues: c.issues } : { ok: true, value: input as DbPositions };
 }
 
+export function validateNotes(input: unknown): Result<DbNotes> {
+  const c = checker();
+
+  if (!c.object(input, "", ["$schema", "version", "tables"])) return { ok: false, issues: c.issues };
+
+  c.string(input, "$schema", "", true);
+  c.version(input, "");
+
+  const note = (value: unknown, path: string) => {
+    if (!c.object(value, path, ["type", "note"])) return;
+    c.string(value, "type", path);
+    c.string(value, "note", path);
+  };
+
+  const tables = input.tables;
+
+  if (tables === undefined) {
+    c.add("tables", "is required");
+  } else if (!isObject(tables)) {
+    c.add("tables", `expected object, got ${describe(tables)}`);
+  } else {
+    for (const [name, entry] of Object.entries(tables)) {
+      const path = `tables[${JSON.stringify(name)}]`;
+      if (!c.object(entry, path, ["note", "columns"])) continue;
+      if (entry.note !== undefined) note(entry.note, `${path}.note`);
+      if (entry.columns === undefined) continue;
+      if (!isObject(entry.columns)) {
+        c.add(`${path}.columns`, `expected object, got ${describe(entry.columns)}`);
+        continue;
+      }
+      for (const [column, value] of Object.entries(entry.columns)) {
+        note(value, `${path}.columns[${JSON.stringify(column)}]`);
+      }
+    }
+  }
+
+  return c.issues.length ? { ok: false, issues: c.issues } : { ok: true, value: input as DbNotes };
+}
+
 function assert<T>(what: string, result: Result<T>): T {
   if (result.ok) return result.value;
   throw th(`invalid ${what}:\n${result.issues.map((issue) => `  ${formatIssue(issue)}`).join("\n")}`);
@@ -380,3 +446,5 @@ function assert<T>(what: string, result: Result<T>): T {
 export const assertSchema = (input: unknown) => assert("schema", validateSchema(input));
 
 export const assertPositions = (input: unknown) => assert("positions", validatePositions(input));
+
+export const assertNotes = (input: unknown) => assert("notes", validateNotes(input));

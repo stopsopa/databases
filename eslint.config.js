@@ -6,7 +6,8 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  globalIgnores(["dist"]),
+  // src/popover, src/textarea: files of skills copied as they are, not ours to lint
+  globalIgnores(["dist", "src/popover", "src/textarea"]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

@@ -1,21 +1,23 @@
 /**
  * Demo of <DbDiagram /> (src/dbdiagram/DbDiagram.tsx).
  *
- * Loads the two JSON documents from the disk through api.ts (data/schema.json, data/positions.json), gives them to
+ * Loads the three JSON documents from the disk through api.ts (data/schema.json, data/positions.json,
+ * data/notes.json), gives them to
  * the component and writes back what the component emits, each event to its own file:
  *
  *   onSchemaChange    -> PUT /api/schema     -> data/schema.json
  *   onPositionsChange -> PUT /api/positions  -> data/positions.json
+ *   onNotesChange     -> PUT /api/notes      -> data/notes.json
  *
- * The panel on the right shows both documents live and is editable: the diagram follows the JSON and the JSON
+ * The panel on the right shows the documents live and is editable: the diagram follows the JSON and the JSON
  * follows the diagram. "Reset positions" removes data/positions.json, the component then gets nothing in
  * `positions` and falls back to the cascade layout.
  */
 
 import { useEffect, useRef, useState } from "react";
 import DbDiagram from "./dbdiagram/DbDiagram.tsx";
-import { formatIssue, validatePositions, validateSchema } from "./dbdiagram/schema.ts";
-import type { DbPositions, DbSchema, Result } from "./dbdiagram/schema.ts";
+import { formatIssue, validateNotes, validatePositions, validateSchema } from "./dbdiagram/schema.ts";
+import type { DbNotes, DbPositions, DbSchema, Result } from "./dbdiagram/schema.ts";
 import "./App.css";
 
 const th = (msg: string) => new Error(`src/App.tsx error: ${msg}`);
@@ -47,6 +49,7 @@ const doc = (value: unknown): Doc => ({ value, text: pretty(value), error: null 
 function App() {
   const [schema, setSchema] = useState<Doc | null>(null);
   const [positions, setPositions] = useState<Doc>(doc(undefined));
+  const [notes, setNotes] = useState<Doc>(doc(undefined));
   // a new key mounts a fresh component, which aligns the view to the top left corner of the tables again
   const [mount, setMount] = useState(0);
   const [status, setStatus] = useState("loading...");
@@ -68,6 +71,7 @@ function App() {
       const data = await request("GET", "/api/diagram");
       setSchema(doc(data.schema));
       setPositions(doc(data.positions ?? undefined));
+      setNotes(doc(data.notes ?? undefined));
       setMount((n) => n + 1);
     });
 
@@ -81,6 +85,8 @@ function App() {
 
   const savePositions = (next: DbPositions) =>
     enqueue("saved data/positions.json", () => request("PUT", "/api/positions", next));
+
+  const saveNotes = (next: DbNotes) => enqueue("saved data/notes.json", () => request("PUT", "/api/notes", next));
 
   const resetPositions = () => {
     setPositions(doc(undefined));
@@ -114,6 +120,13 @@ function App() {
     savePositions(result.value);
   };
 
+  const editNotes = (text: string) => {
+    const result = parse(text, validateNotes);
+    if ("error" in result) return setNotes((d) => ({ ...d, text, error: result.error }));
+    setNotes({ value: result.value, text, error: null });
+    saveNotes(result.value);
+  };
+
   return (
     <div className="app">
       <header className="app-bar">
@@ -145,6 +158,11 @@ function App() {
                 setPositions(doc(next));
                 savePositions(next);
               }}
+              notes={notes.value}
+              onNotesChange={(next) => {
+                setNotes(doc(next));
+                saveNotes(next);
+              }}
             />
           )}
         </div>
@@ -158,6 +176,7 @@ function App() {
               onChange={editPositions}
               placeholder="no file yet: cascade layout"
             />
+            <Editor title="data/notes.json" doc={notes} onChange={editNotes} placeholder="no file yet: no notes" />
           </aside>
         )}
       </main>

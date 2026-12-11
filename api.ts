@@ -1,14 +1,18 @@
 /**
- * The backend of the demo: keeps the two JSON documents of <DbDiagram /> in two separate files on the disk.
+ * The backend of the demo: keeps the three JSON documents of <DbDiagram /> in three separate files on the disk.
  *
  *   data/schema.json      structure of the tables and relations (DbSchema)
  *   data/positions.json   top left corner of each table (DbPositions), doesn't exist until a table was moved
  *
+ *   data/notes.json       notes of tables and columns (DbNotes), doesn't exist until a note was written
+ *
  * Endpoints:
  *
- *   GET    /api/diagram     -> { "schema": <content of schema.json or null>, "positions": <... or null> }
+ *   GET    /api/diagram     -> { "schema": <content of schema.json or null>, "positions": <... or null>,
+ *                                "notes": <... or null> }
  *   PUT    /api/schema      body: DbSchema     -> writes data/schema.json
  *   PUT    /api/positions   body: DbPositions  -> writes data/positions.json
+ *   PUT    /api/notes       body: DbNotes      -> writes data/notes.json
  *   DELETE /api/positions                      -> removes data/positions.json (back to the cascade layout)
  *
  * PUT validates the body with the same validators the component uses (src/dbdiagram/schema.ts) and answers 400
@@ -27,7 +31,7 @@
 import fs from "node:fs";
 import type { IncomingMessage, ServerResponse } from "node:http";
 import path from "node:path";
-import { formatIssue, validatePositions, validateSchema } from "./src/dbdiagram/schema.ts";
+import { formatIssue, validateNotes, validatePositions, validateSchema } from "./src/dbdiagram/schema.ts";
 import type { Result } from "./src/dbdiagram/schema.ts";
 
 const th = (msg: string) => new Error(`api.ts error: ${msg}`);
@@ -75,6 +79,7 @@ export function createApi(dir: string = path.resolve(process.env.DATA_DIR || "da
   const files = {
     schema: path.join(dir, "schema.json"),
     positions: path.join(dir, "positions.json"),
+    notes: path.join(dir, "notes.json"),
   };
 
   async function put(
@@ -106,10 +111,15 @@ export function createApi(dir: string = path.resolve(process.env.DATA_DIR || "da
     Promise.resolve()
       .then(() => {
         if (route === "GET /api/diagram") {
-          return send(res, 200, { schema: readJson(files.schema), positions: readJson(files.positions) });
+          return send(res, 200, {
+            schema: readJson(files.schema),
+            positions: readJson(files.positions),
+            notes: readJson(files.notes),
+          });
         }
         if (route === "PUT /api/schema") return put(req, res, files.schema, validateSchema);
         if (route === "PUT /api/positions") return put(req, res, files.positions, validatePositions);
+        if (route === "PUT /api/notes") return put(req, res, files.notes, validateNotes);
         if (route === "DELETE /api/positions") {
           fs.rmSync(files.positions, { force: true });
           return send(res, 200, { ok: true });

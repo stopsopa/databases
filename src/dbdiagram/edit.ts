@@ -113,6 +113,17 @@ export function formatDefault(value: Column["default"]): string {
   return value === "" || parseDefault(value) !== value ? `'${value}'` : value;
 }
 
+// the column at the index `from` lands at the index `to`, the others keep their order
+export function moveColumn(schema: DbSchema, table: string, from: number, to: number): DbSchema {
+  return mapTable(schema, table, (t) => {
+    const columns = [...t.columns];
+    const [moved] = columns.splice(from, 1);
+    if (!moved) return t;
+    columns.splice(to, 0, moved);
+    return { ...t, columns };
+  });
+}
+
 export function removeColumn(schema: DbSchema, table: string, column: string): DbSchema {
   const is = (ref: ColumnRef) => ref.table === table && ref.column === column;
   return {

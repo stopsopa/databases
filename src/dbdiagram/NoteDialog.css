@@ -1,0 +1,72 @@
+/*
+ * Styles of <NoteDialog />. The modal itself (popover-react-modal-dialog skill) is styled only through its
+ * --modal-* variables, what is below them is the content: our own markup. Colors are the variables of .dbd,
+ * the dialog is rendered inside of it.
+ * No height for the textarea here: the textarea-resize skill sets it.
+ */
+
+.dbd-note-dialog {
+  --modal-background: var(--dbd-surface);
+  --modal-color: var(--dbd-text);
+  --modal-title-color: var(--dbd-text);
+  --modal-border: 1px solid var(--dbd-line);
+  --modal-radius: 8px;
+}
+
+.dbd-note-form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.dbd-note-form label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.dbd-note-form label > span {
+  color: var(--dbd-muted);
+  font-size: 12px;
+}
+
+.dbd-note-form select,
+.dbd-note-form textarea {
+  padding: 6px 8px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 4px;
+  background: var(--dbd-bg);
+  color: var(--dbd-text);
+  font: inherit;
+  outline: none;
+}
+
+.dbd-note-form select {
+  align-self: flex-start;
+  min-width: 160px;
+}
+
+.dbd-note-form textarea {
+  width: 100%;
+  line-height: 1.4;
+}
+
+.dbd-note-form select:focus,
+.dbd-note-form textarea:focus {
+  border-color: var(--dbd-accent);
+}
+
+.dbd-note-dialog .dbd-note-cancel,
+.dbd-note-dialog .dbd-note-save {
+  height: 30px;
+  padding: 0 14px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 4px;
+  background: transparent;
+}
+
+.dbd-note-dialog .dbd-note-save {
+  border-color: var(--dbd-accent);
+  background: var(--dbd-accent);
+  color: #fff;
+}

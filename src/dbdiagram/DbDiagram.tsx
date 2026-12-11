@@ -1,15 +1,18 @@
 /**
  * <DbDiagram /> - diagram of a relational database (tables + relations between columns) on an infinite canvas,
- * in the fashion of the designer of phpMyAdmin. Fully driven by two JSON documents (spec: ./schema.ts):
+ * in the fashion of the designer of phpMyAdmin. Fully driven by three JSON documents (spec: ./schema.ts):
  *
  *   <DbDiagram
  *     schema={schema}                      // DbSchema: tables, columns, relations (required)
  *     positions={positions}                // DbPositions: top left corner of each table (optional)
  *     onSchemaChange={(next) => ...}       // new DbSchema after every change of the structure made in the UI
- *     onPositionsChange={(next) => ...}    // positions of ALL tables, after a table was dropped
+ *     notes={notes}                        // DbNotes: a note of each table and column (optional)
+ *     onNotesChange={(next) => ...}        // all notes, after a note was written, changed or removed
+ *     noteMaxWidth={320}                   // the biggest size of the tooltip showing a note (optional)
+ *     noteMaxHeight={240}
  *   />
  *
- * Both props take what JSON.parse() returned, the component validates them itself and renders the list of
+ * The props take what JSON.parse() returned, the component validates them itself and renders the list of
  * problems instead of the diagram when they are not valid.
  *
  * How the data flows:
@@ -23,10 +26,14 @@
  *     differently (its points are a part of the positions, `bezier` of a table), and also when a table was added,
  *     renamed or removed (the list of tables changed, so the list of positions did too).
  *
+ *   - notes: like positions, controlled when given, otherwise the component remembers them itself. A note is
+ *     { type, note }, one for a table and one for each column (./notes.ts). They follow renames and are dropped with
+ *     what they describe, onNotesChange fires then too.
+ *
  * History: every operation made in the UI can be undone and redone: the buttons in the corner, ctrl/cmd + Z,
  * ctrl/cmd + shift + Z (or ctrl + Y). The component keeps the history itself (the last HISTORY_LIMIT operations,
  * until it is unmounted) and undoing is nothing special for the parent: the previous documents are emitted through
- * the same onSchemaChange / onPositionsChange. The shortcuts work when the component was the last thing clicked
+ * the same onSchemaChange / onPositionsChange / onNotesChange. The shortcuts work when the component was the last thing clicked
  * and the keyboard is not in a text field.
  *
  * View: on mount the canvas is aligned so the top left corner of the rectangle containing all tables lands in the
@@ -36,7 +43,8 @@
  * In the UI: drag a header to move a table, drag the background (or scroll) to move the canvas, ctrl/cmd + scroll
  * to zoom, double click a name, a type or a default value (the "=" of a column) to edit it, drag the dot on the right of a column onto another column to
  * create a relation (from: the column with the foreign key, to: the referenced one), click a line to select it and
- * press Delete to remove it, click the dot in a header to pick the color of a table (from the colors other tables
+ * press Delete to remove it, drag the grip on the left of a column up or down to change the order of columns,
+ * click the pencil of a table or of a column to write its note (in a modal dialog, ./NoteDialog.tsx), click the dot in a header to pick the color of a table (from the colors other tables
  * use, or any other).
  *
  * Leading a line: drag the line anywhere to add a point it has to go through, drag a point to move it,
@@ -53,14 +61,19 @@ import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "re
 import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import type React from "react";
 import { addColumn, addRelation, addTable, removeColumn, removeRelation, removeTable } from "./edit.ts";
-import { formatDefault, parseDefault, renameTable, setTableColor, tableColors, updateColumn } from "./edit.ts";
+import { formatDefault, moveColumn, parseDefault, renameTable, setTableColor, tableColors } from "./edit.ts";
+import { updateColumn } from "./edit.ts";
+import NoteDialog from "./NoteDialog.tsx";
+import NoteView from "./NoteView.tsx";
+import { EMPTY_NOTES, getNote, pruneNotes, renameColumnNotes, renameTableNotes, setNote } from "./notes.ts";
 import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from "./layout.ts";
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
 import { BORDER, FALLBACK_W, FOOTER_H, HEADER_H, ROW_H, STUB } from "./layout.ts";
 import type { Anchor, PositionMap, Route, Segment } from "./layout.ts";
-import { formatIssue, validatePositions, validateSchema } from "./schema.ts";
-import type { Column, ColumnRef, DbPositions, DbSchema, Issue, Point, Relation, Table } from "./schema.ts";
+import { formatIssue, validateNotes, validatePositions, validateSchema } from "./schema.ts";
+import type { Column, ColumnRef, DbNotes, DbPositions, DbSchema, Issue, Note, Point, Relation } from "./schema.ts";
+import type { Table, TableNotes } from "./schema.ts";
 // tooltips (the popover-react-tooltip skill): placement, the polyfill of interestfor, hover on any element.
 // Imported here, not in the entry file of the application, so the component stays self contained
 import "../popover/popover.css";
@@ -75,6 +88,13 @@ export type DbDiagramProps = {
   positions?: unknown;
   onSchemaChange?: (schema: DbSchema) => void;
   onPositionsChange?: (positions: DbPositions) => void;
+  // parsed JSON of the notes, see DbNotes in ./schema.ts. undefined: no notes
+  notes?: unknown;
+  onNotesChange?: (notes: DbNotes) => void;
+  // default: 320 and 240. The biggest size of the tooltip showing a note (the pencil of a table / column): a number
+  // is pixels, a string any css length ("30vw", "20em"). A longer note is scrolled inside of the tooltip
+  noteMaxWidth?: number | string;
+  noteMaxHeight?: number | string;
   // default: 24. Distance in pixels between the top left corner of the tables and of the component after mount
   viewPadding?: number;
   className?: string;
@@ -87,8 +107,8 @@ const ZOOM_MAX = 2;
 // how many operations can be undone
 const HISTORY_LIMIT = 200;
 
-// both documents as they were at some moment
-type Snapshot = { schema: DbSchema; positions: DbPositions };
+// all documents as they were at some moment
+type Snapshot = { schema: DbSchema; positions: DbPositions; notes: DbNotes };
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const GRID = 24;
@@ -124,6 +144,8 @@ const TIPS = {
   default:
     "Default value, double click to edit.\nEmpty: no default. NULL, true, 42 are read as such, quote them ('42') for text",
   link: "Drag onto the column this one references",
+  grip: "Drag up or down to change the order of columns",
+  note: "Write a note",
   point: "Drag to move. Ctrl / cmd / alt + click or double click to remove",
   straighten: "Remove all points of the line",
   removeRelation: "Remove the relation (Delete)",
@@ -135,9 +157,11 @@ type TipKey = keyof typeof TIPS;
 // what makes an element which is not a button show a tooltip on hover (buttons use interestfor={id})
 const hint = (id: string) => ({ popoverTarget: id, "data-popover-hover": "" });
 
-function Tip({ id, where = "top", children }: { id: string; where?: string; children: React.ReactNode }) {
+type TipProps = { id: string; where?: string; className?: string; children: React.ReactNode };
+
+function Tip({ id, where = "top", className, children }: TipProps) {
   return (
-    <span id={id} popover="hint" data-popover="" className={`${where} dbd-tip`}>
+    <span id={id} popover="hint" data-popover="" className={`${where} dbd-tip${className ? ` ${className}` : ""}`}>
       {children}
     </span>
   );
@@ -154,6 +178,8 @@ function Tips({ prefix }: { prefix: string }) {
     </>
   );
 }
+
+const cssLength = (value: number | string) => (typeof value === "number" ? `${value}px` : value);
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
 
@@ -181,7 +207,7 @@ function track(onMove: (e: PointerEvent) => void, onUp: (e: PointerEvent) => voi
 }
 
 export default function DbDiagram(props: DbDiagramProps) {
-  const { schema, positions, className } = props;
+  const { schema, positions, notes, className } = props;
 
   const checkedSchema = useMemo(() => validateSchema(schema), [schema]);
   const checkedPositions = useMemo(
@@ -191,7 +217,9 @@ export default function DbDiagram(props: DbDiagramProps) {
 
   const cls = `dbd${className ? ` ${className}` : ""}`;
 
-  if (!checkedSchema.ok || (checkedPositions && !checkedPositions.ok)) {
+  const checkedNotes = useMemo(() => (notes === undefined ? undefined : validateNotes(notes)), [notes]);
+
+  if (!checkedSchema.ok || (checkedPositions && !checkedPositions.ok) || (checkedNotes && !checkedNotes.ok)) {
     return (
       <div className={cls}>
         <div className="dbd-invalid">
@@ -199,16 +227,28 @@ export default function DbDiagram(props: DbDiagramProps) {
           {checkedPositions && !checkedPositions.ok && (
             <Issues title="Invalid positions" issues={checkedPositions.issues} />
           )}
+          {checkedNotes && !checkedNotes.ok && <Issues title="Invalid notes" issues={checkedNotes.issues} />}
         </div>
       </div>
     );
   }
 
   return (
-    <div className={cls} style={SIZES}>
+    <div
+      className={cls}
+      style={
+        {
+          ...SIZES,
+          "--dbd-note-max-width": cssLength(props.noteMaxWidth ?? 320),
+          "--dbd-note-max-height": cssLength(props.noteMaxHeight ?? 240),
+        } as CSSProperties
+      }
+    >
       <Canvas
         schema={checkedSchema.value}
         positions={checkedPositions?.value}
+        notes={checkedNotes?.value}
+        onNotesChange={props.onNotesChange}
         onSchemaChange={props.onSchemaChange}
         onPositionsChange={props.onPositionsChange}
         viewPadding={props.viewPadding ?? 24}
@@ -235,12 +275,15 @@ function Issues({ title, issues }: { title: string; issues: Issue[] }) {
 type CanvasProps = {
   schema: DbSchema;
   positions: DbPositions | undefined;
+  notes: DbNotes | undefined;
+  onNotesChange: DbDiagramProps["onNotesChange"];
   onSchemaChange: DbDiagramProps["onSchemaChange"];
   onPositionsChange: DbDiagramProps["onPositionsChange"];
   viewPadding: number;
 };
 
-function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadding }: CanvasProps) {
+function Canvas(props: CanvasProps) {
+  const { schema, positions, notes, onSchemaChange, onPositionsChange, onNotesChange, viewPadding } = props;
   const viewportRef = useRef<HTMLDivElement>(null);
 
   // used only when the positions are not given through the prop
@@ -267,6 +310,13 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
   const [raised, setRaised] = useState<string[]>([]);
   const [notice, setNotice] = useState<string | null>(null);
   // undo: the states before each operation, the last one is the most recent. redo: the states which were undone
+  // used only when the notes are not given through the prop
+  const [localNotes, setLocalNotes] = useState<DbNotes>();
+  const notesDoc = notes ?? localNotes ?? EMPTY_NOTES;
+  // the column being dragged to another place in its table: `from` where it was, `to` where it is now
+  const [sort, setSort] = useState<{ table: string; from: number; to: number } | null>(null);
+  // the note being written in <NoteDialog />: of a table or of its column
+  const [noting, setNoting] = useState<{ table: string; column?: string } | null>(null);
   const [history, setHistory] = useState<{ undo: Snapshot[]; redo: Snapshot[] }>({ undo: [], redo: [] });
   // was the last press of the pointer inside of the component: then the keyboard shortcuts of the history are ours
   const active = useRef(false);
@@ -296,6 +346,8 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
     const el = viewportRef.current;
     if (!el) return;
     const onWheel = (e: WheelEvent) => {
+      // over a tooltip (the one of a long note is scrolled): the wheel is its own, not of the canvas
+      if (e.target instanceof Element && e.target.closest("[popover]")) return;
       e.preventDefault();
       const rect = el.getBoundingClientRect();
       const cx = e.clientX - rect.left;
@@ -315,23 +367,27 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
 
   // ---- emitting
 
-  const emit = (nextSchema: DbSchema | null, nextPositions: DbPositions | null) => {
+  const emit = (nextSchema: DbSchema | null, nextPositions: DbPositions | null, nextNotes: DbNotes | null) => {
     if (nextSchema) onSchemaChange?.(nextSchema);
     if (nextPositions) {
       setLocal(nextPositions);
       onPositionsChange?.(nextPositions);
     }
+    if (nextNotes) {
+      setLocalNotes(nextNotes);
+      onNotesChange?.(nextNotes);
+    }
   };
 
   // the positions are a full document also when the parent never gave any (cascade): what is seen is what is kept
-  const snapshot = (): Snapshot => ({ schema, positions: toPositions(schema, resolved, routes) });
+  const snapshot = (): Snapshot => ({ schema, positions: toPositions(schema, resolved, routes), notes: notesDoc });
 
   /**
-   * One operation of the user: a new schema, new positions or both (null: not changed). Everything what changes
+   * One operation of the user: a new schema, new positions, new notes or any of them together (null: not changed). Everything what changes
    * the documents goes through here: it refuses a schema which is not valid, remembers the state from before
    * as one step of the history and emits.
    */
-  const apply = (nextSchema: DbSchema | null, nextPositions: DbPositions | null) => {
+  const apply = (nextSchema: DbSchema | null, nextPositions: DbPositions | null, nextNotes: DbNotes | null = null) => {
     if (nextSchema) {
       const result = validateSchema(nextSchema);
       if (!result.ok) {
@@ -341,7 +397,7 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
     }
     setNotice(null);
     setHistory((h) => ({ undo: [...h.undo, snapshot()].slice(-HISTORY_LIMIT), redo: [] }));
-    emit(nextSchema, nextPositions);
+    emit(nextSchema, nextPositions, nextNotes);
     return true;
   };
 
@@ -354,11 +410,13 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
     const other = direction === "undo" ? "redo" : "undo";
     setHistory({ ...history, [direction]: stack.slice(0, -1), [other]: [...history[other], now] });
     setSelected(null);
+    setNoting(null);
     setNotice(null);
     // only what really differs is emitted: undoing a change of the schema doesn't touch the positions
     emit(
       same(target.schema, now.schema) ? null : target.schema,
       same(target.positions, now.positions) ? null : target.positions,
+      same(target.notes, now.notes) ? null : target.notes,
     );
   };
 
@@ -528,10 +586,17 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
     apply(next, layoutOf({ ...resolved, [name]: corner }, next));
   };
 
+  // the notes to emit with a change of the schema: without what is gone, null when nothing changes in them
+  const notesFor = (next: DbSchema, candidate: DbNotes = notesDoc) => {
+    const pruned = pruneNotes(next, candidate);
+    return same(pruned, notesDoc) ? null : pruned;
+  };
+
   const rename = (from: string, to: string) => {
     const next = renameTable(schema, from, to);
     const lines = mapRouteRefs(routes, (ref) => (ref.table === from ? { ...ref, table: to } : ref));
-    if (!apply(next, layoutOf({ ...resolved, [to]: resolved[from] }, next, lines))) return;
+    const layout = layoutOf({ ...resolved, [to]: resolved[from] }, next, lines);
+    if (!apply(next, layout, notesFor(next, renameTableNotes(notesDoc, from, to)))) return;
     setRaised((list) => list.map((n) => (n === from ? to : n)));
   };
 
@@ -543,7 +608,7 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
 
   const deleteTable = (name: string) => {
     const next = removeTable(schema, name);
-    if (apply(next, layoutOf(resolved, next))) setSelected(null);
+    if (apply(next, layoutOf(resolved, next), notesFor(next))) setSelected(null);
   };
 
   const changeColumn = (table: string, column: string, patch: Partial<Column>) => {
@@ -553,12 +618,40 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
     const is = (ref: ColumnRef) => ref.table === table && ref.column === column;
     const renamed = name !== undefined && name !== column && routes.some((route) => is(route.from) || is(route.to));
     const lines = renamed ? mapRouteRefs(routes, (ref) => (is(ref) ? { ...ref, column: name } : ref)) : null;
-    apply(next, lines && layoutOf(resolved, next, lines));
+    const moved = name !== undefined && name !== column ? renameColumnNotes(notesDoc, table, column, name) : notesDoc;
+    apply(next, lines && layoutOf(resolved, next, lines), notesFor(next, moved));
+  };
+
+  // dragging the grip of a column: it takes the place of the column the pointer is over, on release it stays there
+  const startColumnDrag = (e: ReactPointerEvent, tableName: string, from: number) => {
+    if (e.button !== 0) return;
+    e.stopPropagation();
+    const count = schema.tables.find((t) => t.name === tableName)?.columns.length ?? 0;
+    const top = resolved[tableName].y + BORDER + HEADER_H;
+    const v = view;
+    const index = (ev: PointerEvent) =>
+      clamp(Math.floor((toWorld(v, ev.clientX, ev.clientY).y - top) / ROW_H), 0, count - 1);
+    setSort({ table: tableName, from, to: from });
+    track(
+      (ev) => setSort({ table: tableName, from, to: index(ev) }),
+      (ev) => {
+        setSort(null);
+        const to = index(ev);
+        if (to !== from) apply(moveColumn(schema, tableName, from, to), null);
+      },
+    );
+  };
+
+  // null removes the note
+  const saveNote = (table: string, column: string | undefined, note: Note | null) => {
+    setNoting(null);
+    const next = notesFor(schema, setNote(notesDoc, table, column, note));
+    if (next) apply(null, null, next);
   };
 
   const deleteColumn = (table: string, column: string) => {
     const next = removeColumn(schema, table, column);
-    if (apply(next, forgetRoutes(next))) setSelected(null);
+    if (apply(next, forgetRoutes(next), notesFor(next))) setSelected(null);
   };
 
   const deleteRelation = (index: number) => {
@@ -568,7 +661,9 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
 
   // ---- render
 
-  const byName = new Map(schema.tables.map((table) => [table.name, table]));
+  // what is drawn: the schema with the column being dragged already at its new place
+  const drawn = sort ? moveColumn(schema, sort.table, sort.from, sort.to) : schema;
+  const byName = new Map(drawn.tables.map((table) => [table.name, table]));
 
   const palette = tableColors(schema);
 
@@ -712,7 +807,7 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
             );
           })}
 
-          {schema.tables.map((table) => (
+          {drawn.tables.map((table) => (
             <TableBox
               key={table.name}
               table={table}
@@ -729,6 +824,10 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
               onUpdateColumn={(column, patch) => changeColumn(table.name, column, patch)}
               onRemoveColumn={(column) => deleteColumn(table.name, column)}
               onStartLink={(e, column) => startLink(e, { table: table.name, column })}
+              sorting={sort?.table === table.name ? sort.to : null}
+              onStartSort={(e, index) => startColumnDrag(e, table.name, index)}
+              notes={Object.hasOwn(notesDoc.tables, table.name) ? notesDoc.tables[table.name] : undefined}
+              onNote={(column) => setNoting({ table: table.name, column })}
             />
           ))}
 
@@ -771,6 +870,14 @@ function Canvas({ schema, positions, onSchemaChange, onPositionsChange, viewPadd
         </div>
       )}
 
+      <NoteDialog
+        open={noting !== null}
+        subject={noting ? (noting.column === undefined ? noting.table : `${noting.table}.${noting.column}`) : ""}
+        note={noting ? getNote(notesDoc, noting.table, noting.column) : undefined}
+        onSave={(note) => noting && saveNote(noting.table, noting.column, note)}
+        onCancel={() => setNoting(null)}
+      />
+
       <Tips prefix={tid} />
     </>
   );
@@ -794,6 +901,12 @@ type TableBoxProps = {
   onUpdateColumn: (column: string, patch: Partial<Column>) => void;
   onRemoveColumn: (column: string) => void;
   onStartLink: (e: ReactPointerEvent, column: string) => void;
+  // index of the column being dragged to another place (where it is now), null: none
+  sorting: number | null;
+  onStartSort: (e: ReactPointerEvent, index: number) => void;
+  notes: TableNotes | undefined;
+  // the pencil was pressed: of the table (no column) or of a column
+  onNote: (column?: string) => void;
 };
 
 // <input type="color"> takes only #rrggbb, a color of a table can be any css color
@@ -804,7 +917,7 @@ const toHex = (color: string | undefined) => {
 };
 
 function TableBox(props: TableBoxProps) {
-  const { table, at, zIndex, dragging, tid, palette, onColor } = props;
+  const { table, at, zIndex, dragging, tid, palette, onColor, notes } = props;
   // prefix of ids of the tooltips only this table has: comments, colors
   const own = useId();
 
@@ -892,6 +1005,7 @@ function TableBox(props: TableBoxProps) {
           )}
         </span>
         <Editable className="dbd-table-name" value={table.name} tip={`${tid}edit`} onCommit={props.onRename} />
+        <NoteButton note={notes?.note} id={`${own}note`} tid={tid} onClick={() => props.onNote()} />
         <button
           type="button"
           className="dbd-icon"
@@ -911,7 +1025,7 @@ function TableBox(props: TableBoxProps) {
       {table.columns.map((column, i) => (
         <div
           key={column.name}
-          className="dbd-row"
+          className={`dbd-row${props.sorting === i ? " dbd-sorting" : ""}`}
           data-dbd-table={table.name}
           data-dbd-column={column.name}
           {...(column.comment ? hint(`${own}comment${i}`) : {})}
@@ -921,6 +1035,9 @@ function TableBox(props: TableBoxProps) {
               {column.comment}
             </Tip>
           )}
+          <span className="dbd-grip" {...hint(`${tid}grip`)} onPointerDown={(e) => props.onStartSort(e, i)}>
+            ⋮⋮
+          </span>
           <button
             type="button"
             className={`dbd-flag${column.primaryKey ? " dbd-on" : ""}`}
@@ -959,6 +1076,12 @@ function TableBox(props: TableBoxProps) {
           >
             N
           </button>
+          <NoteButton
+            note={notes?.columns && Object.hasOwn(notes.columns, column.name) ? notes.columns[column.name] : undefined}
+            id={`${own}note${i}`}
+            tid={tid}
+            onClick={() => props.onNote(column.name)}
+          />
           <button
             type="button"
             className="dbd-icon"
@@ -982,6 +1105,32 @@ function TableBox(props: TableBoxProps) {
         </button>
       </div>
     </div>
+  );
+}
+
+/**
+ * The pencil of a table or of a column: opens the dialog of its note (<NoteDialog />). Always visible when there is a note
+ * (its tooltip is the note then, rendered by <NoteView />), otherwise only when the row is hovered.
+ */
+function NoteButton(props: { note: Note | undefined; id: string; tid: string; onClick: () => void }) {
+  const { note, id, tid, onClick } = props;
+  return (
+    <>
+      <button
+        type="button"
+        className={`dbd-icon dbd-note-button${note ? " dbd-on" : ""}`}
+        aria-label={TIPS.note}
+        interestfor={note ? id : `${tid}note`}
+        onClick={onClick}
+      >
+        ✎
+      </button>
+      {note && (
+        <Tip id={id} className="dbd-tip-note">
+          <NoteView note={note} />
+        </Tip>
+      )}
+    </>
   );
 }
 

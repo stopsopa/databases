@@ -40,7 +40,8 @@ src/
   main.tsx            mounts <App /> in #root, in StrictMode
   App.tsx, *.css      demo of the component: loads/saves the JSON files through api.ts
   dbdiagram/          the component, see "Application"
-  popover/            files of the popover-react-tooltip skill, copied as they are (not formatted by Prettier)
+  popover/            files of the popover-* skills (tooltip, modal dialog), copied as they are
+  textarea/           files of the textarea-resize skill, copied as they are
 data/                 JSON files of the demo, read and written by api.ts
 public/               files copied to dist as they are (favicon.svg, icons.svg)
 dist/                 output of the build, ignored by git, served by server.ts
@@ -59,31 +60,61 @@ tsconfig.node.json    node code: include ["vite.config.ts", "server.ts", "api.ts
 
 ## Application
 
-`src/dbdiagram/` is self-contained (it needs only React, `src/popover/` and the `interestfor` package), every file starts with a comment explaining it:
+`src/dbdiagram/` is self-contained (it needs only React, `src/popover/`, `src/textarea/` and the `interestfor` package), every file starts with a comment explaining it:
 
-| File            | What it is                                                                                         |
-| --------------- | -------------------------------------------------------------------------------------------------- |
-| `schema.ts`     | The spec of both JSON documents (`DbSchema`, `DbPositions`) as types + runtime validators of them. |
-| `layout.ts`     | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
-| `edit.ts`       | Pure functions for every change of the schema the UI can make.                                     |
-| `DbDiagram.tsx` | The component: `schema`, `positions` props in, `onSchemaChange`, `onPositionsChange` events out.   |
-| `DbDiagram.css` | Its styles, scoped under `.dbd`.                                                                   |
+| File             | What it is                                                                                         |
+| ---------------- | -------------------------------------------------------------------------------------------------- |
+| `schema.ts`      | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbNotes`) as types + validators.       |
+| `layout.ts`      | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
+| `notes.ts`       | Pure functions for the notes document (`DbNotes`): get, set, rename, prune, used types.            |
+| `edit.ts`        | Pure functions for every change of the schema the UI can make.                                     |
+| `DbDiagram.tsx`  | The component: `schema`, `positions`, `notes` props in, `on*Change` events out.                    |
+| `NoteDialog.tsx` | The modal dialog a note is written in (+ `NoteDialog.css`), used by `DbDiagram.tsx`.               |
+| `NoteView.tsx`   | How a note is shown in the tooltip of its pencil (+ `NoteView.css`): the place to change its look. |
+| `DbDiagram.css`  | Its styles, scoped under `.dbd`.                                                                   |
 
 How the component works (details are in the top comment of `DbDiagram.tsx`):
 
-- Two JSON documents in, two events out. `schema` (`DbSchema`: tables, columns, relations) is controlled by the
-  parent, the component never keeps its own copy. `positions` (`DbPositions`) is optional: without it tables are
-  laid out in a cascade and the component remembers the positions itself.
-- Tables and columns are identified by name, there are no ids. Renaming cascades to relations and positions.
+- Three JSON documents in, three events out: `schema` / `onSchemaChange`, `positions` / `onPositionsChange`,
+  `notes` / `onNotesChange`. `schema` (`DbSchema`: tables, columns, relations) is controlled by the parent, the
+  component never keeps its own copy. `positions` (`DbPositions`) and `notes` (`DbNotes`) are optional: without
+  them tables are laid out in a cascade / there are no notes, and the component remembers them itself.
+- `DbNotes.tables[name]` is `{ note?, columns?: { [column]: note } }`, a note is `{ type, note }` (both strings):
+  one for a table, one for each column. Written in `<NoteDialog />`, opened by the pencil of a table or of
+  a column: `type` is picked from `NOTE_TYPES` in `schema.ts` (`markdown`, `text`; the spec accepts any string),
+  the text is a textarea growing with its content. Saving an empty text removes the note.
+- Other props of `<DbDiagram />`: `noteMaxWidth` / `noteMaxHeight` (the biggest size of the tooltip showing
+  a note, default 320 / 240, number = px or a css length; passed to the css as `--dbd-note-max-*`), `viewPadding`,
+  `className`.
+- The order of `columns` in the schema is the order in the table, the grip on the left of a column drags it
+  up or down (`moveColumn()` in `edit.ts`).
+- Tables and columns are identified by name, there are no ids. Renaming cascades to relations, positions and
+  notes, removing drops what belonged to the removed thing from all three documents.
 - `DbPositions.tables[name]` is `{ x, y, bezier? }`. `bezier` holds the points the lines of relations are led
   through by hand, kept on the table with the foreign key: `[{ column, to: { table, column }, points: [{ x, y }] }]`,
   absolute canvas coordinates. Points follow a table being dragged (`shiftRoutes()` in `layout.ts`).
-- Every change of the documents goes through `apply()` in `DbDiagram.tsx`: it validates, records one step of the
-  undo / redo history (kept inside of the component) and emits. A new operation has to go through it too.
+- Every change of the documents goes through `apply(schema, positions, notes)` in `DbDiagram.tsx` (null: not
+  changed): it validates, records one step of the undo / redo history (kept inside of the component, a snapshot
+  of all three documents) and emits. A new operation has to go through it too.
 - Heights of the parts of a table are constants in `layout.ts` shared with the css as variables: lines are
   calculated from them, only the width of a table is measured in the DOM.
 - A column has `default` (optional, any of string, number, boolean, null), independent from `nullable`.
   `parseDefault()` / `formatDefault()` in `edit.ts` translate between it and the text typed in the UI.
+
+### Files of skills
+
+`src/popover/` and `src/textarea/` hold files copied unchanged from skills. They are in `.prettierignore` and in the
+ignores of `eslint.config.js`: don't format or edit them, a needed change belongs upstream (tell the user).
+
+| Skill                        | Files                                                                            | Used by          |
+| ---------------------------- | -------------------------------------------------------------------------------- | ---------------- |
+| `popover-react-tooltip`      | `popover.css`, `popover.js` (+ `.d.ts`), `popover-react.d.ts`, npm `interestfor` | `DbDiagram.tsx`  |
+| `popover-react-modal-dialog` | `PopoverModal.tsx`, `modal.js` (+ `.d.ts`)                                       | `NoteDialog.tsx` |
+| `textarea-resize`            | `textareaResize.ts`, `addCss.ts`                                                 | `NoteDialog.tsx` |
+
+They are imported by the components which use them, not by `main.tsx`, so the components stay self-contained.
+A modal of the skill stays rendered while closed (never `{open && <Modal>}`). A textarea of `textarea-resize` needs
+a `data-textareaautoresize` id unique on the page and no `height` in css.
 
 ### Tooltips
 
@@ -100,9 +131,10 @@ Hints are tooltips of the `popover-react-tooltip` skill, never the `title` attri
   are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.
 - Styles of a tooltip: `.dbd-tip` in `DbDiagram.css`. Never set `display` on it (a closed popover would show).
 
-The demo (`src/App.tsx`) keeps the two documents in two files, `data/schema.json` and `data/positions.json`
-(the second one doesn't exist until a table was moved), through `api.ts`: `GET /api/diagram`, `PUT /api/schema`,
-`PUT /api/positions`, `DELETE /api/positions` (env var `DATA_DIR` moves the directory). `schema.ts` is imported by node too (`api.ts` validates what it
+The demo (`src/App.tsx`) keeps the three documents in three files, `data/schema.json`, `data/positions.json`
+and `data/notes.json` (the last two don't exist until a table was moved / a note was written), through `api.ts`:
+`GET /api/diagram`, `PUT /api/schema`, `PUT /api/positions`, `PUT /api/notes`, `DELETE /api/positions` (env var
+`DATA_DIR` moves the directory). `schema.ts` is imported by node too (`api.ts` validates what it
 writes), so it has to stay free of DOM and of not erasable syntax.
 
 ## Commands (xx)
