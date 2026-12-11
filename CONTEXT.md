@@ -83,9 +83,15 @@ with a comment explaining it:
 | `layout.ts`      | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
 | `notes.ts`       | Pure functions for the notes document (`DbNotes`): get, set, rename, prune, used types.            |
 | `edit.ts`        | Pure functions for every change of the schema the UI can make.                                     |
-| `DbDiagram.tsx`  | The component: `schemas`, `positions`, `notes` props in, `onSchemas`... events out.                |
+| `DbDiagram.tsx`  | The component: canvas, relations, toolbar, history. Props in, `onSchemas`... events out.           |
+| `types.ts`       | `DiagramTypes` (the type parameter of the component) and `RowProps` / `TableProps`. Types only.    |
+| `TableView.tsx`  | The default function rendering a table (prop `renderTable`).                                       |
+| `RowView.tsx`    | The default function rendering a row = a column of a table (prop `renderRow`).                     |
+| `parts.tsx`      | Pieces tables and rows are built of: `Tip`, `Tips`, `Editable`, `NoteButton`.                      |
+| `tips.ts`        | `TIPS` (texts of shared tooltips) and `hint()`.                                                    |
 | `io.ts`          | "Save" / "Load" of the component: the documents as files of the user (separate, zip, combined).    |
 | `zip.ts`         | Minimal zip writer and reader for the browser, no dependencies. Used by `io.ts`.                   |
+| `icons.tsx`      | `<Icon name="..." />`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.       |
 | `NoteDialog.tsx` | The modal dialog a note is written in (+ `NoteDialog.css`), used by `DbDiagram.tsx`.               |
 | `NoteView.tsx`   | How a note is shown in the tooltip of its pencil (+ `NoteView.css`): the place to change its look. |
 | `DbDiagram.css`  | Its styles, scoped under `.dbd`.                                                                   |
@@ -98,6 +104,19 @@ How the component works (details are in the top comment of `DbDiagram.tsx`):
   relations) is controlled by the parent, the component never keeps its own copy. `positions` and `notes` are
   optional: without them tables are laid out in a cascade / there are no notes, and the component remembers
   them itself.
+- Metadata: a table and a column of the schema can carry `meta`, any JSON value of the application. The
+  component never reads or validates what is in it, it only carries it through every operation (edits in
+  `edit.ts` spread what they don't know), undo, save and load.
+- Generic: `<DbDiagram<T> ...>` where `T extends DiagramTypes = { schema: DbSchema; positions: DbPositions;
+notes: DbNotes }` (`types.ts`). `DbSchema<TableMeta, ColumnMeta>` types `meta`, and from `T` follow the types of
+  the events and of the props of the render functions. Inside, `Canvas` works on the base types and casts back
+  to `T` in `emit()` and where the props of rows / tables are built: keep it that way, don't spread casts.
+- Rendering of a table and of a row is not in `DbDiagram.tsx`: it is in `TableView.tsx` and `RowView.tsx`, the
+  defaults of the props `renderTable` / `renderRow`. They are rendered as components and get `meta`, `onMeta()`,
+  the callbacks for every change and `root` (attributes which have to be spread on the outermost element: the
+  diagram finds rows and measures tables by them). A custom one has to keep the heights from `layout.ts`.
+  The simplest custom one wraps the default and adds children: `src/StarRow.tsx` (demo, outside of the component)
+  does it for rows and keeps a star in `meta` of a column. New UI of a row / table goes to these two files.
 - `DbNotes.tables[name]` is `{ note?, columns?: { [column]: note } }`, a note is `{ type, note }` (both strings):
   one for a table, one for each column. Written in `<NoteDialog />`, opened by the pencil of a table or of
   a column: `type` is picked from `NOTE_TYPES` in `schema.ts` (`markdown`, `text`; the spec accepts any string),
@@ -153,7 +172,7 @@ Hints are tooltips of the `popover-react-tooltip` skill, never the `title` attri
   imported by `DbDiagram.tsx` itself (not by `main.tsx`), so the component stays self-contained.
 - A `<button>` gets `interestfor={id}`, any other element `{...hint(id)}` (`popoverTarget` + `data-popover-hover`).
   An icon-only button also gets `aria-label`.
-- Texts used in many places are in the `TIPS` object in `DbDiagram.tsx`, rendered once per instance by `<Tips />`
+- Texts used in many places are in the `TIPS` object in `tips.ts`, rendered once per instance by `<Tips />`
   and shared by id (`tid` + key). Texts of one table (comments, colors) are `<Tip>` elements next to their anchor.
 - A tooltip can't be anchored to an svg element. That is why the points of a line and the bar of the selected line
   are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.

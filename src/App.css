@@ -112,3 +112,26 @@
   font: 12px/1.5 var(--mono);
   white-space: pre-wrap;
 }
+
+.app-check {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-left: 8px;
+  color: var(--text-h);
+  cursor: pointer;
+}
+
+/* the star of StarRow.tsx, rendered inside of a row of the diagram */
+.dbd .app-star {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--dbd-line);
+  font-size: 13px;
+  line-height: 1;
+}
+
+.dbd .app-star.app-on {
+  color: #e0a100;
+}

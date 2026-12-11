@@ -26,7 +26,8 @@
  *   const schema = assertSchema(JSON.parse(text)); // the same, but throws listing all issues
  *
  * Besides the shape, validateSchema() checks the integrity: unique names of tables and columns, relations
- * pointing to existing columns, no duplicated relations. Unknown keys are reported (catches typos).
+ * pointing to existing columns, no duplicated relations. Unknown keys are reported (catches typos), the place
+ * for data of your own is `meta` of a table and of a column.
  *
  * No dependencies and only erasable TypeScript syntax: this module is imported by the browser code and
  * by node directly (api.ts), keep it that way.
@@ -40,7 +41,8 @@ export const REFERENTIAL_ACTIONS = ["cascade", "restrict", "set null", "no actio
 export type RelationKind = (typeof RELATION_KINDS)[number];
 export type ReferentialAction = (typeof REFERENTIAL_ACTIONS)[number];
 
-export type Column = {
+// M: the type of the metadata, see `meta`
+export type Column<M = unknown> = {
   // unique inside of the table
   name: string;
   // free text, as you would write it in SQL: "int", "varchar(255)", "decimal(10,2)"
@@ -57,15 +59,23 @@ export type Column = {
   // null is a value too (DEFAULT NULL), it is not the same as the key missing
   default?: string | number | boolean | null;
   comment?: string;
+  // Metadata: anything the application using the diagram wants to keep with the column, any JSON value.
+  // The diagram doesn't read it and doesn't validate what is in it, it only carries it along (through every
+  // change, undo, save and load) and gives it to the function rendering the row. Its type is the type
+  // parameter, see ./types.ts
+  meta?: M;
 };
 
-export type Table = {
+// TM: the type of the metadata of the table, CM: of its columns
+export type Table<TM = unknown, CM = unknown> = {
   // unique in the schema
   name: string;
-  columns: Column[];
+  columns: Column<CM>[];
   comment?: string;
   // any css color, accent of the header of the table
   color?: string;
+  // metadata of the table, the same as Column.meta
+  meta?: TM;
 };
 
 export type ColumnRef = {
@@ -86,11 +96,12 @@ export type Relation = {
   onUpdate?: ReferentialAction;
 };
 
-export type DbSchema = {
+// TM, CM: the types of the metadata of tables and of columns
+export type DbSchema<TM = unknown, CM = unknown> = {
   // optional link to a JSON Schema for editors, ignored
   $schema?: string;
   version: typeof VERSION;
-  tables: Table[];
+  tables: Table<TM, CM>[];
   relations: Relation[];
 };
 
@@ -257,8 +268,9 @@ function checker() {
   return { issues, add, object, string, name, boolean, number, oneOf, array, version };
 }
 
-const COLUMN_KEYS = ["name", "type", "primaryKey", "nullable", "unique", "autoIncrement", "default", "comment"];
-const TABLE_KEYS = ["name", "columns", "comment", "color"];
+// "meta" is allowed and that is all what is checked about it: its content belongs to the application
+const COLUMN_KEYS = ["name", "type", "primaryKey", "nullable", "unique", "autoIncrement", "default", "comment", "meta"];
+const TABLE_KEYS = ["name", "columns", "comment", "color", "meta"];
 const RELATION_KEYS = ["from", "to", "name", "kind", "onDelete", "onUpdate"];
 
 export function validateSchema(input: unknown): Result<DbSchema> {

@@ -12,6 +12,12 @@
  *     noteMaxHeight={240}
  *   />
  *
+ * Metadata and custom rendering: every table and every column can carry `meta`, any data of the application
+ * (./schema.ts). The component is generic over the types of its documents, <DbDiagram<Mine> ...>, which types
+ * `meta` everywhere (./types.ts). How a table and a row look is in two functions, ./TableView.tsx and
+ * ./RowView.tsx, replaceable with the props renderTable / renderRow: they get `meta` and onMeta() in their
+ * props, which is how the metadata is shown and collected.
+ *
  * The three props take objects, never JSON text: what JSON.parse() returned (a string is refused like any other
  * invalid value). The component validates them itself and renders the list of problems instead of the diagram
  * when they are not valid. The three events give objects too (DbSchema, DbPositions, DbNotes), ready for
@@ -74,24 +80,28 @@
  */
 
 import { useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
-import type { CSSProperties, KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
+import type { ComponentType, CSSProperties } from "react";
+import type { KeyboardEvent as ReactKeyboardEvent, PointerEvent as ReactPointerEvent } from "react";
 import type React from "react";
 import { addColumn, addRelation, addTable, removeColumn, removeRelation, removeTable } from "./edit.ts";
-import { formatDefault, moveColumn, parseDefault, renameTable, setTableColor, tableColors } from "./edit.ts";
-import { updateColumn } from "./edit.ts";
+import { moveColumn, renameTable, setTableColor, setTableMeta, tableColors, updateColumn } from "./edit.ts";
 import NoteDialog from "./NoteDialog.tsx";
-import NoteView from "./NoteView.tsx";
 import { EMPTY_NOTES, getNote, pruneNotes, renameColumnNotes, renameTableNotes, setNote } from "./notes.ts";
 import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from "./layout.ts";
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
+import Icon from "./icons.tsx";
+import { Tips } from "./parts.tsx";
+import RowView from "./RowView.tsx";
+import TableView from "./TableView.tsx";
+import { hint, TIPS } from "./tips.ts";
+import type { ColumnOf, DiagramTypes, RowProps, TableOf, TableProps } from "./types.ts";
 import { defaultGenerateName, filesWarning, readFiles, saveDocuments } from "./io.ts";
 import type { Format } from "./io.ts";
 import { BORDER, FALLBACK_W, FOOTER_H, HEADER_H, ROW_H, STUB } from "./layout.ts";
 import type { Anchor, PositionMap, Route, Segment } from "./layout.ts";
 import { formatIssue, validateNotes, validatePositions, validateSchema } from "./schema.ts";
 import type { Column, ColumnRef, DbNotes, DbPositions, DbSchema, Issue, Note, Point, Relation } from "./schema.ts";
-import type { Table, TableNotes } from "./schema.ts";
 // tooltips (the popover-react-tooltip skill): placement, the polyfill of interestfor, hover on any element.
 // Imported here, not in the entry file of the application, so the component stays self contained
 import "./popover/popover.css";
@@ -99,16 +109,23 @@ import "interestfor";
 import "./popover/popover.js";
 import "./DbDiagram.css";
 
-export type DbDiagramProps = {
+// T: the types of the three documents, with them of the metadata of tables and columns. See ./types.ts
+export type DbDiagramProps<T extends DiagramTypes = DiagramTypes> = {
   // the structure: an object (parsed JSON, not the text of it), see DbSchema in ./schema.ts
   schemas: unknown;
   // the positions: an object (parsed JSON), see DbPositions in ./schema.ts. undefined: cascade layout
   positions?: unknown;
-  onSchemas?: (schema: DbSchema) => void;
-  onPositions?: (positions: DbPositions) => void;
+  onSchemas?: (schema: T["schema"]) => void;
+  onPositions?: (positions: T["positions"]) => void;
   // the notes: an object (parsed JSON), see DbNotes in ./schema.ts. undefined: no notes
   notes?: unknown;
-  onNotes?: (notes: DbNotes) => void;
+  onNotes?: (notes: T["notes"]) => void;
+  // The functions rendering one table and one row of it, to replace how they look and to work with the
+  // metadata (`meta`, onMeta() in their props). Rendered as React components: define them outside of the
+  // component rendering the diagram. Contracts: TableProps / RowProps in ./types.ts.
+  // default: ./TableView.tsx and ./RowView.tsx
+  renderTable?: ComponentType<TableProps<T>>;
+  renderRow?: ComponentType<RowProps<T>>;
   // default: 320 and 240. The biggest size of the tooltip showing a note (the pencil of a table / column): a number
   // is pixels, a string any css length ("30vw", "20em"). A longer note is scrolled inside of the tooltip
   noteMaxWidth?: number | string;
@@ -144,63 +161,6 @@ const SIZES = {
   "--dbd-footer-h": `${FOOTER_H}px`,
 } as CSSProperties;
 
-/**
- * Texts of the tooltips which are the same wherever they are shown: each is rendered once by <Tips /> and many
- * elements point to it with its id (prefix of the instance of the component + the key).
- */
-const TIPS = {
-  undo: "Undo (ctrl / cmd + Z)",
-  redo: "Redo (ctrl / cmd + shift + Z)",
-  fit: "Align the canvas to the top left corner of all tables",
-  zoom: "Reset the zoom",
-  dismiss: "Dismiss",
-  color: "Color of the table",
-  colorNone: "Default color",
-  colorAny: "Any color",
-  removeTable: "Remove the table",
-  removeColumn: "Remove the column",
-  pk: "Primary key",
-  nullable: "Nullable",
-  notNull: "NOT NULL",
-  edit: "Double click to edit",
-  default:
-    "Default value, double click to edit.\nEmpty: no default. NULL, true, 42 are read as such, quote them ('42') for text",
-  link: "Drag onto the column this one references",
-  grip: "Drag up or down to change the order of columns",
-  note: "Write a note",
-  point: "Drag to move. Ctrl / cmd / alt + click or double click to remove",
-  straighten: "Remove all points of the line",
-  removeRelation: "Remove the relation (Delete)",
-  relation: "Drag the line to lead it through a point",
-};
-
-type TipKey = keyof typeof TIPS;
-
-// what makes an element which is not a button show a tooltip on hover (buttons use interestfor={id})
-const hint = (id: string) => ({ popoverTarget: id, "data-popover-hover": "" });
-
-type TipProps = { id: string; where?: string; className?: string; children: React.ReactNode };
-
-function Tip({ id, where = "top", className, children }: TipProps) {
-  return (
-    <span id={id} popover="hint" data-popover="" className={`${where} dbd-tip${className ? ` ${className}` : ""}`}>
-      {children}
-    </span>
-  );
-}
-
-function Tips({ prefix }: { prefix: string }) {
-  return (
-    <>
-      {(Object.keys(TIPS) as TipKey[]).map((key) => (
-        <Tip key={key} id={prefix + key}>
-          {TIPS[key]}
-        </Tip>
-      ))}
-    </>
-  );
-}
-
 const cssLength = (value: number | string) => (typeof value === "number" ? `${value}px` : value);
 
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -228,7 +188,7 @@ function track(onMove: (e: PointerEvent) => void, onUp: (e: PointerEvent) => voi
   window.addEventListener("pointercancel", up);
 }
 
-export default function DbDiagram(props: DbDiagramProps) {
+export default function DbDiagram<T extends DiagramTypes = DiagramTypes>(props: DbDiagramProps<T>) {
   const { schemas: schema, positions, notes, className } = props;
 
   const checkedSchema = useMemo(() => validateSchema(schema), [schema]);
@@ -266,10 +226,14 @@ export default function DbDiagram(props: DbDiagramProps) {
         } as CSSProperties
       }
     >
-      <Canvas
-        schema={checkedSchema.value}
-        positions={checkedPositions?.value}
-        notes={checkedNotes?.value}
+      {/* The documents are valid against the base spec. That they are also what T says (the types of `meta`)
+          is the promise of the caller: the content of `meta` is not validated */}
+      <Canvas<T>
+        schema={checkedSchema.value as T["schema"]}
+        positions={checkedPositions?.value as T["positions"] | undefined}
+        notes={checkedNotes?.value as T["notes"] | undefined}
+        renderTable={props.renderTable ?? TableView}
+        renderRow={props.renderRow ?? RowView}
         onNotes={props.onNotes}
         onSchemas={props.onSchemas}
         onPositions={props.onPositions}
@@ -295,19 +259,28 @@ function Issues({ title, issues }: { title: string; issues: Issue[] }) {
   );
 }
 
-type CanvasProps = {
-  schema: DbSchema;
-  positions: DbPositions | undefined;
-  notes: DbNotes | undefined;
-  onNotes: DbDiagramProps["onNotes"];
-  onSchemas: DbDiagramProps["onSchemas"];
-  onPositions: DbDiagramProps["onPositions"];
+type CanvasProps<T extends DiagramTypes> = {
+  schema: T["schema"];
+  positions: T["positions"] | undefined;
+  notes: T["notes"] | undefined;
+  onNotes: DbDiagramProps<T>["onNotes"];
+  onSchemas: DbDiagramProps<T>["onSchemas"];
+  onPositions: DbDiagramProps<T>["onPositions"];
+  renderTable: ComponentType<TableProps<T>>;
+  renderRow: ComponentType<RowProps<T>>;
   viewPadding: number;
   generateName: () => string;
 };
 
-function Canvas(props: CanvasProps) {
-  const { schema, positions, notes, onSchemas, onPositions, onNotes, viewPadding, generateName } = props;
+/**
+ * Inside, the documents are handled as their base types (DbSchema...): every operation keeps what it doesn't
+ * know about (`meta` included), so what goes out is still what T says. The casts back to T are in one place
+ * (emit) and where the props of renderTable / renderRow are built.
+ */
+function Canvas<T extends DiagramTypes>(props: CanvasProps<T>) {
+  const { positions, notes, onSchemas, onPositions, onNotes, viewPadding, generateName } = props;
+  const { renderTable: RenderTable, renderRow: RenderRow } = props;
+  const schema: DbSchema = props.schema;
   // the hidden <input type="file"> behind the "Load" menu
   const fileRef = useRef<HTMLInputElement>(null);
   const viewportRef = useRef<HTMLDivElement>(null);
@@ -396,7 +369,7 @@ function Canvas(props: CanvasProps) {
   // ---- emitting
 
   const emit = (nextSchema: DbSchema | null, nextPositions: DbPositions | null, nextNotes: DbNotes | null) => {
-    if (nextSchema) onSchemas?.(nextSchema);
+    if (nextSchema) onSchemas?.(nextSchema as T["schema"]);
     if (nextPositions) {
       setLocal(nextPositions);
       onPositions?.(nextPositions);
@@ -857,7 +830,7 @@ function Canvas(props: CanvasProps) {
                         interestfor={`${tid}straighten`}
                         onClick={() => straighten(relation)}
                       >
-                        ↺
+                        <Icon name="reset" />
                       </button>
                     )}
                     <button
@@ -867,7 +840,7 @@ function Canvas(props: CanvasProps) {
                       interestfor={`${tid}removeRelation`}
                       onClick={() => deleteRelation(i)}
                     >
-                      ×
+                      <Icon name="close" />
                     </button>
                   </div>
                 )}
@@ -875,29 +848,66 @@ function Canvas(props: CanvasProps) {
             );
           })}
 
-          {drawn.tables.map((table) => (
-            <TableBox
-              key={table.name}
-              table={table}
-              at={at(table.name)}
-              zIndex={raised.indexOf(table.name) + 1}
-              dragging={drag?.name === table.name}
-              tid={tid}
-              onPointerDown={(e) => startTableDrag(e, table.name)}
-              onRename={(name) => rename(table.name, name)}
-              onRemove={() => deleteTable(table.name)}
-              onAddColumn={() => apply(addColumn(schema, table.name), null)}
-              palette={palette}
-              onColor={(color) => apply(setTableColor(schema, table.name, color), null)}
-              onUpdateColumn={(column, patch) => changeColumn(table.name, column, patch)}
-              onRemoveColumn={(column) => deleteColumn(table.name, column)}
-              onStartLink={(e, column) => startLink(e, { table: table.name, column })}
-              sorting={sort?.table === table.name ? sort.to : null}
-              onStartSort={(e, index) => startColumnDrag(e, table.name, index)}
-              notes={Object.hasOwn(notesDoc.tables, table.name) ? notesDoc.tables[table.name] : undefined}
-              onNote={(column) => setNoting({ table: table.name, column })}
-            />
-          ))}
+          {drawn.tables.map((base) => {
+            const table = base as TableOf<T>;
+            const name = table.name;
+            const tableNotes = Object.hasOwn(notesDoc.tables, name) ? notesDoc.tables[name] : undefined;
+            const dragging = drag?.name === name;
+            return (
+              <RenderTable
+                key={name}
+                table={table}
+                meta={table.meta}
+                note={tableNotes?.note}
+                at={at(name)}
+                dragging={dragging}
+                palette={palette}
+                tid={tid}
+                root={{
+                  className: `dbd-table${dragging ? " dbd-dragging" : ""}`,
+                  style: { left: at(name).x, top: at(name).y, zIndex: raised.indexOf(name) + 1 },
+                  "data-dbd-box": name,
+                  onPointerDown: (e) => startTableDrag(e, name),
+                }}
+                onRename={(to) => rename(name, to)}
+                onColor={(color) => apply(setTableColor(schema, name, color), null)}
+                onMeta={(meta) => apply(setTableMeta(schema, name, meta), null)}
+                onRemove={() => deleteTable(name)}
+                onAddColumn={() => apply(addColumn(schema, name), null)}
+                onNote={() => setNoting({ table: name })}
+                rows={(table.columns as ColumnOf<T>[]).map((column, index) => {
+                  const sorting = sort?.table === name && sort.to === index;
+                  return (
+                    <RenderRow
+                      key={column.name}
+                      table={table}
+                      column={column}
+                      index={index}
+                      meta={column.meta}
+                      note={
+                        tableNotes?.columns && Object.hasOwn(tableNotes.columns, column.name)
+                          ? tableNotes.columns[column.name]
+                          : undefined
+                      }
+                      sorting={sorting}
+                      tid={tid}
+                      root={{
+                        className: `dbd-row${sorting ? " dbd-sorting" : ""}`,
+                        "data-dbd-table": name,
+                        "data-dbd-column": column.name,
+                      }}
+                      onUpdate={(patch) => changeColumn(name, column.name, patch as Partial<Column>)}
+                      onMeta={(meta) => changeColumn(name, column.name, { meta })}
+                      onRemove={() => deleteColumn(name, column.name)}
+                      onNote={() => setNoting({ table: name, column: column.name })}
+                      onStartLink={(e) => startLink(e, { table: name, column: column.name })}
+                      onStartSort={(e) => startColumnDrag(e, name, index)}
+                    />
+                  );
+                })}
+              />
+            );
+          })}
 
           {linking && (
             <svg className="dbd-relations dbd-relations-top">
@@ -909,7 +919,9 @@ function Canvas(props: CanvasProps) {
 
       <div className="dbd-toolbar">
         <button type="button" popoverTarget={`${tid}menu-save`}>
-          Save ▾
+          <Icon name="save" />
+          Save
+          <Icon name="chevron" />
         </button>
         <ul id={`${tid}menu-save`} className="dbd-menu top-left" popover="auto" data-popover="" onClick={closeMenu}>
           <li>
@@ -933,7 +945,9 @@ function Canvas(props: CanvasProps) {
           </li>
         </ul>
         <button type="button" popoverTarget={`${tid}menu-load`}>
-          Load ▾
+          <Icon name="load" />
+          Load
+          <Icon name="chevron" />
         </button>
         <ul id={`${tid}menu-load`} className="dbd-menu top-left" popover="auto" data-popover="" onClick={closeMenu}>
           <li>
@@ -963,22 +977,27 @@ function Canvas(props: CanvasProps) {
           onChange={(e) => load([...(e.target.files ?? [])])}
         />
         <button type="button" interestfor={`${tid}undo`} disabled={!history.undo.length} onClick={() => travel("undo")}>
-          ↶ Undo
+          <Icon name="undo" />
+          Undo
         </button>
         <button type="button" interestfor={`${tid}redo`} disabled={!history.redo.length} onClick={() => travel("redo")}>
-          ↷ Redo
+          <Icon name="redo" />
+          Redo
         </button>
         <button type="button" onClick={createTable}>
-          + Table
+          <Icon name="table" />
+          Table
         </button>
         <button
           type="button"
           interestfor={`${tid}fit`}
           onClick={() => setView((v) => fit(resolved, viewPadding, v.zoom))}
         >
-          ↖ Top left
+          <Icon name="corner" />
+          Top left
         </button>
         <button type="button" interestfor={`${tid}zoom`} onClick={() => setView(fit(resolved, viewPadding, 1))}>
+          <Icon name="zoom" />
           {Math.round(view.zoom * 100)}%
         </button>
       </div>
@@ -987,7 +1006,7 @@ function Canvas(props: CanvasProps) {
         <div className="dbd-notice dbd-info" role="status">
           <span>{info}</span>
           <button type="button" aria-label={TIPS.dismiss} interestfor={`${tid}dismiss`} onClick={() => setInfo(null)}>
-            ×
+            <Icon name="close" />
           </button>
         </div>
       )}
@@ -996,7 +1015,7 @@ function Canvas(props: CanvasProps) {
         <div className="dbd-notice" role="alert">
           <span>{notice}</span>
           <button type="button" aria-label={TIPS.dismiss} interestfor={`${tid}dismiss`} onClick={() => setNotice(null)}>
-            ×
+            <Icon name="close" />
           </button>
         </div>
       )}
@@ -1011,315 +1030,5 @@ function Canvas(props: CanvasProps) {
 
       <Tips prefix={tid} />
     </>
-  );
-}
-
-type TableBoxProps = {
-  table: Table;
-  at: Point;
-  zIndex: number;
-  dragging: boolean;
-  // prefix of ids of the shared tooltips (TIPS)
-  tid: string;
-  onPointerDown: (e: ReactPointerEvent) => void;
-  // colors used by tables of the schema, offered to pick from
-  palette: string[];
-  // undefined: back to the default color
-  onColor: (color: string | undefined) => void;
-  onRename: (name: string) => void;
-  onRemove: () => void;
-  onAddColumn: () => void;
-  onUpdateColumn: (column: string, patch: Partial<Column>) => void;
-  onRemoveColumn: (column: string) => void;
-  onStartLink: (e: ReactPointerEvent, column: string) => void;
-  // index of the column being dragged to another place (where it is now), null: none
-  sorting: number | null;
-  onStartSort: (e: ReactPointerEvent, index: number) => void;
-  notes: TableNotes | undefined;
-  // the pencil was pressed: of the table (no column) or of a column
-  onNote: (column?: string) => void;
-};
-
-// <input type="color"> takes only #rrggbb, a color of a table can be any css color
-const toHex = (color: string | undefined) => {
-  if (color && /^#[0-9a-f]{6}$/i.test(color)) return color;
-  if (color && /^#[0-9a-f]{3}$/i.test(color)) return `#${[...color.slice(1)].map((c) => c + c).join("")}`;
-  return "#2f6fed";
-};
-
-function TableBox(props: TableBoxProps) {
-  const { table, at, zIndex, dragging, tid, palette, onColor, notes } = props;
-  // prefix of ids of the tooltips only this table has: comments, colors
-  const own = useId();
-
-  const [picking, setPicking] = useState(false);
-  // the color while it is being chosen in the picker of the browser, the schema gets it when the picker is done
-  const [preview, setPreview] = useState<string | null>(null);
-  const colorRef = useRef<HTMLSpanElement>(null);
-  const wheelRef = useRef<HTMLInputElement>(null);
-
-  // pressing anywhere else closes the palette
-  useEffect(() => {
-    if (!picking) return;
-    const close = (e: PointerEvent) => {
-      if (!(e.target instanceof Node && colorRef.current?.contains(e.target))) setPicking(false);
-    };
-    window.addEventListener("pointerdown", close, true);
-    return () => window.removeEventListener("pointerdown", close, true);
-  }, [picking]);
-
-  // "change" of the DOM (not of React, which is "input"): fired once, when the picker of the browser is done
-  useEffect(() => {
-    const wheel = wheelRef.current;
-    if (!wheel) return;
-    const commit = () => {
-      setPreview(null);
-      onColor(wheel.value);
-    };
-    wheel.addEventListener("change", commit);
-    return () => wheel.removeEventListener("change", commit);
-  });
-
-  const color = preview ?? table.color;
-  const style = { left: at.x, top: at.y, zIndex, "--dbd-table-color": color } as CSSProperties;
-
-  const pick = (next: string | undefined) => {
-    setPicking(false);
-    if (next !== table.color) onColor(next);
-  };
-
-  return (
-    <div
-      data-dbd-box={table.name}
-      className={`dbd-table${dragging ? " dbd-dragging" : ""}`}
-      style={style}
-      onPointerDown={props.onPointerDown}
-    >
-      <div className="dbd-header" {...(table.comment ? hint(`${own}comment`) : {})}>
-        <span className="dbd-color" ref={colorRef}>
-          <button
-            type="button"
-            className="dbd-color-dot"
-            aria-label={TIPS.color}
-            interestfor={`${tid}color`}
-            onClick={() => setPicking((v) => !v)}
-          />
-          {picking && (
-            <div className="dbd-colors">
-              <button
-                type="button"
-                className={`dbd-swatch dbd-swatch-none${table.color ? "" : " dbd-on"}`}
-                aria-label={TIPS.colorNone}
-                interestfor={`${tid}colorNone`}
-                onClick={() => pick(undefined)}
-              />
-              {palette.map((c, i) => (
-                <button
-                  key={c}
-                  type="button"
-                  className={`dbd-swatch${c === table.color ? " dbd-on" : ""}`}
-                  style={{ background: c }}
-                  aria-label={c}
-                  interestfor={`${own}color${i}`}
-                  onClick={() => pick(c)}
-                />
-              ))}
-              {palette.map((c, i) => (
-                <Tip key={c} id={`${own}color${i}`}>
-                  {c}
-                </Tip>
-              ))}
-              <label className="dbd-swatch dbd-swatch-wheel" {...hint(`${tid}colorAny`)}>
-                <input ref={wheelRef} type="color" value={toHex(color)} onChange={(e) => setPreview(e.target.value)} />
-              </label>
-            </div>
-          )}
-        </span>
-        <Editable className="dbd-table-name" value={table.name} tip={`${tid}edit`} onCommit={props.onRename} />
-        <NoteButton note={notes?.note} id={`${own}note`} tid={tid} onClick={() => props.onNote()} />
-        <button
-          type="button"
-          className="dbd-icon"
-          aria-label={TIPS.removeTable}
-          interestfor={`${tid}removeTable`}
-          onClick={props.onRemove}
-        >
-          ×
-        </button>
-        {table.comment && (
-          <Tip id={`${own}comment`} where="top-left">
-            {table.comment}
-          </Tip>
-        )}
-      </div>
-
-      {table.columns.map((column, i) => (
-        <div
-          key={column.name}
-          className={`dbd-row${props.sorting === i ? " dbd-sorting" : ""}`}
-          data-dbd-table={table.name}
-          data-dbd-column={column.name}
-          {...(column.comment ? hint(`${own}comment${i}`) : {})}
-        >
-          {column.comment && (
-            <Tip id={`${own}comment${i}`} where="left">
-              {column.comment}
-            </Tip>
-          )}
-          <span className="dbd-grip" {...hint(`${tid}grip`)} onPointerDown={(e) => props.onStartSort(e, i)}>
-            ⋮⋮
-          </span>
-          <button
-            type="button"
-            className={`dbd-flag${column.primaryKey ? " dbd-on" : ""}`}
-            interestfor={`${tid}pk`}
-            onClick={() => props.onUpdateColumn(column.name, { primaryKey: column.primaryKey ? undefined : true })}
-          >
-            PK
-          </button>
-          <Editable
-            className="dbd-column-name"
-            value={column.name}
-            tip={`${tid}edit`}
-            onCommit={(name) => props.onUpdateColumn(column.name, { name })}
-          />
-          <Editable
-            className="dbd-column-type"
-            value={column.type}
-            tip={`${tid}edit`}
-            onCommit={(type) => props.onUpdateColumn(column.name, { type })}
-          />
-          <Editable
-            className={`dbd-column-default${column.default === undefined ? " dbd-unset" : ""}`}
-            value={formatDefault(column.default)}
-            prefix="= "
-            allowEmpty
-            tip={`${tid}default`}
-            onCommit={(text) =>
-              props.onUpdateColumn(column.name, { default: text === "" ? undefined : parseDefault(text) })
-            }
-          />
-          <button
-            type="button"
-            className={`dbd-flag${column.nullable ? " dbd-on" : ""}`}
-            interestfor={`${tid}${column.nullable ? "nullable" : "notNull"}`}
-            onClick={() => props.onUpdateColumn(column.name, { nullable: column.nullable ? undefined : true })}
-          >
-            N
-          </button>
-          <NoteButton
-            note={notes?.columns && Object.hasOwn(notes.columns, column.name) ? notes.columns[column.name] : undefined}
-            id={`${own}note${i}`}
-            tid={tid}
-            onClick={() => props.onNote(column.name)}
-          />
-          <button
-            type="button"
-            className="dbd-icon"
-            aria-label={TIPS.removeColumn}
-            interestfor={`${tid}removeColumn`}
-            onClick={() => props.onRemoveColumn(column.name)}
-          >
-            ×
-          </button>
-          <span
-            className="dbd-handle"
-            {...hint(`${tid}link`)}
-            onPointerDown={(e) => props.onStartLink(e, column.name)}
-          />
-        </div>
-      ))}
-
-      <div className="dbd-footer">
-        <button type="button" onClick={props.onAddColumn}>
-          + column
-        </button>
-      </div>
-    </div>
-  );
-}
-
-/**
- * The pencil of a table or of a column: opens the dialog of its note (<NoteDialog />). Always visible when there is a note
- * (its tooltip is the note then, rendered by <NoteView />), otherwise only when the row is hovered.
- */
-function NoteButton(props: { note: Note | undefined; id: string; tid: string; onClick: () => void }) {
-  const { note, id, tid, onClick } = props;
-  return (
-    <>
-      <button
-        type="button"
-        className={`dbd-icon dbd-note-button${note ? " dbd-on" : ""}`}
-        aria-label={TIPS.note}
-        interestfor={note ? id : `${tid}note`}
-        onClick={onClick}
-      >
-        ✎
-      </button>
-      {note && (
-        <Tip id={id} className="dbd-tip-note">
-          <NoteView note={note} />
-        </Tip>
-      )}
-    </>
-  );
-}
-
-/**
- * Text which turns into an input on double click. Enter or leaving the input commits, Escape cancels.
- * Unchanged values are not committed, empty ones only with allowEmpty.
- */
-type EditableProps = {
-  value: string;
-  className: string;
-  onCommit: (value: string) => void;
-  // shown before the value, not a part of what is edited
-  prefix?: string;
-  // default: false = an empty text is not committed
-  allowEmpty?: boolean;
-  // id of the tooltip
-  tip: string;
-};
-
-function Editable({ value, className, onCommit, prefix, allowEmpty, tip }: EditableProps) {
-  const [draft, setDraft] = useState<string | null>(null);
-  // closing by Enter or Escape unmounts the input, which in some browsers fires blur: only the first call counts
-  const closed = useRef(false);
-
-  if (draft === null) {
-    const open = () => {
-      closed.current = false;
-      setDraft(value);
-    };
-    return (
-      <span className={className} onDoubleClick={open} {...hint(tip)}>
-        {prefix}
-        {value}
-      </span>
-    );
-  }
-
-  const close = (commit: boolean) => {
-    if (closed.current) return;
-    closed.current = true;
-    const next = draft.trim();
-    setDraft(null);
-    if (commit && (next || allowEmpty) && next !== value) onCommit(next);
-  };
-
-  return (
-    <input
-      className={`${className} dbd-input`}
-      autoFocus
-      value={draft}
-      size={Math.max(draft.length, 4)}
-      onFocus={(e) => e.target.select()}
-      onChange={(e) => setDraft(e.target.value)}
-      onBlur={() => close(true)}
-      onKeyDown={(e) => {
-        if (e.key === "Enter") close(true);
-        if (e.key === "Escape") close(false);
-      }}
-    />
   );
 }

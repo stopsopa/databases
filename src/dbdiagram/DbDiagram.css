@@ -59,6 +59,13 @@
   cursor: pointer;
 }
 
+/* an icon of ./icons.tsx: as big as the text next to it, in its color */
+.dbd-svg {
+  flex: none;
+  width: 1em;
+  height: 1em;
+}
+
 /* ---- canvas */
 
 .dbd-viewport {
@@ -182,14 +189,17 @@
 }
 
 .dbd .dbd-relation-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   width: 18px;
   height: 18px;
   padding: 0;
   border: 0;
   border-radius: 50%;
   color: #fff;
-  font-size: 13px;
-  line-height: 18px;
+  font-size: 11px;
+  line-height: 1;
 }
 
 .dbd-relation-remove {
@@ -448,6 +458,10 @@
 }
 
 .dbd-icon {
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
   width: 18px;
   height: 18px;
   padding: 0;
@@ -455,7 +469,7 @@
   border-radius: 3px;
   background: transparent;
   color: var(--dbd-muted) !important;
-  font-size: 15px !important;
+  font-size: 12px !important;
   line-height: 1;
   visibility: hidden;
 }
@@ -515,6 +529,9 @@
 }
 
 .dbd-footer button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
   width: 100%;
   height: 100%;
   padding: 0 10px;
@@ -542,6 +559,9 @@
 }
 
 .dbd-toolbar button {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
   height: 28px;
   padding: 0 10px;
   border: 1px solid var(--dbd-line);
@@ -554,6 +574,18 @@
   color: var(--dbd-muted);
   opacity: 0.6;
   cursor: default;
+}
+
+.dbd-toolbar > button > .dbd-svg {
+  width: 14px;
+  height: 14px;
+}
+
+/* the arrow of a button which opens a menu */
+.dbd-toolbar > button > .dbd-svg:last-child:not(:first-child) {
+  width: 11px;
+  margin-left: -2px;
+  opacity: 0.7;
 }
 
 .dbd-toolbar button:hover:not(:disabled) {
@@ -633,10 +665,12 @@
 }
 
 .dbd-notice button {
+  display: inline-flex;
+  padding: 2px;
   border: 0;
   background: transparent;
   color: #fff;
-  font-size: 16px;
+  font-size: 14px;
   line-height: 1;
 }
 

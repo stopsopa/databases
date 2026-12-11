@@ -9,6 +9,9 @@
  *   onPositions -> PUT /api/positions -> data/positions.json
  *   onNotes     -> PUT /api/notes      -> data/notes.json
  *
+ * "Custom rows" swaps the function rendering a row for StarRow.tsx: an example of renderRow and of the metadata
+ * (`meta` of a column), which ends up in data/schema.json like everything else.
+ *
  * The panel on the right shows the documents live and is editable: the diagram follows the JSON and the JSON
  * follows the diagram. "Reset positions" removes data/positions.json, the component then gets nothing in
  * `positions` and falls back to the cascade layout.
@@ -18,6 +21,8 @@ import { useEffect, useRef, useState } from "react";
 import DbDiagram from "./dbdiagram/DbDiagram.tsx";
 import { formatIssue, validateNotes, validatePositions, validateSchema } from "./dbdiagram/schema.ts";
 import type { DbNotes, DbPositions, DbSchema, Result } from "./dbdiagram/schema.ts";
+import StarRow from "./StarRow.tsx";
+import type { DemoTypes } from "./StarRow.tsx";
 import "./App.css";
 
 const th = (msg: string) => new Error(`src/App.tsx error: ${msg}`);
@@ -54,6 +59,8 @@ function App() {
   const [mount, setMount] = useState(0);
   const [status, setStatus] = useState("loading...");
   const [panel, setPanel] = useState(true);
+  // the custom row of the demo (StarRow.tsx) instead of the default one
+  const [stars, setStars] = useState(false);
 
   // requests go one after another, so the files end up with what was emitted last
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -140,14 +147,19 @@ function App() {
         <button type="button" onClick={() => setPanel((v) => !v)}>
           {panel ? "Hide" : "Show"} JSON
         </button>
+        <label className="app-check">
+          <input type="checkbox" checked={stars} onChange={(e) => setStars(e.target.checked)} />
+          Custom rows (metadata demo)
+        </label>
         <span className="app-status">{status}</span>
       </header>
 
       <main className="app-main">
         <div className="app-diagram">
           {schema && (
-            <DbDiagram
+            <DbDiagram<DemoTypes>
               key={mount}
+              renderRow={stars ? StarRow : undefined}
               schemas={schema.value}
               positions={positions.value}
               onSchemas={(next) => {

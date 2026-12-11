@@ -147,6 +147,15 @@ export function setTableColor(schema: DbSchema, name: string, color: string | un
   });
 }
 
+// undefined removes the metadata
+export function setTableMeta(schema: DbSchema, name: string, meta: unknown): DbSchema {
+  return mapTable(schema, name, (table) => {
+    const next = { ...table, meta };
+    if (meta === undefined) delete next.meta;
+    return next;
+  });
+}
+
 export function addRelation(schema: DbSchema, from: ColumnRef, to: ColumnRef): DbSchema {
   return { ...schema, relations: [...schema.relations, { from, to }] };
 }
