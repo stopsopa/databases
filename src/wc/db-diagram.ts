@@ -36,8 +36,11 @@
  *   generateName             () => string, names what "Save" saves. Default: defaultGenerateName of ./io.ts
  *   viewPadding              default 24 (attribute view-padding): distance between the top left corner of the
  *                            tables and of the element after the first schema was given
- *   noteMaxWidth, noteMaxHeight   default 320, 240 (attributes note-max-width, note-max-height): the biggest
- *                            size of the tooltip of a note, a number is pixels, a string any css length
+ *   noteMaxWidth, noteMaxHeight   default "50vw", "none" (attributes note-max-width, note-max-height): the biggest
+ *                            size of the tooltip of a note, a number is pixels, a string any css length.
+ *                            By default as wide as half of the window of the browser (it shows over the page,
+ *                            the size of the element doesn't matter) and as tall as its text. A note taller
+ *                            than a limit given is scrolled
  *
  * Methods: undo(), redo(), fit() (the canvas back to the top left corner of the tables), save(format),
  * load(files) (see ./io.ts for the formats).
@@ -152,8 +155,11 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
   private customCss: Css | Css[] | undefined;
   generateName: () => string = defaultGenerateName;
   private padding = 24;
-  private noteWidth: number | string = 320;
-  private noteHeight: number | string = 240;
+  // half of the window of the browser, not of the element: a tooltip is in the top layer, so it is not cut
+  // by the element however small that is
+  private noteWidth: number | string = "50vw";
+  // "none": the height of a note is not limited, it is as tall as its text
+  private noteHeight: number | string = "none";
 
   // ---- state of the UI
   private view: View = { x: 0, y: 0, zoom: 1 };

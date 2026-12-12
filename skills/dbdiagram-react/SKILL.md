@@ -106,19 +106,19 @@ in a parent with no height.
 
 ## 3. Props
 
-| Prop                                  | What                                                                       |
-| ------------------------------------- | -------------------------------------------------------------------------- |
-| `schemas` (required)                  | `DbSchema`: tables, columns, relations                                     |
-| `positions`                           | `DbPositions`: where each table is. `undefined`: cascade layout            |
-| `notes`                               | `DbNotes`: a note of each table and column                                 |
-| `onSchemas`, `onPositions`, `onNotes` | `(document) => void`: the whole document after a change made in the UI     |
-| `renderRow`, `renderTable`            | React components drawing a row / a table, see "Custom rows and tables"     |
-| `renderNote`                          | `(note, box: HTMLElement) => void`: fills the tooltip of a note, plain DOM |
-| `css`                                 | css for the inside of the diagram: a string, a `CSSStyleSheet` or an array |
-| `generateName`                        | `() => string`: names what "Save" saves                                    |
-| `viewPadding`                         | default 24: the corner of the tables at the start                          |
-| `noteMaxWidth`, `noteMaxHeight`       | default 320, 240: number = px, string = any css length                     |
-| `className`                           | of the element                                                             |
+| Prop                                  | What                                                                        |
+| ------------------------------------- | --------------------------------------------------------------------------- |
+| `schemas` (required)                  | `DbSchema`: tables, columns, relations                                      |
+| `positions`                           | `DbPositions`: where each table is. `undefined`: cascade layout             |
+| `notes`                               | `DbNotes`: a note of each table and column                                  |
+| `onSchemas`, `onPositions`, `onNotes` | `(document) => void`: the whole document after a change made in the UI      |
+| `renderRow`, `renderTable`            | React components drawing a row / a table, see "Custom rows and tables"      |
+| `renderNote`                          | `(note, box: HTMLElement) => void`: fills the tooltip of a note, plain DOM  |
+| `css`                                 | css for the inside of the diagram: a string, a `CSSStyleSheet` or an array  |
+| `generateName`                        | `() => string`: names what "Save" saves                                     |
+| `viewPadding`                         | default 24: the corner of the tables at the start                           |
+| `noteMaxWidth`, `noteMaxHeight`       | default `"50vw"`, `"none"` (no limit): number = px, string = any css length |
+| `className`                           | of the element                                                              |
 
 The methods of the element (`undo()`, `redo()`, `fit()`, `save()`, `load()`) are not exposed by the wrapper.
 

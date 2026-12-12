@@ -379,6 +379,10 @@ Never the `title` attribute. In `src/wc/` tooltips are the ones of the `popover-
   a tooltip of its own, kept inside of the element it belongs to.
 - Placement is a class of `popover.css` given as `{ where }` (default `top`): the comment of a table `top-left`,
   of a column `left`, a note `right` of its icon (the hint "Write a note" on the same icon stays `top`).
+- The tooltip of a note is at most half of the window of the browser wide and as tall as its text: the
+  defaults of `noteMaxWidth` / `noteMaxHeight` are `"50vw"` and `"none"` (the user asked for both on 2026-12-12).
+  The window, not the element: a popover is in the top layer, so it shows over the page whatever the size of
+  the element is. A height given by the application makes it scroll.
 - An icon-only button also gets `aria-label`.
 - A tooltip can't be anchored to an svg element. That is why the points of a line and the bar of the selected
   line are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.

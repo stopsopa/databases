@@ -237,7 +237,8 @@
 }
 
 /* The tooltip of a note: its biggest size comes from the props noteMaxWidth / noteMaxHeight of the component.
-   A longer note is scrolled, so unlike other tooltips this one can be entered with the pointer */
+   By default the width is half of the window ("50vw") and the height is not limited ("none"). When a limit is given a longer note is scrolled, so unlike
+   other tooltips this one can be entered with the pointer */
 .dbd-tip.dbd-tip-note {
   max-width: var(--dbd-note-max-width);
   max-height: var(--dbd-note-max-height);

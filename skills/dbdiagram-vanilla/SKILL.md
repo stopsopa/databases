@@ -183,15 +183,15 @@ Tables are identified by name, columns by name inside of a table, there are no i
 
 ## 4. Properties, events, methods
 
-| Property                        | What                                                                            |
-| ------------------------------- | ------------------------------------------------------------------------------- |
-| `schemas`, `positions`, `notes` | the documents. Setting one replaces that document (the undo history stays)      |
-| `renderRow`, `renderTable`      | functions drawing a row / a table, see "Custom rows and tables"                 |
-| `renderNote`                    | `(note, box) => void`: fills the tooltip of a note. Set it before the documents |
-| `css`                           | css for the inside of the element: a string, a `CSSStyleSheet` or an array      |
-| `generateName`                  | `() => string`: names what "Save" saves                                         |
-| `viewPadding`                   | default 24 (attribute `view-padding`): the corner of the tables at the start    |
-| `noteMaxWidth`, `noteMaxHeight` | default 320, 240 (attributes `note-max-width`, `note-max-height`): number = px  |
+| Property                        | What                                                                                                |
+| ------------------------------- | --------------------------------------------------------------------------------------------------- |
+| `schemas`, `positions`, `notes` | the documents. Setting one replaces that document (the undo history stays)                          |
+| `renderRow`, `renderTable`      | functions drawing a row / a table, see "Custom rows and tables"                                     |
+| `renderNote`                    | `(note, box) => void`: fills the tooltip of a note. Set it before the documents                     |
+| `css`                           | css for the inside of the element: a string, a `CSSStyleSheet` or an array                          |
+| `generateName`                  | `() => string`: names what "Save" saves                                                             |
+| `viewPadding`                   | default 24 (attribute `view-padding`): the corner of the tables at the start                        |
+| `noteMaxWidth`, `noteMaxHeight` | default `"50vw"`, `"none"` = no limit (attributes `note-max-width`, `note-max-height`): number = px |
 
 | Event                           | `e.detail`                                                       |
 | ------------------------------- | ---------------------------------------------------------------- |
