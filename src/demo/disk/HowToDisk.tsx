@@ -36,21 +36,21 @@ export default function HowToDisk() {
         </p>
         <Code lang="sh" value={install} />
       </Step>
-      <Step title="Render it">
-        <p>
-          Replace <code>src/App.tsx</code> of the template. The three documents are props (objects, not JSON text),
-          every change made in the diagram comes back through <code>onSchemas</code>, <code>onPositions</code> and{" "}
-          <code>onNotes</code>.
-        </p>
-        <Code file="src/App.tsx" lang="tsx" value={app} />
-      </Step>
       <Step title="The structure of the schema">
         <p>
-          Nothing to create here: <code>DbSchema</code>, imported above from <code>./wc/schema.ts</code>, is the
-          specification of the document given as <code>schemas</code> and edited as JSON. This is that part of the file:
-          tables with their columns, and relations between columns, all referred to by name.
+          Nothing to create here, it came with <code>src/wc/</code>: <code>DbSchema</code> in{" "}
+          <code>src/wc/schema.ts</code> is the specification of the document the diagram draws. This is that part of the
+          file: tables with their columns, and relations between columns, all referred to by name.
         </p>
         <Code file="src/wc/schema.ts (the part about the schema)" lang="typescript" value={schemaTypes} />
+      </Step>
+      <Step title="Render it">
+        <p>
+          Replace <code>src/App.tsx</code> of the template. It imports the type <code>DbSchema</code> shown above for
+          its starter schema. The three documents are props (objects, not JSON text), every change made in the diagram
+          comes back through <code>onSchemas</code>, <code>onPositions</code> and <code>onNotes</code>.
+        </p>
+        <Code file="src/App.tsx" lang="tsx" value={app} />
       </Step>
       <Step title="The custom row">
         <p>
