@@ -26,3 +26,22 @@
   color: var(--text);
   font-size: 12px;
 }
+
+/* once for all instances / separately for each instance: the first thing said about a technique */
+.demo-css-scope {
+  flex: none;
+  padding: 1px 8px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.demo-css-scope-all {
+  color: #15803d;
+}
+
+.demo-css-scope-each {
+  color: #b45309;
+}

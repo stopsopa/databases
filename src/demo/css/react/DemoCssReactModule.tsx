@@ -35,12 +35,14 @@ function Diagram(props: DiagramDocuments) {
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="sheet-react"
     lead={
       <>
         The css in a file of its own, loaded by the browser itself: a CSS module script. The import gives a ready{" "}
         <code>CSSStyleSheet</code>, and because a module is loaded once for the page it is shared by nature.{" "}
         <strong>Not every browser supports it</strong>: where it doesn't, the diagram keeps its own look. In a React
-        project the bundled import of the previous demo is the safer choice.
+        project the bundled import (the demo with <code>?inline</code>) is the safer choice.
       </>
     }
     steps={[
@@ -82,6 +84,7 @@ const howto = (
 export default function DemoCssReactModule() {
   return (
     <ReactCssDemo
+      scope="all"
       title={
         <>
           A css file imported as a module:{" "}

@@ -9,8 +9,10 @@
  *   <ReactCssDemo title howto>{(documents) => <DbDiagram {...documents} css={...} />}</ReactCssDemo>
  *       loads the documents and gives them, with their callbacks, to the function rendering the diagram
  *
- *   <HowToCss lead steps />
- *       the "How to build it" tab from a list of steps, see "The css demos" in CONTEXT.md
+ *   <HowToCss scope group lead steps />
+ *       the "How to build it" tab from a list of steps, see "The css demos" in CONTEXT.md. It starts with the
+ *       scope of the technique (once for all instances / separately for each) and, with `group`, ends with
+ *       how to limit the technique to a group of diagrams
  *
  * Both frames render the two tabs (../page/DemoPage.tsx) and the JSON panel (../split/Split.tsx) every demo
  * page has.
@@ -30,6 +32,130 @@ import "./frame.css";
 
 type DocumentName = "schema" | "positions" | "meta";
 
+/**
+ * The first thing to know about a technique: is the css set up once for all diagrams of the page, or for each
+ * diagram separately. Said in the link on the home page (../Demos.tsx), on the top of the demo and on the top
+ * of its how-to.
+ */
+export type Scope = "all" | "each";
+
+const SCOPE: Record<Scope, { label: string; text: string }> = {
+  all: {
+    label: "Once for all instances",
+    text: "the css is loaded and parsed one time, however many diagrams there are on the page.",
+  },
+  each: {
+    label: "Separately for each instance",
+    text: "every diagram is given the css itself, and parses it itself.",
+  },
+};
+
+function ScopeBadge(props: { scope: Scope }) {
+  return <strong className={`demo-css-scope demo-css-scope-${props.scope}`}>{SCOPE[props.scope].label}</strong>;
+}
+
+/**
+ * The last step of the how-to of a "once for all" technique: how to limit it to a group of diagrams, by a class
+ * or an attribute of the <db-diagram> tag.
+ */
+export type Group = "page-wc" | "page-react" | "sheet-wc" | "sheet-react";
+
+const GROUP_PAGE_WC = `/* the css of the page: an ordinary selector decides which diagrams it is for */
+
+/* by a class:  <db-diagram class="themed"></db-diagram> */
+db-diagram.themed {
+  --dbd-accent: #c2410c;
+}
+
+db-diagram.themed::part(table) {
+  border-radius: 0;
+}
+
+/* by an attribute:  <db-diagram data-theme="orange"></db-diagram> */
+db-diagram[data-theme="orange"]::part(header) {
+  text-transform: uppercase;
+}
+`;
+
+const GROUP_PAGE_REACT = `/* the css of the page: an ordinary selector decides which diagrams it is for.
+   <DbDiagram className="themed" /> puts the class on the element */
+
+.themed {
+  --dbd-accent: #c2410c;
+}
+
+.themed::part(table) {
+  border-radius: 0;
+}
+
+/* a second group:  <DbDiagram className="compact" /> */
+.compact::part(header) {
+  text-transform: uppercase;
+}
+`;
+
+const GROUP_SHEET = `/* ONE stylesheet, still given to every diagram. Inside of it ":host" is the <db-diagram> tag the stylesheet
+   was given to, so ":host(...)" limits a rule to the diagrams with that class or attribute */
+
+/* by a class */
+:host(.themed) .dbd-table {
+  border-radius: 0;
+  box-shadow: 4px 4px 0 var(--dbd-text);
+}
+
+/* by an attribute */
+:host([data-theme="dashed"]) .dbd-relation-line {
+  stroke-dasharray: 6 4;
+}
+
+/* no :host(): every diagram given the stylesheet */
+.dbd-header {
+  text-transform: uppercase;
+}
+`;
+
+const GROUP_SHEET_WC = `<!-- all three are given the same stylesheet: diagram.css = theme -->
+<db-diagram class="themed"></db-diagram>
+<db-diagram data-theme="dashed"></db-diagram>
+<db-diagram></db-diagram>
+`;
+
+const GROUP_SHEET_REACT = `// all are given the same stylesheet. className lands on the element: the class is what <DbDiagram /> can
+// be grouped by (it has no prop for other attributes)
+<DbDiagram schemas={a} css={theme} className="themed" />
+<DbDiagram schemas={b} css={theme} />
+`;
+
+function GroupStep(props: { group: Group }) {
+  const { group } = props;
+  if (group === "page-wc" || group === "page-react") {
+    return (
+      <Step title="Only a group of diagrams">
+        <p>
+          The css of the page reaches every diagram its selectors match, so limiting it to a group is plain css: a class
+          {group === "page-wc" && " or an attribute"} of the tag. Nothing changes in JavaScript.
+        </p>
+        <Code lang="css" value={group === "page-wc" ? GROUP_PAGE_WC : GROUP_PAGE_REACT} />
+      </Step>
+    );
+  }
+  return (
+    <Step title="Only a group of diagrams">
+      <p>
+        The stylesheet is made once, but it applies only where it is given: a diagram which is not given it is not
+        styled. To keep ONE stylesheet for the page and still style groups differently, give it to all of them and limit
+        the rules inside with <code>:host()</code>, by a class
+        {group === "sheet-wc" && " or an attribute"} of the tag.
+      </p>
+      <Code file="theme.css" lang="css" value={GROUP_SHEET} />
+      <Code
+        lang={group === "sheet-wc" ? "html" : "tsx"}
+        value={group === "sheet-wc" ? GROUP_SHEET_WC : GROUP_SHEET_REACT}
+      />
+    </Step>
+  );
+}
+
 // requests go one after another, so the files end up with what was emitted last. A job resolves with what
 // it did (../files.ts)
 function createQueue(setStatus: (status: string) => void) {
@@ -43,6 +169,7 @@ function createQueue(setStatus: (status: string) => void) {
 }
 
 function Frame(props: {
+  scope: Scope;
   title: ReactNode;
   howto: ReactNode;
   status: string;
@@ -53,6 +180,7 @@ function Frame(props: {
     <DemoPage howto={props.howto}>
       <div className="demo-css">
         <header>
+          <ScopeBadge scope={props.scope} />
           <span>{props.title}</span>
           <span className="app-status">{props.status}</span>
         </header>
@@ -67,6 +195,7 @@ function Frame(props: {
  * what it throws is shown as the status).
  */
 export function WcCssDemo(props: {
+  scope: Scope;
   title: ReactNode;
   howto: ReactNode;
   inject: (diagram: DbDiagramElement) => void | Promise<void>;
@@ -107,7 +236,7 @@ export function WcCssDemo(props: {
   }, []);
 
   return (
-    <Frame title={props.title} howto={props.howto} status={status} documents={documents}>
+    <Frame scope={props.scope} title={props.title} howto={props.howto} status={status} documents={documents}>
       <db-diagram ref={ref} />
     </Frame>
   );
@@ -128,6 +257,7 @@ export type DiagramDocuments = {
  * documents it gets. Called when they are loaded.
  */
 export function ReactCssDemo(props: {
+  scope: Scope;
   title: ReactNode;
   howto: ReactNode;
   children: (documents: DiagramDocuments) => ReactNode;
@@ -152,7 +282,7 @@ export function ReactCssDemo(props: {
   };
 
   return (
-    <Frame title={props.title} howto={props.howto} status={status} documents={documents ?? {}}>
+    <Frame scope={props.scope} title={props.title} howto={props.howto} status={status} documents={documents ?? {}}>
       {documents &&
         props.children({
           schemas: documents.schema,
@@ -173,9 +303,17 @@ export type HowToStep = {
   files?: { file?: string; lang: string; value: string }[];
 };
 
-export function HowToCss(props: { lead: ReactNode; steps: HowToStep[] }) {
+// group: how to limit the technique to a group of diagrams, the last step. Only for scope "all"
+export function HowToCss(props: { scope: Scope; group?: Group; lead: ReactNode; steps: HowToStep[] }) {
+  const { scope, group } = props;
   return (
-    <HowTo lead={props.lead}>
+    <HowTo
+      lead={
+        <>
+          <ScopeBadge scope={scope} />: {SCOPE[scope].text} {props.lead}
+        </>
+      }
+    >
       {props.steps.map((step) => (
         <Step key={step.title} title={step.title}>
           <p>{step.text}</p>
@@ -184,6 +322,7 @@ export function HowToCss(props: { lead: ReactNode; steps: HowToStep[] }) {
           ))}
         </Step>
       ))}
+      {group && <GroupStep group={group} />}
     </HowTo>
   );
 }

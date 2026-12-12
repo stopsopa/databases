@@ -15,6 +15,8 @@ theme.replaceSync(`
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="sheet-wc"
     lead={
       <>
         The property <code>css</code> also takes a <code>CSSStyleSheet</code>. It is parsed once, where it is created,
@@ -39,6 +41,7 @@ const howto = (
 export default function DemoCssWcSheet() {
   return (
     <WcCssDemo
+      scope="all"
       title={
         <>
           One <code>CSSStyleSheet</code>, created once: <code>diagram.css = theme</code>.

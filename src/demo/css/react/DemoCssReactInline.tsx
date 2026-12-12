@@ -16,6 +16,8 @@ theme.replaceSync(text);
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="sheet-react"
     lead={
       <>
         The css in a file of its own: the import ending with <code>?inline</code> gives the text of the file, one{" "}
@@ -62,6 +64,7 @@ const howto = (
 export default function DemoCssReactInline() {
   return (
     <ReactCssDemo
+      scope="all"
       title={
         <>
           A css file bundled as text: <code>import text from "./theme.css?inline"</code>.

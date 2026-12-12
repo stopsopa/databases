@@ -17,6 +17,8 @@ theme.replaceSync(`
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="sheet-react"
     lead={
       <>
         The prop <code>css</code> also takes a <code>CSSStyleSheet</code>. It is parsed once, where it is created, and
@@ -53,6 +55,7 @@ const howto = (
 export default function DemoCssReactSheet() {
   return (
     <ReactCssDemo
+      scope="all"
       title={
         <>
           One <code>CSSStyleSheet</code>, created once:{" "}

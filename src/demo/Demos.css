@@ -83,3 +83,63 @@
   margin: 0;
   padding: 24px;
 }
+
+/* ---- the tags of a demo (<Tags> in Demos.tsx): after its link on the list and in the bar of its page.
+   One color for each category */
+
+.demos-tag {
+  display: inline-block;
+  margin-right: 6px;
+  padding: 0 7px;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  font-size: 11px;
+  line-height: 18px;
+  white-space: nowrap;
+  vertical-align: middle;
+}
+
+/* a remark */
+.demos-tag-note {
+  color: #7c3aed;
+}
+
+/* a limitation: red, introduced by a red bulb on the left */
+.demos-tag-limit {
+  color: #dc2626;
+}
+
+.demos-tag-limit::before {
+  content: "";
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-right: 5px;
+  border-radius: 50%;
+  background: #dc2626;
+  box-shadow: 0 0 4px #dc2626;
+}
+
+/* once for all instances / for each instance separately */
+.demos-tag-scope {
+  color: #15803d;
+}
+
+/* can be limited to a group of instances */
+.demos-tag-group {
+  color: #0369a1;
+}
+
+/* what it is written in */
+.demos-tag-lang {
+  color: #b45309;
+}
+
+/* on the list the tags are under their link: a bit of room before the next link */
+.demos li .demos-tag {
+  margin-bottom: 8px;
+}
+
+.demos-bar .demos-tag {
+  margin-right: 0;
+}

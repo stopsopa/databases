@@ -8,6 +8,8 @@ import page from "../howto/wc-page.html?raw";
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="page-wc"
     lead={
       <>
         The simplest way, with nothing injected: the diagram is a shadow root which keeps the css of the page out, with
@@ -34,6 +36,7 @@ const howto = (
 export default function DemoCssWcPage() {
   return (
     <WcCssDemo
+      scope="all"
       title={
         <>
           The css of the page: <code>--dbd-*</code> variables and <code>::part()</code>. Nothing is injected into the

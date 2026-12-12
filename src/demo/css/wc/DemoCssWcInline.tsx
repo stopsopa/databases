@@ -16,6 +16,8 @@ theme.replaceSync(text);
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="sheet-wc"
     lead={
       <>
         The css in a file of its own, for a project with a bundler: the import ending with <code>?inline</code> gives
@@ -68,6 +70,7 @@ const howto = (
 export default function DemoCssWcInline() {
   return (
     <WcCssDemo
+      scope="all"
       title={
         <>
           A css file bundled as text: <code>import text from "./theme.css?inline"</code>.

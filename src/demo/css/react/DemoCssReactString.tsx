@@ -16,12 +16,14 @@ const CSS = `
 
 const howto = (
   <HowToCss
+    scope="each"
     lead={
       <>
         Css injected into the shadow root of the diagram as a string, through the prop <code>css</code>. The shortest
         way to reach anything inside. Every diagram given a string parses it for itself: with many diagrams on a page
-        see the next demo. The css is the same in all of these demos (a theme: square tables with a hard shadow,
-        uppercase headers, dashed lines), only the way it gets in differs.
+        use one <code>CSSStyleSheet</code> instead: the demos above this one on the list. The css is the same in all of
+        these demos (a theme: square tables with a hard shadow, uppercase headers, dashed lines), only the way it gets
+        in differs.
       </>
     }
     steps={[
@@ -53,6 +55,7 @@ const howto = (
 export default function DemoCssReactString() {
   return (
     <ReactCssDemo
+      scope="each"
       title={
         <>
           A string: <code>&lt;DbDiagram css="..." /&gt;</code>.

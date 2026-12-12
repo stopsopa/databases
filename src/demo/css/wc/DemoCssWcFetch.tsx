@@ -20,6 +20,8 @@ const loadTheme = () =>
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="sheet-wc"
     lead={
       <>
         The css in a file of its own, with no build step: the file is fetched once, one <code>CSSStyleSheet</code> is
@@ -55,6 +57,7 @@ const howto = (
 export default function DemoCssWcFetch() {
   return (
     <WcCssDemo
+      scope="all"
       title={
         <>
           A css file fetched once: <code>fetch("./theme.css")</code> + <code>new CSSStyleSheet()</code>.

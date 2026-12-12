@@ -21,6 +21,8 @@ const loadTheme = async () => {
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="sheet-wc"
     lead={
       <>
         The css in a file of its own, loaded by the browser itself: a CSS module script. The import gives a ready{" "}
@@ -57,6 +59,7 @@ const howto = (
 export default function DemoCssWcModule() {
   return (
     <WcCssDemo
+      scope="all"
       title={
         <>
           A css file imported as a module:{" "}

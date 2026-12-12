@@ -11,6 +11,8 @@ import app from "../howto/react-page.tsx?raw";
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="page-react"
     lead={
       <>
         The simplest way, with nothing injected: the diagram is a shadow root which keeps the css of the page out, with
@@ -58,6 +60,7 @@ const howto = (
 export default function DemoCssReactPage() {
   return (
     <ReactCssDemo
+      scope="all"
       title={
         <>
           The css of the page: <code>--dbd-*</code> variables and <code>::part()</code>, found by <code>className</code>

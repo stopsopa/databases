@@ -382,6 +382,26 @@ The same theme every time, only the way it gets in differs:
 | `fetch`   | `css-wc-fetch`, `css-react-fetch`   | `theme.css` fetched once, one stylesheet of it                                   |
 | `module`  | `css-wc-module`, `css-react-module` | `theme.css` imported `with { type: "css" }`: a CSS module script, not everywhere |
 
+- **Every technique is labelled, the same way in three places** (the user asked for it on 2026-12-12): the link
+  on the home page is followed by tags, `once for all instances` or `for each instance separately` and what the
+  technique is written in, `html, css` (declarative, no JavaScript), `js` or `css, js` (a css file handed over
+  by JavaScript). They are `tags` of the demo in `GROUPS` (`{ kind: "note" | "limit" | "scope" | "group" | "lang", text }`; `limit` is for a limitation such as "not in
+  every browser": red, with a red bulb on its left),
+  rendered by `<Tags>` as separate `<span class="demos-tag demos-tag-<kind>">` under the link (a `<br />` after it), one color per
+  kind (`Demos.css`), never written into the title in brackets; the demo and its how-to start with the same scope as a badge (`scope` of the frames and
+  of `<HowToCss>`). Only `string` is "for each instance": a string is parsed by every diagram given it. The
+  stylesheet techniques are "once" because the stylesheet is loaded and parsed once, although every diagram
+  still has to be given it.
+- **A "once for all" technique ends its how-to with the step "Only a group of diagrams"** (`group` of
+  `<HowToCss>`, written once in `frame.tsx`): for `page` an ordinary selector with a class / an attribute of
+  the tag, for the stylesheet techniques one stylesheet given to all diagrams with rules limited by
+  `:host(.class)` / `:host([attribute])`. `<DbDiagram />` can be grouped by `className` only.
+- **The order on the home page** (the user set it on 2026-12-12, it overrides "the web component first" inside
+  of this group): declarative techniques (`html, css`) first, then the ones involving JavaScript. Inside of
+  each: once for all instances with control over groups, then once for all with no groups, then for each
+  instance separately. Ties: the web component before React. So now: `page` (wc, react), then `sheet`,
+  `inline`, `fetch`, `module` (wc, then react), then `string` (wc, react). A technique which can be limited to
+  a group has the tag `group` ("groups: by class or attribute", for React "groups: by class").
 - `frame.tsx` holds everything which is not the technique: `<WcCssDemo inject>` and `<ReactCssDemo>` (the two
   tabs, the JSON panel, the documents through `files.ts`) and `<HowToCss lead steps>`. So a demo file
   (`wc/DemoCssWc<Name>.tsx`, `react/DemoCssReact<Name>.tsx`) is the technique, its texts and nothing else. Keep

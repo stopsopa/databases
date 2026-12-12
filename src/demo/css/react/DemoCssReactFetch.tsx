@@ -35,6 +35,8 @@ function Diagram(props: DiagramDocuments) {
 
 const howto = (
   <HowToCss
+    scope="all"
+    group="sheet-react"
     lead={
       <>
         The css in a file of its own which is not bundled: it is fetched once, one <code>CSSStyleSheet</code> is made of
@@ -80,6 +82,7 @@ const howto = (
 export default function DemoCssReactFetch() {
   return (
     <ReactCssDemo
+      scope="all"
       title={
         <>
           A css file fetched once: <code>fetch()</code> + <code>new CSSStyleSheet()</code>, kept in state.

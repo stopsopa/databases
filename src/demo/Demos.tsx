@@ -28,8 +28,28 @@ type Demo = {
   slug: string;
   // the text of the link on the list: says what the demo presents
   title: string;
+  // Short facts about the demo shown after the link, each in the color of its category (Demos.css):
+  //   note    a remark ("nothing is injected")
+  //   limit   a limitation, something which can stop the technique from being used ("not in every browser"):
+  //           red, with a red bulb on its left
+  //   scope   what the demo sets up it for: once for all instances / for each instance separately
+  //   group   it can be limited to a group of instances, and by what of the tag
+  //   lang    what it is written in: html, css / js / css, js
+  // Never write them into the title in brackets
+  tags?: Tag[];
   component: LazyExoticComponent<ComponentType>;
 };
+
+type Tag = { kind: "note" | "limit" | "scope" | "group" | "lang"; text: string };
+
+// the tags of a demo: after its link on the list and after its title on its page
+function Tags(props: { tags?: Tag[] }) {
+  return props.tags?.map((tag) => (
+    <span key={tag.kind} className={`demos-tag demos-tag-${tag.kind}`}>
+      {tag.text}
+    </span>
+  ));
+}
 
 // The home page lists the demos in groups, which are levels: first the component used as it is, only then
 // what can be added to it. A demo of the first group adds nothing of its own to the component (no custom
@@ -85,67 +105,133 @@ const GROUPS: Group[] = [
   },
   {
     title: "Styling: every way css gets into the component",
-    lead: "The diagram is a shadow root, the css of the page doesn't reach its inside. One small demo per technique, from the simplest: the same theme every time, only the way it gets in differs. Each for the web component and for React.",
+    lead: "The diagram is a shadow root, the css of the page doesn't reach its inside. One small demo per technique, the declarative ones first, then the ones involving JavaScript, in each those giving control over groups of instances on the top: the same theme every time, only the way it gets in differs. Each for the web component and for React. After every link: if the technique is set up once for all instances on the page or for each instance separately, if it can be limited to a group of instances (by a class or an attribute of the tag), and what it is written in (html, css: declarative, no JavaScript involved; js: JavaScript only; css, js: a css file which JavaScript loads and hands to the component).",
     demos: [
+      // The order, the same for every new one: what is declarative (html, css) first, then what involves
+      // JavaScript. Inside of each: techniques done once for all instances which can be limited to a group of
+      // them, then once for all with no groups, and at the end what is done for each instance separately.
+      // Ties: the web component before React
       {
         slug: "css-wc-page",
-        title: "Web component: the css of the page, --dbd-* variables and ::part() (nothing is injected)",
+        title: "Web component: the css of the page, --dbd-* variables and ::part()",
+        tags: [
+          { kind: "note", text: "nothing is injected" },
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class or attribute" },
+          { kind: "lang", text: "html, css" },
+        ],
         component: lazy(() => import("./css/wc/DemoCssWcPage.tsx")),
       },
       {
-        slug: "css-wc-string",
-        title: "Web component: css injected as a string",
-        component: lazy(() => import("./css/wc/DemoCssWcString.tsx")),
+        slug: "css-react-page",
+        title: "React: the css of the page, --dbd-* variables and ::part()",
+        tags: [
+          { kind: "note", text: "nothing is injected" },
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class" },
+          { kind: "lang", text: "html, css" },
+        ],
+        component: lazy(() => import("./css/react/DemoCssReactPage.tsx")),
       },
       {
         slug: "css-wc-sheet",
         title: "Web component: one CSSStyleSheet created once, shared by every diagram",
+        tags: [
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class or attribute" },
+          { kind: "lang", text: "js" },
+        ],
         component: lazy(() => import("./css/wc/DemoCssWcSheet.tsx")),
       },
       {
         slug: "css-wc-inline",
         title: "Web component: a css file bundled as text (?inline), one stylesheet made of it",
+        tags: [
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class or attribute" },
+          { kind: "lang", text: "css, js" },
+        ],
         component: lazy(() => import("./css/wc/DemoCssWcInline.tsx")),
       },
       {
         slug: "css-wc-fetch",
         title: "Web component: a css file fetched once, one stylesheet made of it",
+        tags: [
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class or attribute" },
+          { kind: "lang", text: "css, js" },
+        ],
         component: lazy(() => import("./css/wc/DemoCssWcFetch.tsx")),
       },
       {
         slug: "css-wc-module",
-        title: "Web component: a css file imported as a CSS module script (not in every browser)",
+        title: "Web component: a css file imported as a CSS module script",
+        tags: [
+          { kind: "limit", text: "not in every browser" },
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class or attribute" },
+          { kind: "lang", text: "css, js" },
+        ],
         component: lazy(() => import("./css/wc/DemoCssWcModule.tsx")),
-      },
-      {
-        slug: "css-react-page",
-        title: "React: the css of the page, --dbd-* variables and ::part() (nothing is injected)",
-        component: lazy(() => import("./css/react/DemoCssReactPage.tsx")),
-      },
-      {
-        slug: "css-react-string",
-        title: "React: css injected as a string",
-        component: lazy(() => import("./css/react/DemoCssReactString.tsx")),
       },
       {
         slug: "css-react-sheet",
         title: "React: one CSSStyleSheet created once, shared by every diagram",
+        tags: [
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class" },
+          { kind: "lang", text: "js" },
+        ],
         component: lazy(() => import("./css/react/DemoCssReactSheet.tsx")),
       },
       {
         slug: "css-react-inline",
         title: "React: a css file bundled as text (?inline), one stylesheet made of it",
+        tags: [
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class" },
+          { kind: "lang", text: "css, js" },
+        ],
         component: lazy(() => import("./css/react/DemoCssReactInline.tsx")),
       },
       {
         slug: "css-react-fetch",
         title: "React: a css file fetched once, one stylesheet made of it",
+        tags: [
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class" },
+          { kind: "lang", text: "css, js" },
+        ],
         component: lazy(() => import("./css/react/DemoCssReactFetch.tsx")),
       },
       {
         slug: "css-react-module",
-        title: "React: a css file imported as a CSS module script (not in every browser)",
+        title: "React: a css file imported as a CSS module script",
+        tags: [
+          { kind: "limit", text: "not in every browser" },
+          { kind: "scope", text: "once for all instances" },
+          { kind: "group", text: "groups: by class" },
+          { kind: "lang", text: "css, js" },
+        ],
         component: lazy(() => import("./css/react/DemoCssReactModule.tsx")),
+      },
+      {
+        slug: "css-wc-string",
+        title: "Web component: css injected as a string",
+        tags: [
+          { kind: "scope", text: "for each instance separately" },
+          { kind: "lang", text: "js" },
+        ],
+        component: lazy(() => import("./css/wc/DemoCssWcString.tsx")),
+      },
+      {
+        slug: "css-react-string",
+        title: "React: css injected as a string",
+        tags: [
+          { kind: "scope", text: "for each instance separately" },
+          { kind: "lang", text: "js" },
+        ],
+        component: lazy(() => import("./css/react/DemoCssReactString.tsx")),
       },
     ],
   },
@@ -165,6 +251,7 @@ export default function Demos(props: { demo?: string }) {
         <nav className="demos-bar">
           <a href="../">← Demos</a>
           <span>{demo.title}</span>
+          <Tags tags={demo.tags} />
         </nav>
         <div className="demos-body">
           <Suspense fallback={<p className="demos-loading">loading...</p>}>
@@ -191,6 +278,9 @@ export default function Demos(props: { demo?: string }) {
             {group.demos.map((d) => (
               <li key={d.slug}>
                 <a href={`${home}${d.slug}/`}>{d.title}</a>
+                {/* the tags go under the link, on a line of their own */}
+                {d.tags && <br />}
+                <Tags tags={d.tags} />
               </li>
             ))}
           </ul>
