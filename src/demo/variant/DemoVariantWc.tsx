@@ -1,10 +1,11 @@
 /**
- * Demo "compact-wc" of the web component <db-diagram> (src/wc/), listed in ../Demos.tsx: the attribute
- * variant="compact", the diagram in the fashion of the designer of phpMyAdmin. Everything smaller and closer,
- * relations drawn as straight lines. The React one: ./DemoCompactReact.tsx.
+ * Demo "variant-wc" of the web component <db-diagram> (src/wc/), listed in ../Demos.tsx: the attribute
+ * `variant`. The default one is "compact" (the diagram in the fashion of the designer of phpMyAdmin: small
+ * tables, straight lines), this page shows the alternative, variant="comfortable": bigger tables with all
+ * controls inside, relations drawn as curves. The React one: ./DemoVariantReact.tsx.
  *
- * The component is used as it is: the variant is a part of it, nothing is added (no css, no custom row). The
- * checkbox on the top switches the attribute, to compare with the default look on the same documents.
+ * The component is used as it is: the variants are a part of it, nothing is added (no css, no custom row). The
+ * checkbox on the top switches the attribute, to compare the two on the same documents.
  *
  * Like in the demo "wc" the diagram is used with plain DOM (setup() below) and the documents are the files of
  * ../files.ts. The two tabs and the JSON panel every demo has: ../page/DemoPage.tsx, ../split/Split.tsx.
@@ -17,8 +18,8 @@ import { loadDocuments, saveDocument } from "../files.ts";
 import { DemoPage } from "../page/DemoPage.tsx";
 import { JsonTabs, Split } from "../split/Split.tsx";
 import type { Documents } from "../split/Split.tsx";
-import HowToCompactWc from "./HowToCompactWc.tsx";
-import "./DemoCompact.css";
+import HowToVariantWc from "./HowToVariantWc.tsx";
+import "./DemoVariant.css";
 
 // the documents in through properties, out through events: plain DOM. Returns the function undoing it
 function setup(diagram: DbDiagramElement, setStatus: (status: string) => void, show: (documents: Documents) => void) {
@@ -52,31 +53,33 @@ function setup(diagram: DbDiagramElement, setStatus: (status: string) => void, s
   return () => off.forEach((unsubscribe) => unsubscribe());
 }
 
-export default function DemoCompactWc() {
+export default function DemoVariantWc() {
   const ref = useRef<DbDiagramElement>(null);
-  const [compact, setCompact] = useState(true);
+  const [comfortable, setComfortable] = useState(true);
   const [status, setStatus] = useState("loading...");
   const [documents, setDocuments] = useState<Documents>({});
 
   useEffect(() => setup(ref.current!, setStatus, (changed) => setDocuments((all) => ({ ...all, ...changed }))), []);
 
   return (
-    <DemoPage howto={<HowToCompactWc />}>
-      <div className="demo-compact">
+    <DemoPage howto={<HowToVariantWc />}>
+      <div className="demo-variant">
         <header>
           <label>
-            <input type="checkbox" checked={compact} onChange={(e) => setCompact(e.target.checked)} />
-            compact
+            <input type="checkbox" checked={comfortable} onChange={(e) => setComfortable(e.target.checked)} />
+            comfortable
           </label>
           <span>
-            <code>{compact ? '<db-diagram variant="compact">' : "<db-diagram>"}</code>: the same documents, smaller
-            tables, straight lines. Hover a table or a row for what was taken out of it.
+            <code>{comfortable ? '<db-diagram variant="comfortable">' : "<db-diagram>"}</code>:{" "}
+            {comfortable
+              ? "the alternative look. Bigger tables with all controls inside, curved lines."
+              : "the default look, compact. Small tables, straight lines, hover a table or a row for its controls."}
           </span>
           <span className="app-status">{status}</span>
         </header>
         <Split panel={<JsonTabs documents={documents} />}>
           {/* ---- the whole feature: one attribute of the tag */}
-          <db-diagram ref={ref} variant={compact ? "compact" : undefined} />
+          <db-diagram ref={ref} variant={comfortable ? "comfortable" : undefined} />
         </Split>
       </div>
     </DemoPage>

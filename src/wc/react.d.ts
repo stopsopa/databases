@@ -10,7 +10,7 @@ declare module "react" {
   namespace JSX {
     interface IntrinsicElements {
       "db-diagram": DetailedHTMLProps<HTMLAttributes<DbDiagramElement>, DbDiagramElement> & {
-        variant?: "default" | "compact";
+        variant?: "compact" | "comfortable";
         "view-padding"?: number | string;
         "note-max-width"?: number | string;
         "note-max-height"?: number | string;

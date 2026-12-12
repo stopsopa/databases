@@ -15,18 +15,22 @@
  * Heights of the parts of a table are numbers shared with the css (db-diagram.ts passes them as css
  * variables), thanks to that the vertical position of a column is known without measuring the DOM.
  * Only the width of a table is measured. The numbers depend on the variant of the diagram (METRICS below):
- * every function which needs them takes them as its last argument, "default" when not given.
+ * every function which needs them takes them as its last argument, the ones of the default variant when not given.
  */
 
 import type { ColumnRef, DbPositions, DbSchema, Point, Table, TablePosition } from "./schema.ts";
 
 /**
  * The variants of the diagram, the property / attribute `variant` of the element:
- *   "default"   roomy tables, relations drawn as curves
- *   "compact"   in the fashion of the designer of phpMyAdmin: everything smaller and closer, to fit more tables
- *               in the same room, relations drawn as straight lines. The look of it: the end of db-diagram.css
+ *   "compact"       the default one, in the fashion of the designer of phpMyAdmin: everything small and close,
+ *                   to fit many tables in the room there is, relations drawn as straight lines
+ *   "comfortable"   the alternative: bigger tables with a footer and all controls inside, relations drawn as
+ *                   curves
+ * The look of each: db-diagram.css.
  */
-export const VARIANTS = ["default", "compact"] as const;
+export const VARIANTS = ["compact", "comfortable"] as const;
+
+export const DEFAULT_VARIANT: Variant = "compact";
 
 export type Variant = (typeof VARIANTS)[number];
 
@@ -47,11 +51,11 @@ export type Metrics = {
 };
 
 export const METRICS: Record<Variant, Metrics> = {
-  default: { border: 1, headerH: 34, rowH: 26, footerH: 24, stub: 16, spread: 6, straight: false },
   compact: { border: 1, headerH: 22, rowH: 19, footerH: 0, stub: 10, spread: 4, straight: true },
+  comfortable: { border: 1, headerH: 34, rowH: 26, footerH: 24, stub: 16, spread: 6, straight: false },
 };
 
-const DEFAULT = METRICS.default;
+const DEFAULT = METRICS[DEFAULT_VARIANT];
 
 // used until the real width of a table is measured
 export const FALLBACK_W = 220;
@@ -159,6 +163,72 @@ export function shiftRoutes(routes: Route[], table: string, delta: Point): Route
         return { x: point.x + delta.x * weight, y: point.y + delta.y * weight };
       }),
     };
+  });
+}
+
+// two points this close on an axis are on one vertical / horizontal line (points are kept in full pixels,
+// the end of a stub can be half a pixel off)
+const ALIGNED = 1;
+
+/**
+ * shiftRoutes() for straight lines: the points follow the moved table so, that a line which is vertical stays
+ * vertical and one which is horizontal stays horizontal. The other lines get longer, shorter or turn.
+ *
+ * ends(route): where the line starts and ends before the move (the ends of its two stubs), undefined: not
+ * known, the route is left as it is.
+ *
+ * How: the line is a chain of knots, [start, ...points, end], and the end at the moved table moves by `delta`.
+ * The two axes are solved separately. On the x axis knots joined by vertical lines have to keep one x, so they
+ * form a group moving together (on the y axis: joined by horizontal lines). A group
+ *   - holding the moved end follows it entirely,
+ *   - holding the other end stays,
+ *   - holding none moves by a part of delta, the bigger the closer it is to the moved table (what shiftRoutes()
+ *     does with every point), the same for the whole group,
+ *   - holding both (a straight vertical line moved sideways): nothing can keep it, each knot moves by its own
+ *     part and the line stays straight.
+ */
+export function shiftRoutesAligned(
+  routes: Route[],
+  table: string,
+  delta: Point,
+  ends: (route: Route) => [Point, Point] | undefined,
+): Route[] {
+  if (!delta.x && !delta.y) return routes;
+  return routes.map((route) => {
+    const from = route.from.table === table;
+    const to = route.to.table === table;
+    const tips = from || to ? ends(route) : undefined;
+    if (!tips) return route;
+    // a table related to itself: the whole line moves with it
+    if (from && to) {
+      return { ...route, points: route.points.map((point) => ({ x: point.x + delta.x, y: point.y + delta.y })) };
+    }
+    const knots = [tips[0], ...route.points, tips[1]];
+    const last = knots.length - 1;
+    // how much of delta a knot takes when nothing holds it: 1 at the moved table, 0 at the other one
+    const weight = (i: number) => (from ? 1 - i / last : i / last);
+
+    const solve = (axis: "x" | "y"): number[] => {
+      const moves: number[] = [];
+      for (let start = 0; start <= last;) {
+        let end = start;
+        while (end < last && Math.abs(knots[end][axis] - knots[end + 1][axis]) <= ALIGNED) end += 1;
+        const moved = from ? start === 0 : end === last;
+        const fixed = from ? end === last : start === 0;
+        let sum = 0;
+        for (let i = start; i <= end; i += 1) sum += weight(i);
+        for (let i = start; i <= end; i += 1) {
+          const part = moved && fixed ? weight(i) : moved ? 1 : fixed ? 0 : sum / (end - start + 1);
+          moves[i] = part * delta[axis];
+        }
+        start = end + 1;
+      }
+      return moves;
+    };
+
+    const dx = solve("x");
+    const dy = solve("y");
+    return { ...route, points: route.points.map((point, i) => ({ x: point.x + dx[i + 1], y: point.y + dy[i + 1] })) };
   });
 }
 

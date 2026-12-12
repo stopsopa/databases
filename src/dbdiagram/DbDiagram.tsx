@@ -32,8 +32,9 @@
  *   css                      css injected into the shadow root of the element: the css of the page doesn't reach
  *                            the diagram, this is how anything inside of it is styled (also what custom rows add)
  *   generateName             () => string, names what "Save" saves
- *   variant                  "default" | "compact": "compact" is the diagram in the fashion of the designer of
- *                            phpMyAdmin, everything smaller and closer, relations drawn as straight lines
+ *   variant                  "compact" (default) | "comfortable": "compact" is the diagram in the fashion of the
+ *                            designer of phpMyAdmin, small and close, relations drawn as straight lines.
+ *                            "comfortable" is the alternative: bigger tables, relations drawn as curves
  *   viewPadding, noteMaxWidth, noteMaxHeight, className
  *
  * Type parameter: <DbDiagram<Mine> ...>, Mine describes the three documents and with them `extra`
@@ -73,8 +74,8 @@ export type DbDiagramProps<T extends DiagramTypes = DiagramTypes> = {
   renderNote?: NoteRenderer;
   // css for the inside of the diagram (its shadow root): a string, a CSSStyleSheet or an array of them
   css?: DbDiagramElement["css"];
-  // default: "default". "compact": everything smaller and closer (more tables in the same room), relations
-  // drawn as straight lines. The same documents work with both
+  // default: "compact", everything small and close (many tables in the room there is), relations drawn as
+  // straight lines. "comfortable": bigger tables, relations drawn as curves. The same documents work with both
   variant?: Variant;
   // Called on every "Save", returns the name of what is saved: of the file when it is one (<name>.zip,
   // <name>.json), of the directory when there are several (<name>/schema.json...).

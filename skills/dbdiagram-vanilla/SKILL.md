@@ -166,9 +166,10 @@ all. Tables are identified by name, columns by name inside of a table, there are
 | `renderRow`, `renderTable`      | functions drawing a row / a table, see 6.                                           |
 | `renderNote`                    | `(note, box) => void`: fills the tooltip of a note. Set it before the documents     |
 | `css`                           | css for the inside of the element: a string, a `CSSStyleSheet` or an array, see 5.  |
-| `variant`                       | `"default"` \| `"compact"` (attribute `variant`): `"compact"` is the look of the    |
-|                                 | designer of phpMyAdmin: smaller tables, straight lines, controls of a row and       |
-|                                 | "+ column" next to the table on hover. Same documents, can be switched at any time  |
+| `variant`                       | `"compact"` (default) \| `"comfortable"` (attribute `variant`). Compact: the look   |
+|                                 | of the designer of phpMyAdmin, small tables, straight lines, controls of a row and  |
+|                                 | "+ column" next to the table on hover. Comfortable: bigger tables, all controls     |
+|                                 | inside, curved lines. Same documents, can be switched at any time                   |
 | `generateName`                  | `() => string`: names what "Save" saves                                             |
 | `viewPadding`                   | default 24 (attribute `view-padding`): the corner of the tables at the start        |
 | `noteMaxWidth`, `noteMaxHeight` | biggest size of the tooltip of a note (a longer one is scrolled). Default `"50vw"`, |

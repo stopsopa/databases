@@ -7,7 +7,9 @@
  * Heights of the parts of a table come from layout.ts as variables (--dbd-header-h, --dbd-row-h,
  * --dbd-footer-h, --dbd-border): relations are drawn from these numbers, don't override them.
  *
- * The end of the file is the look of the attribute variant="compact" (the property `variant` of the element).
+ * Two variants (the attribute / property `variant` of the element). The rules up to the last section are the
+ * variant "comfortable". The last section, on top of them, is "compact": the DEFAULT one, so it applies always
+ * unless the element has variant="comfortable".
  */
 
 :host {
@@ -832,10 +834,12 @@ popover-modal:not(:defined) {
   opacity: 1;
 }
 
-/* ==== variant="compact": the diagram in the fashion of the designer of phpMyAdmin
+/* ==== variant "compact", the DEFAULT one: the diagram in the fashion of the designer of phpMyAdmin
 
-   <db-diagram variant="compact">, the property `variant` of the element, the prop `variant` of <DbDiagram />.
-   Everything is smaller and closer, to fit more tables in the same room. The numbers the lines are calculated
+   Applied unless the element says variant="comfortable" (<db-diagram variant="comfortable">, the property
+   `variant`, the prop `variant` of <DbDiagram />): hence :host(:not([variant="comfortable"])) before every
+   selector. The rules above this section are that other variant, these override them.
+   Everything is small and close, to fit many tables in the room there is. The numbers the lines are calculated
    from (heights of a header and of a row, no footer, straight lines) are METRICS.compact in ./layout.ts, this
    is the look going with them.
 
@@ -844,7 +848,7 @@ popover-modal:not(:defined) {
    "+ column". The ones which are set (a note, nullable, a default value) stay in the row. So a row is as wide
    as its icon, name and type, and a table as tall as its header and rows. */
 
-:host([variant="compact"]) {
+:host(:not([variant="comfortable"])) {
   --dbd-bg: #ffffff;
   --dbd-surface: #f7f7f8;
   --dbd-surface-2: #e8eef5;
@@ -854,7 +858,7 @@ popover-modal:not(:defined) {
 }
 
 @media (prefers-color-scheme: dark) {
-  :host([variant="compact"]) {
+  :host(:not([variant="comfortable"])) {
     --dbd-bg: #14161b;
     --dbd-surface: #1e2129;
     --dbd-surface-2: #2a303b;
@@ -864,18 +868,13 @@ popover-modal:not(:defined) {
   }
 }
 
-:host([variant="compact"]) .dbd {
+:host(:not([variant="comfortable"])) .dbd {
   font-size: 12px;
-}
-
-/* a plain canvas, no dots */
-:host([variant="compact"]) .dbd-viewport {
-  background-image: none;
 }
 
 /* ---- compact: table */
 
-:host([variant="compact"]) .dbd-table {
+:host(:not([variant="comfortable"])) .dbd-table {
   min-width: 0;
   border-radius: 2px;
   box-shadow: none;
@@ -883,12 +882,12 @@ popover-modal:not(:defined) {
 
 /* what shows next to a hovered table must not end up under its neighbours (the order of tables is an inline
    z-index, hence !important) */
-:host([variant="compact"]) .dbd-table:hover {
+:host(:not([variant="comfortable"])) .dbd-table:hover {
   z-index: 99999 !important;
 }
 
 /* no stripe: the color of the table is the header itself, growing from left to right */
-:host([variant="compact"]) .dbd-header {
+:host(:not([variant="comfortable"])) .dbd-header {
   gap: 4px;
   padding: 0 2px 0 5px;
   border-top: 0;
@@ -900,12 +899,12 @@ popover-modal:not(:defined) {
   );
 }
 
-:host([variant="compact"]) .dbd-color-dot {
+:host(:not([variant="comfortable"])) .dbd-color-dot {
   width: 9px;
   height: 9px;
 }
 
-:host([variant="compact"]) .dbd-header .dbd-icon {
+:host(:not([variant="comfortable"])) .dbd-header .dbd-icon {
   width: 14px;
   height: 14px;
   font-size: 10px !important;
@@ -913,12 +912,12 @@ popover-modal:not(:defined) {
 
 /* ---- compact: row. [grip] [icon] name : type ... what is set */
 
-:host([variant="compact"]) .dbd-row {
+:host(:not([variant="comfortable"])) .dbd-row {
   gap: 3px;
   padding: 0 5px 0 2px;
 }
 
-:host([variant="compact"]) .dbd-grip {
+:host(:not([variant="comfortable"])) .dbd-grip {
   width: 7px;
   margin-right: -1px;
   font-size: 9px;
@@ -926,7 +925,7 @@ popover-modal:not(:defined) {
 
 /* the primary key button (the first flag of a row) is the icon of the column: a key, or a plain column. Still
    the button switching it */
-:host([variant="compact"]) .dbd-grip + .dbd-flag {
+:host(:not([variant="comfortable"])) .dbd-grip + .dbd-flag {
   width: 12px;
   height: 12px;
   border-radius: 0;
@@ -936,57 +935,53 @@ popover-modal:not(:defined) {
   opacity: 1;
 }
 
-:host([variant="compact"]) .dbd-grip + .dbd-flag.dbd-on {
+:host(:not([variant="comfortable"])) .dbd-grip + .dbd-flag.dbd-on {
   background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23c99700' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='4' cy='4' r='2.5'/%3E%3Cpath d='M6 6l4.4 4.4M8.6 8.6l1.4-1.4'/%3E%3C/svg%3E");
 }
 
-:host([variant="compact"]) .dbd-grip + .dbd-flag:hover {
+:host(:not([variant="comfortable"])) .dbd-grip + .dbd-flag:hover {
   opacity: 0.6;
 }
 
-:host([variant="compact"]) .dbd-column-name {
+:host(:not([variant="comfortable"])) .dbd-column-name {
   flex: none;
 }
 
 /* the type follows the name, in the same letters: "name : type". Its right margin takes the room which is left */
-:host([variant="compact"]) .dbd-column-type {
+:host(:not([variant="comfortable"])) .dbd-column-type {
   margin: 0 auto 0 0;
   color: inherit;
   font: inherit;
 }
 
-:host([variant="compact"]) .dbd-column-type:not(.dbd-input)::before {
+:host(:not([variant="comfortable"])) .dbd-column-type:not(.dbd-input)::before {
   content: ": ";
 }
 
-:host([variant="compact"]) .dbd-column-default {
+:host(:not([variant="comfortable"])) .dbd-column-default {
   font-size: 11px;
 }
 
-:host([variant="compact"]) .dbd-input {
+:host(:not([variant="comfortable"])) .dbd-input {
   height: 17px;
   padding: 0 2px;
   border-radius: 2px;
 }
 
 /* set: they stay in the row */
-:host([variant="compact"]) .dbd-row > .dbd-flag.dbd-on,
-:host([variant="compact"]) .dbd-row > .dbd-icon.dbd-on {
+/* (nullable is the flag after the default value: the first flag of a row is the icon above, it has no text) */
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag.dbd-on,
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-icon.dbd-on {
   width: 13px;
   height: 13px;
   font-size: 10px !important;
 }
 
-:host([variant="compact"]) .dbd-row > .dbd-grip + .dbd-flag.dbd-on {
-  width: 12px;
-  height: 12px;
-}
-
 /* not set: out of the row, on the right of the table, there only while the row is hovered. From the table:
    remove, write a note, nullable, "= default" */
-:host([variant="compact"]) .dbd-row > .dbd-icon:not(.dbd-on),
-:host([variant="compact"]) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on),
-:host([variant="compact"]) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-icon:not(.dbd-on),
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on),
+:host(:not([variant="comfortable"])) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
   position: absolute;
   top: 0;
   display: none;
@@ -1000,38 +995,42 @@ popover-modal:not(:defined) {
   visibility: visible;
 }
 
-:host([variant="compact"]) .dbd-row > .dbd-icon:not(.dbd-on):not(:hover),
-:host([variant="compact"]) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on):not(:hover),
-:host([variant="compact"]) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-icon:not(.dbd-on):not(:hover),
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on):not(:hover),
+:host(:not([variant="comfortable"])) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
   background: var(--dbd-surface);
 }
 
-:host([variant="compact"]) .dbd-row > .dbd-icon:not(.dbd-note-button) {
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-icon:not(.dbd-note-button) {
   left: calc(100% + 9px);
 }
 
-:host([variant="compact"]) .dbd-row > .dbd-note-button:not(.dbd-on) {
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-note-button:not(.dbd-on) {
   left: calc(100% + 27px);
 }
 
-:host([variant="compact"]) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on) {
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on) {
   left: calc(100% + 45px);
   color: var(--dbd-muted) !important;
 }
 
-:host([variant="compact"]) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on):hover {
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on):hover {
   background: var(--dbd-surface-2);
 }
 
-:host([variant="compact"]) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
+:host(:not([variant="comfortable"])) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
   left: calc(100% + 63px);
   width: auto;
   padding: 0 5px;
 }
 
-:host([variant="compact"]) .dbd-viewport:not(.dbd-linking) .dbd-row:hover > .dbd-icon:not(.dbd-on),
-:host([variant="compact"]) .dbd-viewport:not(.dbd-linking) .dbd-row:hover > .dbd-edit + .dbd-flag:not(.dbd-on),
-:host([variant="compact"])
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover > .dbd-icon:not(.dbd-on),
+:host(:not([variant="comfortable"]))
+  .dbd-viewport:not(.dbd-linking)
+  .dbd-row:hover
+  > .dbd-edit
+  + .dbd-flag:not(.dbd-on),
+:host(:not([variant="comfortable"]))
   .dbd-viewport:not(.dbd-linking)
   .dbd-row:hover
   .dbd-column-default.dbd-unset:not(.dbd-input) {
@@ -1039,7 +1038,7 @@ popover-modal:not(:defined) {
 }
 
 /* keeps the row hovered on the way from the table to them, and over the place of one which is in the row */
-:host([variant="compact"]) .dbd-viewport:not(.dbd-linking) .dbd-row:hover::before {
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover::before {
   content: "";
   position: absolute;
   left: 100%;
@@ -1050,12 +1049,12 @@ popover-modal:not(:defined) {
 
 /* ---- compact: no footer, "+ column" hangs under the table while it is hovered */
 
-:host([variant="compact"]) .dbd-footer {
+:host(:not([variant="comfortable"])) .dbd-footer {
   position: relative;
   border-top: 0;
 }
 
-:host([variant="compact"]) .dbd-footer button {
+:host(:not([variant="comfortable"])) .dbd-footer button {
   position: absolute;
   left: calc(0px - var(--dbd-border));
   top: var(--dbd-border);
@@ -1070,36 +1069,36 @@ popover-modal:not(:defined) {
   font-size: 11px;
 }
 
-:host([variant="compact"]) .dbd-footer button:hover {
+:host(:not([variant="comfortable"])) .dbd-footer button:hover {
   background: var(--dbd-surface-2);
 }
 
-:host([variant="compact"]) .dbd-viewport:not(.dbd-linking) .dbd-table:hover .dbd-footer button {
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-table:hover .dbd-footer button {
   display: flex;
 }
 
 /* ---- compact: relations (straight: ./layout.ts) and the toolbar */
 
-:host([variant="compact"]) .dbd-relation-line {
+:host(:not([variant="comfortable"])) .dbd-relation-line {
   stroke-width: 1.25;
 }
 
-:host([variant="compact"]) .dbd-relation:hover .dbd-relation-line,
-:host([variant="compact"]) .dbd-relation.dbd-selected .dbd-relation-line {
+:host(:not([variant="comfortable"])) .dbd-relation:hover .dbd-relation-line,
+:host(:not([variant="comfortable"])) .dbd-relation.dbd-selected .dbd-relation-line {
   stroke-width: 2;
 }
 
-:host([variant="compact"]) .dbd-relation-label {
+:host(:not([variant="comfortable"])) .dbd-relation-label {
   font-size: 10px;
 }
 
-:host([variant="compact"]) .dbd-toolbar {
+:host(:not([variant="comfortable"])) .dbd-toolbar {
   right: 6px;
   bottom: 6px;
   gap: 3px;
 }
 
-:host([variant="compact"]) .dbd-toolbar > button {
+:host(:not([variant="comfortable"])) .dbd-toolbar > button {
   gap: 4px;
   height: 22px;
   padding: 0 6px;
@@ -1107,7 +1106,7 @@ popover-modal:not(:defined) {
   font-size: 11px;
 }
 
-:host([variant="compact"]) .dbd-toolbar > button > .dbd-svg {
+:host(:not([variant="comfortable"])) .dbd-toolbar > button > .dbd-svg {
   width: 12px;
   height: 12px;
 }

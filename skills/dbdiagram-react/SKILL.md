@@ -97,9 +97,10 @@ in a parent with no height.
 | `renderRow`, `renderTable`           | React components drawing a row / a table, see 6.                               |
 | `renderNote`                         | `(note, box: HTMLElement) => void`: fills the tooltip of a note, plain DOM     |
 | `css`                                | css for the inside of the diagram: a string, a `CSSStyleSheet` or an array, 5. |
-| `variant`                            | `"default"` \| `"compact"` (type `Variant`): `"compact"` is the look of the    |
-|                                      | designer of phpMyAdmin: smaller tables, straight lines, controls of a row and  |
-|                                      | "+ column" next to the table on hover. Same documents, switch at any time      |
+| `variant`                            | `"compact"` (default) \| `"comfortable"` (type `Variant`). Compact: the look   |
+|                                      | of the designer of phpMyAdmin, small tables, straight lines, controls of a row |
+|                                      | and "+ column" next to the table on hover. Comfortable: bigger tables, all     |
+|                                      | controls inside, curved lines. Same documents, switch at any time              |
 | `generateName`                       | `() => string`: names what "Save" saves                                        |
 | `viewPadding`                        | default 24: the corner of the tables at the start                              |
 | `noteMaxWidth`, `noteMaxHeight`      | biggest size of the tooltip of a note (a longer one is scrolled). Default      |

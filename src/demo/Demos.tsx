@@ -89,11 +89,11 @@ const GROUPS: Group[] = [
         component: lazy(() => import("./wc/DemoWc.tsx")),
       },
       {
-        slug: "compact-wc",
+        slug: "variant-wc",
         icon: "js",
         title:
-          'The web component, compact: <db-diagram variant="compact">, in the fashion of phpMyAdmin (smaller tables, straight lines)',
-        component: lazy(() => import("./compact/DemoCompactWc.tsx")),
+          'The web component, the alternative look: <db-diagram variant="comfortable">, bigger tables and curved lines instead of the compact default',
+        component: lazy(() => import("./variant/DemoVariantWc.tsx")),
       },
       {
         slug: "disk",
@@ -102,11 +102,11 @@ const GROUPS: Group[] = [
         component: lazy(() => import("./disk/DemoDisk.tsx")),
       },
       {
-        slug: "compact-react",
+        slug: "variant-react",
         icon: "react",
         title:
-          'The React component, compact: <DbDiagram variant="compact" />, in the fashion of phpMyAdmin (smaller tables, straight lines)',
-        component: lazy(() => import("./compact/DemoCompactReact.tsx")),
+          'The React component, the alternative look: <DbDiagram variant="comfortable" />, bigger tables and curved lines instead of the compact default',
+        component: lazy(() => import("./variant/DemoVariantReact.tsx")),
       },
     ],
   },

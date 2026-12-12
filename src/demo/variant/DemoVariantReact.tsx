@@ -1,10 +1,11 @@
 /**
- * Demo "compact-react" of the React component <DbDiagram /> (src/dbdiagram/), listed in ../Demos.tsx: the prop
- * variant="compact", the diagram in the fashion of the designer of phpMyAdmin. Everything smaller and closer,
- * relations drawn as straight lines. The one of the web component: ./DemoCompactWc.tsx.
+ * Demo "variant-react" of the React component <DbDiagram /> (src/dbdiagram/), listed in ../Demos.tsx: the prop
+ * `variant`. The default one is "compact" (the diagram in the fashion of the designer of phpMyAdmin: small
+ * tables, straight lines), this page shows the alternative, variant="comfortable": bigger tables with all
+ * controls inside, relations drawn as curves. The one of the web component: ./DemoVariantWc.tsx.
  *
- * The component is used as it is: the variant is a part of it, nothing is added (no css, no custom row). The
- * checkbox on the top switches the prop, to compare with the default look on the same documents.
+ * The component is used as it is: the variants are a part of it, nothing is added (no css, no custom row). The
+ * checkbox on the top switches the prop, to compare the two on the same documents.
  *
  * The documents are the files of ../files.ts. The two tabs and the JSON panel every demo has:
  * ../page/DemoPage.tsx, ../split/Split.tsx.
@@ -16,8 +17,8 @@ import { loadDocuments, saveDocument } from "../files.ts";
 import { DemoPage } from "../page/DemoPage.tsx";
 import { JsonTabs, Split } from "../split/Split.tsx";
 import type { Documents } from "../split/Split.tsx";
-import HowToCompactReact from "./HowToCompactReact.tsx";
-import "./DemoCompact.css";
+import HowToVariantReact from "./HowToVariantReact.tsx";
+import "./DemoVariant.css";
 
 // requests go one after another, so the files end up with what was emitted last. A job resolves with what
 // it did (../files.ts)
@@ -31,8 +32,8 @@ function createQueue(setStatus: (status: string) => void) {
   };
 }
 
-export default function DemoCompactReact() {
-  const [compact, setCompact] = useState(true);
+export default function DemoVariantReact() {
+  const [comfortable, setComfortable] = useState(true);
   const [status, setStatus] = useState("loading...");
   // undefined: not loaded yet
   const [documents, setDocuments] = useState<Documents>();
@@ -53,16 +54,18 @@ export default function DemoCompactReact() {
   };
 
   return (
-    <DemoPage howto={<HowToCompactReact />}>
-      <div className="demo-compact">
+    <DemoPage howto={<HowToVariantReact />}>
+      <div className="demo-variant">
         <header>
           <label>
-            <input type="checkbox" checked={compact} onChange={(e) => setCompact(e.target.checked)} />
-            compact
+            <input type="checkbox" checked={comfortable} onChange={(e) => setComfortable(e.target.checked)} />
+            comfortable
           </label>
           <span>
-            <code>{compact ? '<DbDiagram variant="compact" />' : "<DbDiagram />"}</code>: the same documents, smaller
-            tables, straight lines. Hover a table or a row for what was taken out of it.
+            <code>{comfortable ? '<DbDiagram variant="comfortable" />' : "<DbDiagram />"}</code>:{" "}
+            {comfortable
+              ? "the alternative look. Bigger tables with all controls inside, curved lines."
+              : "the default look, compact. Small tables, straight lines, hover a table or a row for its controls."}
           </span>
           <span className="app-status">{status}</span>
         </header>
@@ -76,7 +79,7 @@ export default function DemoCompactReact() {
               onPositions={changed("positions")}
               onMeta={changed("meta")}
               // ---- the whole feature: one prop
-              variant={compact ? "compact" : "default"}
+              variant={comfortable ? "comfortable" : "compact"}
             />
           )}
         </Split>

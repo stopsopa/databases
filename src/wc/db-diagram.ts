@@ -36,11 +36,13 @@
  *   css                      css injected into the shadow root (a string, a CSSStyleSheet or an array of them),
  *                            after the styles of the element, so it wins. Classes: ./db-diagram.css
  *   generateName             () => string, names what "Save" saves. Default: defaultGenerateName of ./io.ts
- *   variant                  "default" | "compact" (attribute variant), default "default". "compact": in the
- *                            fashion of the designer of phpMyAdmin, everything smaller and closer to fit more
- *                            tables in the same room, relations drawn as straight lines, the controls of a row
- *                            and "+ column" show next to the table while it is hovered. The numbers: METRICS in
- *                            ./layout.ts, the look: the end of ./db-diagram.css. The documents are the same
+ *   variant                  "compact" | "comfortable" (attribute variant), default "compact". "compact": in
+ *                            the fashion of the designer of phpMyAdmin, everything small and close to fit many
+ *                            tables in the room there is, relations drawn as straight lines, the controls of
+ *                            a row and "+ column" show next to the table while it is hovered. "comfortable":
+ *                            the alternative, bigger tables with all controls inside, relations drawn as
+ *                            curves. The numbers: METRICS in ./layout.ts, the look: ./db-diagram.css. The
+ *                            documents are the same in both
  *   viewPadding              default 24 (attribute view-padding): distance between the top left corner of the
  *                            tables and of the element after the first schema was given
  *   noteMaxWidth, noteMaxHeight   default "50vw", "none" (attributes note-max-width, note-max-height): the biggest
@@ -62,7 +64,7 @@
  * scroll to zoom, double click a name, a type or a default value to edit it, drag the dot on the right of
  * a column onto another column to create a relation, click a line to select it (Delete removes it), drag
  * a line to lead it through a point (ctrl / cmd / alt + click a point removes it; with straight lines, variant
- * "compact", a point being moved snaps to where one of its lines is vertical or horizontal, shift moves it
+ * "compact", the default one, a point being moved snaps to where one of its lines is vertical or horizontal, shift moves it
  * freely), drag the grip of a column
  * to reorder, the pencil writes a note, the dot in a header picks the color. Every operation can be undone
  * (ctrl/cmd + Z, ctrl/cmd + shift + Z). "Save" / "Load" download the documents and load them back.
@@ -76,9 +78,9 @@ import { renameTable, setTableColor, setTableExtra, tableColors, updateColumn } 
 import { icon } from "./icons.ts";
 import { defaultGenerateName, filesWarning, readFiles, saveDocuments } from "./io.ts";
 import type { Format } from "./io.ts";
-import { FALLBACK_W, METRICS, VARIANTS } from "./layout.ts";
+import { DEFAULT_VARIANT, FALLBACK_W, METRICS, VARIANTS } from "./layout.ts";
 import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from "./layout.ts";
-import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
+import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes, shiftRoutesAligned } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath, snapPoint, tip } from "./layout.ts";
 import type { Anchor, Metrics, PositionMap, Route, Segment, Variant } from "./layout.ts";
 import { createNoteDialog } from "./note.ts";
@@ -336,15 +338,16 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     this.root.adoptedStyleSheets = [...baseSheets!, ...list.map((css) => (typeof css === "string" ? sheet(css) : css))];
   }
 
-  // Kept in the attribute, nowhere else: the css of the variant is selected by it, :host([variant="compact"])
+  // Kept in the attribute, nowhere else: the css of the variant is selected by it. No attribute, or anything
+  // which is not a variant: the default one, "compact"
   get variant(): Variant {
     const value = this.getAttribute("variant") as Variant;
-    return VARIANTS.includes(value) ? value : "default";
+    return VARIANTS.includes(value) ? value : DEFAULT_VARIANT;
   }
 
-  // anything which is not a variant (undefined too): the default one
+  // the default one (undefined and anything which is not a variant too) removes the attribute
   set variant(value: Variant | undefined) {
-    if (value && value !== "default" && VARIANTS.includes(value)) this.setAttribute("variant", value);
+    if (value && value !== DEFAULT_VARIANT && VARIANTS.includes(value)) this.setAttribute("variant", value);
     else this.removeAttribute("variant");
   }
 
@@ -688,10 +691,34 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
         if (!moved) return this.update();
         const to = where(ev);
         // the points of the lines follow the table
-        const lines = shiftRoutes(this.routes, name, { x: to.x - start.x, y: to.y - start.y });
+        const lines = this.shiftLines(this.routes, name, { x: to.x - start.x, y: to.y - start.y });
         this.change(null, this.layoutOf({ ...this.resolved, [name]: to }, this.schema, lines));
       },
     );
+  }
+
+  /**
+   * The points of the lines after the table `name` was moved by `delta`. Curves stretch (shiftRoutes), straight
+   * lines (variant "compact") keep what is vertical vertical and what is horizontal horizontal
+   * (shiftRoutesAligned), for which the ends of every line are needed: as they are before the move.
+   */
+  private shiftLines(routes: Route[], name: string, delta: Point): Route[] {
+    const m = this.metrics;
+    const schema = this.schema;
+    if (!m.straight || !schema) return shiftRoutes(routes, name, delta);
+    const end = (ref: ColumnRef) => {
+      const table = schema.tables.find((t) => t.name === ref.table);
+      const at = this.resolved[ref.table];
+      const y = table && at ? columnY(table, at, ref.column, m) : undefined;
+      return y === undefined ? undefined : { span: { x: at.x, w: this.widths[ref.table] ?? FALLBACK_W }, y };
+    };
+    return shiftRoutesAligned(routes, name, delta, (route) => {
+      const a = end(route.from);
+      const b = end(route.to);
+      if (!a || !b) return undefined;
+      const [from, to] = sides(a.span, a.y, b.span, b.y, route.points, m);
+      return [tip(from, m), tip(to, m)];
+    });
   }
 
   private startLink(e: PointerEvent, from: ColumnRef) {
@@ -1025,7 +1052,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     let shown = this.routes;
     if (drag) {
       const start = this.resolved[drag.name];
-      shown = shiftRoutes(shown, drag.name, { x: drag.at.x - start.x, y: drag.at.y - start.y });
+      shown = this.shiftLines(shown, drag.name, { x: drag.at.x - start.x, y: drag.at.y - start.y });
     }
     if (this.bend) shown = setRoute(shown, this.bend.from, this.bend.to, this.bend.points);
 

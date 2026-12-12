@@ -30,9 +30,9 @@ const STARTER: DbSchema = {
 };
 
 export default function App() {
-  // ---- the whole feature: the prop `variant`. It can change at any time: the same documents are drawn the
-  //      other way
-  const [variant, setVariant] = useState<Variant>("compact");
+  // ---- the whole feature: the prop `variant`, "compact" (the default one, also when the prop is not given) or
+  //      "comfortable". It can change at any time: the same documents are drawn the other way
+  const [variant, setVariant] = useState<Variant>("comfortable");
 
   // the rest is the same as with the default look
   const [schema, setSchema] = useState<unknown>(() => stored("schema") ?? STARTER);
@@ -45,10 +45,10 @@ export default function App() {
         <label>
           <input
             type="checkbox"
-            checked={variant === "compact"}
-            onChange={(e) => setVariant(e.target.checked ? "compact" : "default")}
+            checked={variant === "comfortable"}
+            onChange={(e) => setVariant(e.target.checked ? "comfortable" : "compact")}
           />{" "}
-          compact
+          comfortable
         </label>
       </header>
       <main>

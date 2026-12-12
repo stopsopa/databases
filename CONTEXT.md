@@ -82,7 +82,7 @@ Everything lives in the root of the repository, there are no workspaces or sub-p
 
 ```
 index.html            the home page (list of demos), loads /src/main.tsx
-disk/ wc/ compact-wc/ compact-react/ stars/ wc-custom/ colors/ css-wc-*/ css-react-*/
+disk/ wc/ variant-wc/ variant-react/ stars/ wc-custom/ colors/ css-wc-*/ css-react-*/
                       index.html of each demo: a static page of its own, see "Demos"
 src/
   main.tsx            mounts <Demos demo={data-demo of #root} /> in #root, in StrictMode
@@ -91,7 +91,7 @@ src/
     files.ts          load / save of the JSON documents: api.ts, or the bundled copy on a static host
     disk/DemoDisk.tsx the React component as it is: loads/saves the JSON files through api.ts
     wc/DemoWc.tsx     the web component as it is, used with plain DOM
-    compact/          variant="compact", as it is: one demo for the web component, one for React
+    variant/          the two variants (variant="comfortable"), as it is: a demo for the web component, one for React
     stars/            extending: the React component with `extra` in the schema and a React custom row
     wc-custom/        extending: the web component with a custom row and custom css
     colors/           extending: the web component with an extended type and a custom row
@@ -181,7 +181,7 @@ The interface of the element (details: top comment of `src/wc/db-diagram.ts`):
 | custom table / row  | properties `renderTable`, `renderRow`: `(props, element) => void`   | the same props, React components     |
 | custom note tooltip | property `renderNote`: `(note, box) => void`                        | prop `renderNote`                    |
 | custom css          | property `css` (string / `CSSStyleSheet` / array), `--dbd-*`, parts | prop `css`                           |
-| look                | property / attribute `variant`: `"default"`, `"compact"`            | prop `variant`                       |
+| look                | property / attribute `variant`: `"compact"`, `"comfortable"`        | prop `variant`                       |
 | options             | `generateName`, `viewPadding`, `noteMaxWidth`, `noteMaxHeight`      | props of the same names              |
 | methods             | `undo()`, `redo()`, `fit()`, `save(format)`, `load(files)`          | not exposed                          |
 
@@ -244,13 +244,19 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
 - Heights of the parts of a table are numbers of `layout.ts` given to the css as variables: lines are
   calculated from them, only the width of a table is measured in the DOM.
 - **Variants** (the user asked for it on 2026-12-12: the look of the designer of phpMyAdmin, compact, straight
-  lines, switched by a property of the tag). `variant="compact"` is kept only in the attribute (the getter reads
-  it, the setter writes it), a variant is two things which have to agree:
+  lines, switched by a property of the tag, and the same day: THAT one is the default). `"compact"` is the
+  default (`DEFAULT_VARIANT`), `"comfortable"` the alternative: the look the diagram had before, bigger tables,
+  curves. Don't call a variant "default": the name has to stay true when the default changes. The variant is
+  kept only in the attribute (the getter reads it, the setter writes it, the default one = no attribute),
+  a variant is two things which have to agree:
   - its numbers, `METRICS[variant]` in `layout.ts` (`Metrics`: heights, `footerH: 0` = no footer, `stub`,
     `spread`, `straight`). Every function of `layout.ts` needing them takes `Metrics` as its last argument, the
     element passes `this.metrics`. Never a constant of a size in `db-diagram.ts`;
-  - its look, the section `:host([variant="compact"])` at the end of `db-diagram.css`. No new file: css only,
-    the DOM of a table and of a row is the same in every variant (so custom rows / tables work in all).
+  - its look in `db-diagram.css`. For a historical reason the file is layered the other way round than the
+    default: its rules are "comfortable", and the last section overrides them with "compact" under
+    `:host(:not([variant="comfortable"]))`, so it applies whenever the attribute is not "comfortable". No new
+    file: css only, the DOM of a table and of a row is the same in every variant (so custom rows / tables work
+    in all, but css of an application written for one look, sizes mostly, should be checked in the other).
   - Compact takes what is not set out of the table and shows it next to it on hover: the controls of a row
     absolutely positioned on its right (fixed offsets, a `::before` of the row keeps the hover on the way), "+
     column" under the table. That is why a hovered table gets `z-index` with `!important`. The width of a table
@@ -261,6 +267,10 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
     neighbours, so a line gets vertical / horizontal (the user asked for it on 2026-12-12): on by default, shift
     held = free movement, shift is reserved for that. `snapPoint()` in `layout.ts`, `dragPoints()` in
     `db-diagram.ts`, `SNAP_DISTANCE` pixels of the screen. Ctrl / cmd / alt + click removes a point, never shift.
+  - With straight lines the points also follow a moved table differently (the user asked for it on 2026-12-12):
+    what is vertical stays vertical, what is horizontal stays horizontal, the other lines get longer or shorter.
+    `shiftRoutesAligned()` in `layout.ts` (the rules are in its comment), chosen by `shiftLines()` in
+    `db-diagram.ts`, used both while a table is dragged and when it is dropped. Curves keep `shiftRoutes()`.
   - The documents know nothing about the variant. A new variant: `VARIANTS` + `METRICS` in `layout.ts`, a css
     section, the type in `react.d.ts`, the tables of properties in both `SKILL.md`.
 
@@ -404,16 +414,17 @@ const [documents, setDocuments] = useState<Documents>({}); // { schema?, positio
 | --------------- | --------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
 | `disk`          | as it is  | `src/demo/disk/`      | The React component: documents in files on the disk (`api.ts`), editable JSON in the tabs.            |
 | `wc`            | as it is  | `src/demo/wc/`        | The web component used with plain DOM: properties in, events out.                                     |
-| `compact-wc`    | as it is  | `src/demo/compact/`   | The web component with `variant="compact"`, a checkbox switching the attribute.                       |
-| `compact-react` | as it is  | `src/demo/compact/`   | The React component with `variant="compact"`, a checkbox switching the prop.                          |
+| `variant-wc`    | as it is  | `src/demo/variant/`   | The web component with `variant="comfortable"`, a checkbox switching the attribute.                   |
+| `variant-react` | as it is  | `src/demo/variant/`   | The React component with `variant="comfortable"`, a checkbox switching the prop.                      |
 | `stars`         | extending | `src/demo/stars/`     | The React component + `extra.starred` of a column and a React custom row (`StarRow.tsx`), prop `css`. |
 | `wc-custom`     | extending | `src/demo/wc-custom/` | The web component + `renderRow` (a star) and `css` (styles of the star, a theme), plain JavaScript.   |
 | `colors`        | extending | `src/demo/colors/`    | The web component with typed `data.color` of a column in `meta.json`, a custom row with a picker.     |
 
 Inside of a group the demos of the web component come first and the React ones after them (the user asked for
 it on 2026-12-12): `<DbDiagram />` is a wrapper, the web component is the thing itself. So the home page lists
-`wc`, `compact-wc`, `disk`, `compact-react`, then `wc-custom`, `colors`, `stars` (a compact demo follows the
-demo it is a variant of). The two compact demos are "as it is": the variant is a part of the component. Their
+`wc`, `variant-wc`, `disk`, `variant-react`, then `wc-custom`, `colors`, `stars` (a variant demo follows the
+demo it is a variant of). The two variant demos are "as it is": the variants are a part of the component.
+Every other demo shows the default variant, compact. Their
 how-to for React reuses `install.sh` and `main.tsx` of `disk/howto/`.
 
 The groups are `GROUPS` in `Demos.tsx`, rendered on the home page as sections with a title and a lead: the two

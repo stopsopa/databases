@@ -2,7 +2,7 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <title>db-diagram: variant="compact"</title>
+    <title>db-diagram: variant="comfortable"</title>
     <style>
       html,
       body {
@@ -28,11 +28,12 @@
   </head>
   <body>
     <header>
-      <label><input type="checkbox" id="compact" checked /> compact</label>
+      <label><input type="checkbox" id="comfortable" checked /> comfortable</label>
     </header>
     <main>
-      <!-- ---- the whole feature: the attribute. Without it (or variant="default") the diagram has its default look -->
-      <db-diagram variant="compact"></db-diagram>
+      <!-- ---- the whole feature: the attribute. Without it (or variant="compact") the diagram has its default
+           look, the compact one -->
+      <db-diagram variant="comfortable"></db-diagram>
     </main>
 
     <script type="module">
@@ -42,8 +43,8 @@
       const diagram = document.querySelector("db-diagram");
 
       // the attribute can be changed at any time: the same documents are drawn the other way
-      document.querySelector("#compact").addEventListener("change", (e) => {
-        if (e.target.checked) diagram.setAttribute("variant", "compact");
+      document.querySelector("#comfortable").addEventListener("change", (e) => {
+        if (e.target.checked) diagram.setAttribute("variant", "comfortable");
         else diagram.removeAttribute("variant");
       });
 

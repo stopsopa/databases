@@ -1,13 +1,13 @@
-/* layout of the two demos of variant="compact" (DemoCompactWc.tsx, DemoCompactReact.tsx): a bar with the
+/* layout of the two demos of the variants (DemoVariantWc.tsx, DemoVariantReact.tsx): a bar with the
    switch of the variant on the top, the rest is <Split> (../split/Split.tsx) */
 
-.demo-compact {
+.demo-variant {
   display: flex;
   flex-direction: column;
   height: 100%;
 }
 
-.demo-compact header {
+.demo-variant header {
   display: flex;
   align-items: center;
   gap: 18px;
@@ -16,7 +16,7 @@
   color: var(--text-h);
 }
 
-.demo-compact label {
+.demo-variant label {
   display: flex;
   flex: none;
   align-items: center;
@@ -24,11 +24,11 @@
   cursor: pointer;
 }
 
-.demo-compact code {
+.demo-variant code {
   font-family: var(--mono);
 }
 
-.demo-compact .app-status {
+.demo-variant .app-status {
   flex: none;
   margin-left: auto;
   color: var(--text);
