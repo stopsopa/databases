@@ -33,6 +33,12 @@
         }
       }
     },
+    "products": {
+      "note": {
+        "type": "markdown",
+        "note": "gdfsgfds"
+      }
+    },
     "orders": {
       "columns": {
         "id": {

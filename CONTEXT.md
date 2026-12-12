@@ -82,7 +82,7 @@ Everything lives in the root of the repository, there are no workspaces or sub-p
 
 ```
 index.html            the home page (list of demos), loads /src/main.tsx
-disk/ wc/ stars/ wc-custom/ colors/ css-wc-*/ css-react-*/
+disk/ wc/ compact-wc/ compact-react/ stars/ wc-custom/ colors/ css-wc-*/ css-react-*/
                       index.html of each demo: a static page of its own, see "Demos"
 src/
   main.tsx            mounts <Demos demo={data-demo of #root} /> in #root, in StrictMode
@@ -91,6 +91,7 @@ src/
     files.ts          load / save of the JSON documents: api.ts, or the bundled copy on a static host
     disk/DemoDisk.tsx the React component as it is: loads/saves the JSON files through api.ts
     wc/DemoWc.tsx     the web component as it is, used with plain DOM
+    compact/          variant="compact", as it is: one demo for the web component, one for React
     stars/            extending: the React component with `extra` in the schema and a React custom row
     wc-custom/        extending: the web component with a custom row and custom css
     colors/           extending: the web component with an extended type and a custom row
@@ -142,25 +143,25 @@ in plain TypeScript with no framework (one npm package: the `interestfor` polyfi
 
 `src/wc/` (portable on its own):
 
-| File                    | What it is                                                                                         |
-| ----------------------- | -------------------------------------------------------------------------------------------------- |
-| `index.ts`              | The entry: importing it registers `<db-diagram>` and exports everything a page needs.              |
-| `db-diagram.ts`         | The element (`DbDiagramElement`): properties, events, canvas, relations, toolbar, history.         |
-| `db-diagram.css`        | All its styles, adopted into the shadow root (imported as text: `?inline`).                        |
-| `types.ts`              | `DiagramTypes` (the type parameter), `RowProps` / `TableProps`, `RowRenderer` / `TableRenderer`.   |
-| `table.ts`              | `defaultRenderTable()`: the default function drawing a table, `tableExtra()`.                      |
-| `row.ts`                | `defaultRenderRow()`: the default function drawing a row, `rowExtra()`, `editable()`.              |
-| `note.ts`               | `defaultRenderNote()` (a note in its tooltip) and the modal dialog a note is written in.           |
-| `tips.ts`               | `TIPS` (texts) and `setTip()`: writes the markup of the tooltip skill for an element.              |
-| `icons.ts`              | `icon(name)`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.                |
-| `dom.ts`                | `h()` / `s()` to create html / svg elements, `keyed()` to keep a list of children in sync.         |
-| `schema.ts`             | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbMeta`) as types + validators.        |
-| `layout.ts`             | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
-| `meta.ts`               | Pure functions for the metadata document (`DbMeta`): notes and data, get, set, rename, prune.      |
-| `edit.ts`               | Pure functions for every change of the schema the UI can make.                                     |
-| `io.ts`, `zip.ts`       | "Save" / "Load": the documents as files of the user (separate, zip, combined), a minimal zip.      |
-| `react.d.ts`            | Declares the `<db-diagram>` tag for JSX. Types only, projects without React can delete it.         |
-| `popover/`, `textarea/` | Files of skills, see "Files of skills".                                                            |
+| File                    | What it is                                                                                       |
+| ----------------------- | ------------------------------------------------------------------------------------------------ |
+| `index.ts`              | The entry: importing it registers `<db-diagram>` and exports everything a page needs.            |
+| `db-diagram.ts`         | The element (`DbDiagramElement`): properties, events, canvas, relations, toolbar, history.       |
+| `db-diagram.css`        | All its styles, adopted into the shadow root (imported as text: `?inline`).                      |
+| `types.ts`              | `DiagramTypes` (the type parameter), `RowProps` / `TableProps`, `RowRenderer` / `TableRenderer`. |
+| `table.ts`              | `defaultRenderTable()`: the default function drawing a table, `tableExtra()`.                    |
+| `row.ts`                | `defaultRenderRow()`: the default function drawing a row, `rowExtra()`, `editable()`.            |
+| `note.ts`               | `defaultRenderNote()` (a note in its tooltip) and the modal dialog a note is written in.         |
+| `tips.ts`               | `TIPS` (texts) and `setTip()`: writes the markup of the tooltip skill for an element.            |
+| `icons.ts`              | `icon(name)`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.              |
+| `dom.ts`                | `h()` / `s()` to create html / svg elements, `keyed()` to keep a list of children in sync.       |
+| `schema.ts`             | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbMeta`) as types + validators.      |
+| `layout.ts`             | Pure geometry: cascade layout, lines of relations, and `METRICS`: the numbers of each `variant`. |
+| `meta.ts`               | Pure functions for the metadata document (`DbMeta`): notes and data, get, set, rename, prune.    |
+| `edit.ts`               | Pure functions for every change of the schema the UI can make.                                   |
+| `io.ts`, `zip.ts`       | "Save" / "Load": the documents as files of the user (separate, zip, combined), a minimal zip.    |
+| `react.d.ts`            | Declares the `<db-diagram>` tag for JSX. Types only, projects without React can delete it.       |
+| `popover/`, `textarea/` | Files of skills, see "Files of skills".                                                          |
 
 `src/dbdiagram/` (needs `src/wc/` next to it, `react`, `react-dom`):
 
@@ -180,6 +181,7 @@ The interface of the element (details: top comment of `src/wc/db-diagram.ts`):
 | custom table / row  | properties `renderTable`, `renderRow`: `(props, element) => void`   | the same props, React components     |
 | custom note tooltip | property `renderNote`: `(note, box) => void`                        | prop `renderNote`                    |
 | custom css          | property `css` (string / `CSSStyleSheet` / array), `--dbd-*`, parts | prop `css`                           |
+| look                | property / attribute `variant`: `"default"`, `"compact"`            | prop `variant`                       |
 | options             | `generateName`, `viewPadding`, `noteMaxWidth`, `noteMaxHeight`      | props of the same names              |
 | methods             | `undo()`, `redo()`, `fit()`, `save(format)`, `load(files)`          | not exposed                          |
 
@@ -239,8 +241,24 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
   it, or separate files in a directory `<name>/` (the user picks where, `showDirectoryPicker`; browsers without
   it download `<name>__schema.json`...). Loading recognises the format by content, validates, loads nothing
   when anything is wrong, and is one undoable operation.
-- Heights of the parts of a table are constants in `layout.ts` given to the css as variables: lines are
+- Heights of the parts of a table are numbers of `layout.ts` given to the css as variables: lines are
   calculated from them, only the width of a table is measured in the DOM.
+- **Variants** (the user asked for it on 2026-12-12: the look of the designer of phpMyAdmin, compact, straight
+  lines, switched by a property of the tag). `variant="compact"` is kept only in the attribute (the getter reads
+  it, the setter writes it), a variant is two things which have to agree:
+  - its numbers, `METRICS[variant]` in `layout.ts` (`Metrics`: heights, `footerH: 0` = no footer, `stub`,
+    `spread`, `straight`). Every function of `layout.ts` needing them takes `Metrics` as its last argument, the
+    element passes `this.metrics`. Never a constant of a size in `db-diagram.ts`;
+  - its look, the section `:host([variant="compact"])` at the end of `db-diagram.css`. No new file: css only,
+    the DOM of a table and of a row is the same in every variant (so custom rows / tables work in all).
+  - Compact takes what is not set out of the table and shows it next to it on hover: the controls of a row
+    absolutely positioned on its right (fixed offsets, a `::before` of the row keeps the hover on the way), "+
+    column" under the table. That is why a hovered table gets `z-index` with `!important`. The width of a table
+    must not change on hover (lines would jump): nothing hover-only may take room in a row.
+  - Straight lines are still `Segment`s (cubic beziers with the control points on the line), so points of
+    a route, hit testing and the middle of a line work unchanged. `bezier` stays the name in `DbPositions`.
+  - The documents know nothing about the variant. A new variant: `VARIANTS` + `METRICS` in `layout.ts`, a css
+    section, the type in `react.d.ts`, the tables of properties in both `SKILL.md`.
 
 ### Demos
 
@@ -378,17 +396,21 @@ const [documents, setDocuments] = useState<Documents>({}); // { schema?, positio
 
 #### The demos which exist
 
-| Demo        | Group     | Directory             | What it shows                                                                                         |
-| ----------- | --------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
-| `disk`      | as it is  | `src/demo/disk/`      | The React component: documents in files on the disk (`api.ts`), editable JSON in the tabs.            |
-| `wc`        | as it is  | `src/demo/wc/`        | The web component used with plain DOM: properties in, events out.                                     |
-| `stars`     | extending | `src/demo/stars/`     | The React component + `extra.starred` of a column and a React custom row (`StarRow.tsx`), prop `css`. |
-| `wc-custom` | extending | `src/demo/wc-custom/` | The web component + `renderRow` (a star) and `css` (styles of the star, a theme), plain JavaScript.   |
-| `colors`    | extending | `src/demo/colors/`    | The web component with typed `data.color` of a column in `meta.json`, a custom row with a picker.     |
+| Demo            | Group     | Directory             | What it shows                                                                                         |
+| --------------- | --------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `disk`          | as it is  | `src/demo/disk/`      | The React component: documents in files on the disk (`api.ts`), editable JSON in the tabs.            |
+| `wc`            | as it is  | `src/demo/wc/`        | The web component used with plain DOM: properties in, events out.                                     |
+| `compact-wc`    | as it is  | `src/demo/compact/`   | The web component with `variant="compact"`, a checkbox switching the attribute.                       |
+| `compact-react` | as it is  | `src/demo/compact/`   | The React component with `variant="compact"`, a checkbox switching the prop.                          |
+| `stars`         | extending | `src/demo/stars/`     | The React component + `extra.starred` of a column and a React custom row (`StarRow.tsx`), prop `css`. |
+| `wc-custom`     | extending | `src/demo/wc-custom/` | The web component + `renderRow` (a star) and `css` (styles of the star, a theme), plain JavaScript.   |
+| `colors`        | extending | `src/demo/colors/`    | The web component with typed `data.color` of a column in `meta.json`, a custom row with a picker.     |
 
 Inside of a group the demos of the web component come first and the React ones after them (the user asked for
 it on 2026-12-12): `<DbDiagram />` is a wrapper, the web component is the thing itself. So the home page lists
-`wc`, `disk`, then `wc-custom`, `colors`, `stars`.
+`wc`, `compact-wc`, `disk`, `compact-react`, then `wc-custom`, `colors`, `stars` (a compact demo follows the
+demo it is a variant of). The two compact demos are "as it is": the variant is a part of the component. Their
+how-to for React reuses `install.sh` and `main.tsx` of `disk/howto/`.
 
 The groups are `GROUPS` in `Demos.tsx`, rendered on the home page as sections with a title and a lead: the two
 above and "Styling", the css demos below.

@@ -1,0 +1,25 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+
+.app header {
+  padding: 8px 12px;
+}
+
+/* <DbDiagram /> fills its parent, which has to have a size */
+.app main {
+  flex: 1;
+  min-height: 0;
+}

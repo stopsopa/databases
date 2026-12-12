@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>db-diagram: variant="compact"</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      header {
+        padding: 8px 12px;
+      }
+      /* <db-diagram> fills its parent, which has to have a size */
+      main {
+        flex: 1;
+        min-height: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label><input type="checkbox" id="compact" checked /> compact</label>
+    </header>
+    <main>
+      <!-- ---- the whole feature: the attribute. Without it (or variant="default") the diagram has its default look -->
+      <db-diagram variant="compact"></db-diagram>
+    </main>
+
+    <script type="module">
+      // One file, nothing to install and no build step. Importing it registers the <db-diagram> element
+      import "https://stopsopa.github.io/databases/cdn/db-diagram.js";
+
+      const diagram = document.querySelector("db-diagram");
+
+      // the attribute can be changed at any time: the same documents are drawn the other way
+      document.querySelector("#compact").addEventListener("change", (e) => {
+        if (e.target.checked) diagram.setAttribute("variant", "compact");
+        else diagram.removeAttribute("variant");
+      });
+
+      // ---- the rest is the same as with the default look
+
+      // here the three documents are kept in localStorage, a real page would fetch() them from its server
+      const stored = (name) => JSON.parse(localStorage.getItem(`db-diagram-${name}`) ?? "null") ?? undefined;
+
+      diagram.schemas = stored("schemas") ?? {
+        version: 1,
+        tables: [
+          {
+            name: "users",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "email", type: "varchar(255)", unique: true },
+            ],
+          },
+          {
+            name: "orders",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "user_id", type: "int" },
+            ],
+          },
+        ],
+        relations: [{ from: { table: "orders", column: "user_id" }, to: { table: "users", column: "id" } }],
+      };
+      // both optional. No positions: the tables are laid out in a cascade
+      diagram.positions = stored("positions");
+      diagram.meta = stored("meta");
+
+      for (const name of ["schemas", "positions", "meta"]) {
+        diagram.addEventListener(name, (e) => localStorage.setItem(`db-diagram-${name}`, JSON.stringify(e.detail)));
+      }
+    </script>
+  </body>
+</html>

@@ -36,6 +36,11 @@
  *   css                      css injected into the shadow root (a string, a CSSStyleSheet or an array of them),
  *                            after the styles of the element, so it wins. Classes: ./db-diagram.css
  *   generateName             () => string, names what "Save" saves. Default: defaultGenerateName of ./io.ts
+ *   variant                  "default" | "compact" (attribute variant), default "default". "compact": in the
+ *                            fashion of the designer of phpMyAdmin, everything smaller and closer to fit more
+ *                            tables in the same room, relations drawn as straight lines, the controls of a row
+ *                            and "+ column" show next to the table while it is hovered. The numbers: METRICS in
+ *                            ./layout.ts, the look: the end of ./db-diagram.css. The documents are the same
  *   viewPadding              default 24 (attribute view-padding): distance between the top left corner of the
  *                            tables and of the element after the first schema was given
  *   noteMaxWidth, noteMaxHeight   default "50vw", "none" (attributes note-max-width, note-max-height): the biggest
@@ -69,11 +74,11 @@ import { renameTable, setTableColor, setTableExtra, tableColors, updateColumn } 
 import { icon } from "./icons.ts";
 import { defaultGenerateName, filesWarning, readFiles, saveDocuments } from "./io.ts";
 import type { Format } from "./io.ts";
-import { BORDER, FALLBACK_W, FOOTER_H, HEADER_H, ROW_H, STUB } from "./layout.ts";
+import { FALLBACK_W, METRICS, VARIANTS } from "./layout.ts";
 import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from "./layout.ts";
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
-import type { Anchor, PositionMap, Route, Segment } from "./layout.ts";
+import type { Anchor, Metrics, PositionMap, Route, Segment, Variant } from "./layout.ts";
 import { createNoteDialog } from "./note.ts";
 import {
   EMPTY_META,
@@ -150,7 +155,7 @@ const isControl = (target: EventTarget | null | undefined) =>
   target instanceof Element && target.closest("input, button, .dbd-handle, .dbd-colors, .dbd-grip") !== null;
 
 export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTMLElement {
-  static observedAttributes = ["view-padding", "note-max-width", "note-max-height"];
+  static observedAttributes = ["variant", "view-padding", "note-max-width", "note-max-height"];
 
   // ---- the documents. positions undefined: nothing was given and nothing was moved yet, cascade
   private schema: DbSchema | undefined;
@@ -326,6 +331,23 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     this.root.adoptedStyleSheets = [...baseSheets!, ...list.map((css) => (typeof css === "string" ? sheet(css) : css))];
   }
 
+  // Kept in the attribute, nowhere else: the css of the variant is selected by it, :host([variant="compact"])
+  get variant(): Variant {
+    const value = this.getAttribute("variant") as Variant;
+    return VARIANTS.includes(value) ? value : "default";
+  }
+
+  // anything which is not a variant (undefined too): the default one
+  set variant(value: Variant | undefined) {
+    if (value && value !== "default" && VARIANTS.includes(value)) this.setAttribute("variant", value);
+    else this.removeAttribute("variant");
+  }
+
+  // the sizes of the parts of a table and how the lines are drawn: by the variant
+  private get metrics(): Metrics {
+    return METRICS[this.variant];
+  }
+
   get viewPadding() {
     return this.padding;
   }
@@ -404,7 +426,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     if (!this.change(documents.schema ?? null, documents.positions ?? null, nextMeta)) return;
     this.selected = null;
     // the tables can be anywhere now: back to their top left corner
-    this.resolved = resolvePositions(nextSchema, this.positionsDoc);
+    this.resolved = resolvePositions(nextSchema, this.positionsDoc, this.metrics);
     this.fit();
   }
 
@@ -442,6 +464,8 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
   }
 
   attributeChangedCallback(name: string, _old: string | null, value: string | null) {
+    // read from the attribute on every render
+    if (name === "variant") return this.update();
     if (value === null) return;
     const number = Number(value);
     if (name === "view-padding" && Number.isFinite(number)) this.viewPadding = number;
@@ -739,10 +763,11 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     if (e.button !== 0) return;
     e.stopPropagation();
     const count = this.schema!.tables.find((t) => t.name === tableName)?.columns.length ?? 0;
-    const top = this.resolved[tableName].y + BORDER + HEADER_H;
+    const m = this.metrics;
+    const top = this.resolved[tableName].y + m.border + m.headerH;
     const view = this.view;
     const index = (ev: PointerEvent) =>
-      clamp(Math.floor((this.toWorld(view, ev.clientX, ev.clientY).y - top) / ROW_H), 0, count - 1);
+      clamp(Math.floor((this.toWorld(view, ev.clientX, ev.clientY).y - top) / m.rowH), 0, count - 1);
     this.sort = { table: tableName, from, to: from };
     this.update();
     track(
@@ -947,7 +972,8 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       return;
     }
 
-    this.resolved = resolvePositions(schema, this.positionsDoc);
+    const m = this.metrics;
+    this.resolved = resolvePositions(schema, this.positionsDoc, m);
     this.routes = readRoutes(this.positionsDoc);
     if (!this.fitted) {
       this.fitted = true;
@@ -957,10 +983,10 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     const { view } = this;
 
     dom.box.style.cssText = [
-      `--dbd-border: ${BORDER}px`,
-      `--dbd-header-h: ${HEADER_H}px`,
-      `--dbd-row-h: ${ROW_H}px`,
-      `--dbd-footer-h: ${FOOTER_H}px`,
+      `--dbd-border: ${m.border}px`,
+      `--dbd-header-h: ${m.headerH}px`,
+      `--dbd-row-h: ${m.rowH}px`,
+      `--dbd-footer-h: ${m.footerH}px`,
       `--dbd-note-max-width: ${cssLength(this.noteWidth)}`,
       `--dbd-note-max-height: ${cssLength(this.noteHeight)}`,
     ].join(";");
@@ -988,12 +1014,12 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       const a = byName.get(relation.from.table);
       const b = byName.get(relation.to.table);
       if (!a || !b) return [];
-      const ay = columnY(a, at(a.name), relation.from.column);
-      const by = columnY(b, at(b.name), relation.to.column);
+      const ay = columnY(a, at(a.name), relation.from.column, m);
+      const by = columnY(b, at(b.name), relation.to.column, m);
       if (ay === undefined || by === undefined) return [];
       const points = findRoute(shown, relation.from, relation.to)?.points ?? [];
-      const [from, to] = sides(span(a.name), ay, span(b.name), by, points);
-      return [{ relation, i, points, from, to, segments: routeSegments(from, to, points) }];
+      const [from, to] = sides(span(a.name), ay, span(b.name), by, points, m);
+      return [{ relation, i, points, from, to, segments: routeSegments(from, to, points, m) }];
     });
 
     this.renderRelations();
@@ -1003,7 +1029,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
   }
 
   private renderRelations() {
-    const { dom, lines, selected } = this;
+    const { dom, lines, selected, metrics } = this;
     const keys = lines.map((line) => String(line.i));
 
     const groups = keyed(dom.relations, keys, (key) => {
@@ -1028,8 +1054,8 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       const [curve, mark1, mark2, hit] = groups[n].children;
       attr(groups[n], "class", `dbd-relation${isSelected ? " dbd-selected" : ""}`);
       attr(curve, "d", d);
-      attr(mark1, "d", endMark(from, relation.kind === "one-to-one" ? "one" : "many"));
-      attr(mark2, "d", endMark(to, "one"));
+      attr(mark1, "d", endMark(from, relation.kind === "one-to-one" ? "one" : "many", metrics));
+      attr(mark2, "d", endMark(to, "one", metrics));
       attr(hit, "d", d);
 
       const box = boxes[n];
@@ -1185,17 +1211,17 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     at: (name: string) => Point,
     span: (name: string) => { x: number; w: number },
   ) {
-    const { link, dom } = this;
+    const { link, dom, metrics } = this;
     const table = link && byName.get(link.from.table);
-    const y = link && table ? columnY(table, at(link.from.table), link.from.column) : undefined;
+    const y = link && table ? columnY(table, at(link.from.table), link.from.column, metrics) : undefined;
     dom.draftSvg.style.display = y === undefined ? "none" : "";
     if (!link || y === undefined) return;
     const box = span(link.from.table);
     const right = link.to.x >= box.x + box.w / 2;
     const from: Anchor = { x: right ? box.x + box.w : box.x, y, dir: right ? 1 : -1 };
     const dir = right ? -1 : 1;
-    const to: Anchor = { x: link.to.x - dir * STUB, y: link.to.y, dir };
-    attr(dom.draft, "d", `${endMark(from, "many")} ${segmentsPath(routeSegments(from, to))}`);
+    const to: Anchor = { x: link.to.x - dir * metrics.stub, y: link.to.y, dir };
+    attr(dom.draft, "d", `${endMark(from, "many", metrics)} ${segmentsPath(routeSegments(from, to, [], metrics))}`);
   }
 
   private renderToolbar() {

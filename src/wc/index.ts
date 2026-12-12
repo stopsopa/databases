@@ -37,6 +37,8 @@ export { defaultGenerateName } from "./io.ts";
 export { setTip, TIPS } from "./tips.ts";
 export { h, s } from "./dom.ts";
 export { icon } from "./icons.ts";
+export { VARIANTS } from "./layout.ts";
+export type { Variant } from "./layout.ts";
 export type {
   DiagramEvents,
   DiagramTypes,

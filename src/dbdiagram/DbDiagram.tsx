@@ -32,6 +32,8 @@
  *   css                      css injected into the shadow root of the element: the css of the page doesn't reach
  *                            the diagram, this is how anything inside of it is styled (also what custom rows add)
  *   generateName             () => string, names what "Save" saves
+ *   variant                  "default" | "compact": "compact" is the diagram in the fashion of the designer of
+ *                            phpMyAdmin, everything smaller and closer, relations drawn as straight lines
  *   viewPadding, noteMaxWidth, noteMaxHeight, className
  *
  * Type parameter: <DbDiagram<Mine> ...>, Mine describes the three documents and with them `extra`
@@ -48,6 +50,7 @@ import type { ComponentType, ReactPortal } from "react";
 import { createPortal } from "react-dom";
 import "../wc/index.ts";
 import type { DbDiagramElement } from "../wc/db-diagram.ts";
+import type { Variant } from "../wc/layout.ts";
 import type { NoteRenderer } from "../wc/types.ts";
 import type { DiagramTypes, RowProps, TableProps } from "./types.ts";
 
@@ -70,6 +73,9 @@ export type DbDiagramProps<T extends DiagramTypes = DiagramTypes> = {
   renderNote?: NoteRenderer;
   // css for the inside of the diagram (its shadow root): a string, a CSSStyleSheet or an array of them
   css?: DbDiagramElement["css"];
+  // default: "default". "compact": everything smaller and closer (more tables in the same room), relations
+  // drawn as straight lines. The same documents work with both
+  variant?: Variant;
   // Called on every "Save", returns the name of what is saved: of the file when it is one (<name>.zip,
   // <name>.json), of the directory when there are several (<name>/schema.json...).
   // default: the time of saving + "_default_project_name"
@@ -120,6 +126,7 @@ export default function DbDiagram<T extends DiagramTypes = DiagramTypes>(props: 
     if (props.positions !== before.positions) el.positions = props.positions;
     if (props.meta !== before.meta) el.meta = props.meta;
     if (props.css !== before.css) el.css = props.css;
+    if (props.variant !== before.variant) el.variant = props.variant;
     if (props.renderNote !== before.renderNote) el.renderNote = props.renderNote;
     if (props.generateName && props.generateName !== before.generateName) el.generateName = props.generateName;
     if (props.viewPadding !== undefined && props.viewPadding !== before.viewPadding) el.viewPadding = props.viewPadding;

@@ -89,10 +89,24 @@ const GROUPS: Group[] = [
         component: lazy(() => import("./wc/DemoWc.tsx")),
       },
       {
+        slug: "compact-wc",
+        icon: "js",
+        title:
+          'The web component, compact: <db-diagram variant="compact">, in the fashion of phpMyAdmin (smaller tables, straight lines)',
+        component: lazy(() => import("./compact/DemoCompactWc.tsx")),
+      },
+      {
         slug: "disk",
         icon: "react",
         title: "The React component as it is: <DbDiagram />, documents in JSON files on the disk, a live JSON editor",
         component: lazy(() => import("./disk/DemoDisk.tsx")),
+      },
+      {
+        slug: "compact-react",
+        icon: "react",
+        title:
+          'The React component, compact: <DbDiagram variant="compact" />, in the fashion of phpMyAdmin (smaller tables, straight lines)',
+        component: lazy(() => import("./compact/DemoCompactReact.tsx")),
       },
     ],
   },

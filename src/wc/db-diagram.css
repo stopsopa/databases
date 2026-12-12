@@ -6,6 +6,8 @@
  *   - inject any css into the shadow root: element.css = ".dbd-row { ... }"
  * Heights of the parts of a table come from layout.ts as variables (--dbd-header-h, --dbd-row-h,
  * --dbd-footer-h, --dbd-border): relations are drawn from these numbers, don't override them.
+ *
+ * The end of the file is the look of the attribute variant="compact" (the property `variant` of the element).
  */
 
 :host {
@@ -828,4 +830,284 @@ popover-modal:not(:defined) {
 /* the points of a line are shown while the pointer is over the line */
 .dbd-relation-controls.dbd-hot .dbd-waypoint {
   opacity: 1;
+}
+
+/* ==== variant="compact": the diagram in the fashion of the designer of phpMyAdmin
+
+   <db-diagram variant="compact">, the property `variant` of the element, the prop `variant` of <DbDiagram />.
+   Everything is smaller and closer, to fit more tables in the same room. The numbers the lines are calculated
+   from (heights of a header and of a row, no footer, straight lines) are METRICS.compact in ./layout.ts, this
+   is the look going with them.
+
+   What takes room only to be there when needed is taken out of the table and shows NEXT to it while it is
+   hovered: on the right of a row its "remove", "write a note", "nullable" and "= default", under the table
+   "+ column". The ones which are set (a note, nullable, a default value) stay in the row. So a row is as wide
+   as its icon, name and type, and a table as tall as its header and rows. */
+
+:host([variant="compact"]) {
+  --dbd-bg: #ffffff;
+  --dbd-surface: #f7f7f8;
+  --dbd-surface-2: #e8eef5;
+  --dbd-line: #a7adb7;
+  --dbd-relation: #7fb2de;
+  --dbd-shadow: 0 1px 3px rgb(16 24 40 / 18%);
+}
+
+@media (prefers-color-scheme: dark) {
+  :host([variant="compact"]) {
+    --dbd-bg: #14161b;
+    --dbd-surface: #1e2129;
+    --dbd-surface-2: #2a303b;
+    --dbd-line: #4a5160;
+    --dbd-relation: #4f7ea8;
+    --dbd-shadow: 0 1px 3px rgb(0 0 0 / 50%);
+  }
+}
+
+:host([variant="compact"]) .dbd {
+  font-size: 12px;
+}
+
+/* a plain canvas, no dots */
+:host([variant="compact"]) .dbd-viewport {
+  background-image: none;
+}
+
+/* ---- compact: table */
+
+:host([variant="compact"]) .dbd-table {
+  min-width: 0;
+  border-radius: 2px;
+  box-shadow: none;
+}
+
+/* what shows next to a hovered table must not end up under its neighbours (the order of tables is an inline
+   z-index, hence !important) */
+:host([variant="compact"]) .dbd-table:hover {
+  z-index: 99999 !important;
+}
+
+/* no stripe: the color of the table is the header itself, growing from left to right */
+:host([variant="compact"]) .dbd-header {
+  gap: 4px;
+  padding: 0 2px 0 5px;
+  border-top: 0;
+  border-radius: 1px 1px 0 0;
+  background: linear-gradient(
+    to right,
+    color-mix(in srgb, var(--dbd-table-color, var(--dbd-accent)) 8%, var(--dbd-surface)),
+    color-mix(in srgb, var(--dbd-table-color, var(--dbd-accent)) 45%, var(--dbd-surface))
+  );
+}
+
+:host([variant="compact"]) .dbd-color-dot {
+  width: 9px;
+  height: 9px;
+}
+
+:host([variant="compact"]) .dbd-header .dbd-icon {
+  width: 14px;
+  height: 14px;
+  font-size: 10px !important;
+}
+
+/* ---- compact: row. [grip] [icon] name : type ... what is set */
+
+:host([variant="compact"]) .dbd-row {
+  gap: 3px;
+  padding: 0 5px 0 2px;
+}
+
+:host([variant="compact"]) .dbd-grip {
+  width: 7px;
+  margin-right: -1px;
+  font-size: 9px;
+}
+
+/* the primary key button (the first flag of a row) is the icon of the column: a key, or a plain column. Still
+   the button switching it */
+:host([variant="compact"]) .dbd-grip + .dbd-flag {
+  width: 12px;
+  height: 12px;
+  border-radius: 0;
+  background: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%239aa3b0'%3E%3Crect x='2' y='1.5' width='8' height='9' rx='1.5'/%3E%3Cpath d='M4 4.5h4M4 6.5h4M4 8.5h4' stroke-width='.8'/%3E%3C/svg%3E")
+    center / 12px no-repeat;
+  font-size: 0 !important;
+  opacity: 1;
+}
+
+:host([variant="compact"]) .dbd-grip + .dbd-flag.dbd-on {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12' fill='none' stroke='%23c99700' stroke-width='1.6' stroke-linecap='round'%3E%3Ccircle cx='4' cy='4' r='2.5'/%3E%3Cpath d='M6 6l4.4 4.4M8.6 8.6l1.4-1.4'/%3E%3C/svg%3E");
+}
+
+:host([variant="compact"]) .dbd-grip + .dbd-flag:hover {
+  opacity: 0.6;
+}
+
+:host([variant="compact"]) .dbd-column-name {
+  flex: none;
+}
+
+/* the type follows the name, in the same letters: "name : type". Its right margin takes the room which is left */
+:host([variant="compact"]) .dbd-column-type {
+  margin: 0 auto 0 0;
+  color: inherit;
+  font: inherit;
+}
+
+:host([variant="compact"]) .dbd-column-type:not(.dbd-input)::before {
+  content: ": ";
+}
+
+:host([variant="compact"]) .dbd-column-default {
+  font-size: 11px;
+}
+
+:host([variant="compact"]) .dbd-input {
+  height: 17px;
+  padding: 0 2px;
+  border-radius: 2px;
+}
+
+/* set: they stay in the row */
+:host([variant="compact"]) .dbd-row > .dbd-flag.dbd-on,
+:host([variant="compact"]) .dbd-row > .dbd-icon.dbd-on {
+  width: 13px;
+  height: 13px;
+  font-size: 10px !important;
+}
+
+:host([variant="compact"]) .dbd-row > .dbd-grip + .dbd-flag.dbd-on {
+  width: 12px;
+  height: 12px;
+}
+
+/* not set: out of the row, on the right of the table, there only while the row is hovered. From the table:
+   remove, write a note, nullable, "= default" */
+:host([variant="compact"]) .dbd-row > .dbd-icon:not(.dbd-on),
+:host([variant="compact"]) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on),
+:host([variant="compact"]) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
+  position: absolute;
+  top: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--dbd-line);
+  opacity: 1;
+  visibility: visible;
+}
+
+:host([variant="compact"]) .dbd-row > .dbd-icon:not(.dbd-on):not(:hover),
+:host([variant="compact"]) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on):not(:hover),
+:host([variant="compact"]) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
+  background: var(--dbd-surface);
+}
+
+:host([variant="compact"]) .dbd-row > .dbd-icon:not(.dbd-note-button) {
+  left: calc(100% + 9px);
+}
+
+:host([variant="compact"]) .dbd-row > .dbd-note-button:not(.dbd-on) {
+  left: calc(100% + 27px);
+}
+
+:host([variant="compact"]) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on) {
+  left: calc(100% + 45px);
+  color: var(--dbd-muted) !important;
+}
+
+:host([variant="compact"]) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on):hover {
+  background: var(--dbd-surface-2);
+}
+
+:host([variant="compact"]) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
+  left: calc(100% + 63px);
+  width: auto;
+  padding: 0 5px;
+}
+
+:host([variant="compact"]) .dbd-viewport:not(.dbd-linking) .dbd-row:hover > .dbd-icon:not(.dbd-on),
+:host([variant="compact"]) .dbd-viewport:not(.dbd-linking) .dbd-row:hover > .dbd-edit + .dbd-flag:not(.dbd-on),
+:host([variant="compact"])
+  .dbd-viewport:not(.dbd-linking)
+  .dbd-row:hover
+  .dbd-column-default.dbd-unset:not(.dbd-input) {
+  display: inline-flex;
+}
+
+/* keeps the row hovered on the way from the table to them, and over the place of one which is in the row */
+:host([variant="compact"]) .dbd-viewport:not(.dbd-linking) .dbd-row:hover::before {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 0;
+  width: 63px;
+  height: 100%;
+}
+
+/* ---- compact: no footer, "+ column" hangs under the table while it is hovered */
+
+:host([variant="compact"]) .dbd-footer {
+  position: relative;
+  border-top: 0;
+}
+
+:host([variant="compact"]) .dbd-footer button {
+  position: absolute;
+  left: calc(0px - var(--dbd-border));
+  top: var(--dbd-border);
+  display: none;
+  width: auto;
+  height: 18px;
+  padding: 0 6px;
+  border: var(--dbd-border) solid var(--dbd-line);
+  border-top: 0;
+  border-radius: 0 0 3px 3px;
+  background: var(--dbd-surface);
+  font-size: 11px;
+}
+
+:host([variant="compact"]) .dbd-footer button:hover {
+  background: var(--dbd-surface-2);
+}
+
+:host([variant="compact"]) .dbd-viewport:not(.dbd-linking) .dbd-table:hover .dbd-footer button {
+  display: flex;
+}
+
+/* ---- compact: relations (straight: ./layout.ts) and the toolbar */
+
+:host([variant="compact"]) .dbd-relation-line {
+  stroke-width: 1.25;
+}
+
+:host([variant="compact"]) .dbd-relation:hover .dbd-relation-line,
+:host([variant="compact"]) .dbd-relation.dbd-selected .dbd-relation-line {
+  stroke-width: 2;
+}
+
+:host([variant="compact"]) .dbd-relation-label {
+  font-size: 10px;
+}
+
+:host([variant="compact"]) .dbd-toolbar {
+  right: 6px;
+  bottom: 6px;
+  gap: 3px;
+}
+
+:host([variant="compact"]) .dbd-toolbar > button {
+  gap: 4px;
+  height: 22px;
+  padding: 0 6px;
+  border-radius: 3px;
+  font-size: 11px;
+}
+
+:host([variant="compact"]) .dbd-toolbar > button > .dbd-svg {
+  width: 12px;
+  height: 12px;
 }

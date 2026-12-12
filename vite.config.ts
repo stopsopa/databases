@@ -13,6 +13,9 @@ const DEMOS = [
   'stars',
   'wc-custom',
   'colors',
+  // variant="compact" (src/demo/compact/), for the web component and for React
+  'compact-wc',
+  'compact-react',
   // the css demos (src/demo/css/): one page per technique, for the web component and for React
   ...CSS_DEMOS.map((name) => `css-wc-${name}`),
   ...CSS_DEMOS.map((name) => `css-react-${name}`),

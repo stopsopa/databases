@@ -27,6 +27,7 @@ export type {
   TableExtraOf,
   TableOf,
 } from "../wc/types.ts";
+export type { Variant } from "../wc/layout.ts";
 
 /**
  * Props of the React component rendering one row: the prop renderRow of <DbDiagram />.

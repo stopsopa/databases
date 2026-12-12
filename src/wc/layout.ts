@@ -9,26 +9,54 @@
  *   - routes: the points the line of a relation was led through by hand. In DbPositions they are kept in
  *     `bezier` of the table holding the foreign key, here they are a flat list (readRoutes() / toPositions()).
  *     shiftRoutes() is what makes them follow a table being moved.
- *   - sides(), routeSegments()...: the line of a relation. From each column a straight stub of STUB pixels
+ *   - sides(), routeSegments()...: the line of a relation. From each column a straight stub (Metrics.stub pixels)
  *     sticks out of the table, the curve runs between the ends of the two stubs through the points of the route.
  *
- * Heights of the parts of a table are constants shared with the css (db-diagram.ts passes them as css
+ * Heights of the parts of a table are numbers shared with the css (db-diagram.ts passes them as css
  * variables), thanks to that the vertical position of a column is known without measuring the DOM.
- * Only the width of a table is measured.
+ * Only the width of a table is measured. The numbers depend on the variant of the diagram (METRICS below):
+ * every function which needs them takes them as its last argument, "default" when not given.
  */
 
 import type { ColumnRef, DbPositions, DbSchema, Point, Table, TablePosition } from "./schema.ts";
 
-export const BORDER = 1;
-export const HEADER_H = 34;
-export const ROW_H = 26;
-export const FOOTER_H = 24;
+/**
+ * The variants of the diagram, the property / attribute `variant` of the element:
+ *   "default"   roomy tables, relations drawn as curves
+ *   "compact"   in the fashion of the designer of phpMyAdmin: everything smaller and closer, to fit more tables
+ *               in the same room, relations drawn as straight lines. The look of it: the end of db-diagram.css
+ */
+export const VARIANTS = ["default", "compact"] as const;
+
+export type Variant = (typeof VARIANTS)[number];
+
+// the numbers of one variant: sizes in pixels, shared with the css, and how the lines are drawn
+export type Metrics = {
+  border: number;
+  headerH: number;
+  rowH: number;
+  // 0: the table has no footer, "+ column" shows under it while the table is hovered
+  footerH: number;
+  // length of the straight piece of line sticking out of a table, the line between two tables starts where it
+  // ends. On the "many" side it is the length of the crow's foot
+  stub: number;
+  // half of the height of what is drawn at the end of a line (the crow's foot, the bar)
+  spread: number;
+  // true: straight lines between the points of a relation, false: curves
+  straight: boolean;
+};
+
+export const METRICS: Record<Variant, Metrics> = {
+  default: { border: 1, headerH: 34, rowH: 26, footerH: 24, stub: 16, spread: 6, straight: false },
+  compact: { border: 1, headerH: 22, rowH: 19, footerH: 0, stub: 10, spread: 4, straight: true },
+};
+
+const DEFAULT = METRICS.default;
 
 // used until the real width of a table is measured
 export const FALLBACK_W = 220;
 
-// one step of the cascade: exactly the header, so it is fully visible above the next table
-const CASCADE_STEP = HEADER_H;
+// one step of the cascade is exactly the header, so it is fully visible above the next table
 // after that many tables the cascade starts again from the top, shifted right
 const CASCADE_ROWS = 8;
 const CASCADE_COLUMN_W = 380;
@@ -36,9 +64,10 @@ const CASCADE_GAP = 48;
 
 export type PositionMap = Record<string, Point>;
 
-export const tableHeight = (table: Table) => BORDER * 2 + HEADER_H + table.columns.length * ROW_H + FOOTER_H;
+export const tableHeight = (table: Table, m: Metrics = DEFAULT) =>
+  m.border * 2 + m.headerH + table.columns.length * m.rowH + m.footerH;
 
-export function resolvePositions(schema: DbSchema, positions?: DbPositions): PositionMap {
+export function resolvePositions(schema: DbSchema, positions?: DbPositions, m: Metrics = DEFAULT): PositionMap {
   const map: PositionMap = {};
   const missing: Table[] = [];
 
@@ -54,13 +83,13 @@ export function resolvePositions(schema: DbSchema, positions?: DbPositions): Pos
     }
     map[table.name] = { x: point.x, y: point.y };
     left = Math.min(left, point.x);
-    bottom = Math.max(bottom, point.y + tableHeight(table));
+    bottom = Math.max(bottom, point.y + tableHeight(table, m));
   }
 
   const start = Number.isFinite(left) ? { x: left, y: bottom + CASCADE_GAP } : { x: 0, y: 0 };
 
   missing.forEach((table, i) => {
-    const step = (i % CASCADE_ROWS) * CASCADE_STEP;
+    const step = (i % CASCADE_ROWS) * m.headerH;
     map[table.name] = {
       x: start.x + Math.floor(i / CASCADE_ROWS) * CASCADE_COLUMN_W + step,
       y: start.y + step,
@@ -158,17 +187,13 @@ export function toPositions(schema: DbSchema, map: PositionMap, routes: Route[] 
 }
 
 // vertical middle of the row of a column, undefined when the table doesn't have such column
-export function columnY(table: Table, at: Point, column: string): number | undefined {
+export function columnY(table: Table, at: Point, column: string, m: Metrics = DEFAULT): number | undefined {
   const index = table.columns.findIndex((c) => c.name === column);
   if (index < 0) return undefined;
-  return at.y + BORDER + HEADER_H + index * ROW_H + ROW_H / 2;
+  return at.y + m.border + m.headerH + index * m.rowH + m.rowH / 2;
 }
 
 // ---- lines
-
-// length of the straight piece of line sticking out of a table, the curve starts where it ends.
-// On the "many" side it is the length of the crow's foot.
-export const STUB = 16;
 
 // horizontal extent of a table
 export type Span = { x: number; w: number };
@@ -186,7 +211,7 @@ const anchor = (span: Span, y: number, right: boolean): Anchor => ({
 });
 
 // the end of the stub: where the curve starts
-export const tip = (a: Anchor): Point => ({ x: a.x + a.dir * STUB, y: a.y });
+export const tip = (a: Anchor, m: Metrics = DEFAULT): Point => ({ x: a.x + a.dir * m.stub, y: a.y });
 
 /**
  * Picks the sides of both tables the line should leave from.
@@ -194,13 +219,20 @@ export const tip = (a: Anchor): Point => ({ x: a.x + a.dir * STUB, y: a.y });
  *   - otherwise: the sides facing each other when there is a room for both stubs between the tables,
  *     else both right sides (the line makes a loop, also for a table related to itself).
  */
-export function sides(a: Span, ay: number, b: Span, by: number, points: Point[] = []): [Anchor, Anchor] {
+export function sides(
+  a: Span,
+  ay: number,
+  b: Span,
+  by: number,
+  points: Point[] = [],
+  m: Metrics = DEFAULT,
+): [Anchor, Anchor] {
   if (points.length) {
     const first = points[0];
     const last = points[points.length - 1];
     return [anchor(a, ay, first.x >= a.x + a.w / 2), anchor(b, by, last.x >= b.x + b.w / 2)];
   }
-  const room = STUB * 2 + 8;
+  const room = m.stub * 2 + 8;
   if (a.x + a.w + room <= b.x) return [anchor(a, ay, true), anchor(b, by, false)];
   if (b.x + b.w + room <= a.x) return [anchor(a, ay, false), anchor(b, by, true)];
   return [anchor(a, ay, true), anchor(b, by, true)];
@@ -211,10 +243,17 @@ export function sides(a: Span, ay: number, b: Span, by: number, points: Point[] 
  * neighbours. It leaves and enters the stubs horizontally and passes every point smoothly (the tangent in
  * a point is parallel to the line between its neighbours, its length is limited by the nearer neighbour, which
  * keeps the curve from overshooting).
+ *
+ * With straight lines (Metrics.straight) each segment is a straight line between two neighbours. It is still
+ * given as a cubic bezier (the control points lie on the line), so everything working on segments stays the same.
  */
-export function routeSegments(from: Anchor, to: Anchor, points: Point[] = []): Segment[] {
-  const knots = [tip(from), ...points, tip(to)];
+export function routeSegments(from: Anchor, to: Anchor, points: Point[] = [], m: Metrics = DEFAULT): Segment[] {
+  const knots = [tip(from, m), ...points, tip(to, m)];
   const last = knots.length - 1;
+  if (m.straight) {
+    const between = (a: Point, b: Point, t: number): Point => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t });
+    return knots.slice(1).map((b, i) => [knots[i], between(knots[i], b, 1 / 3), between(knots[i], b, 2 / 3), b]);
+  }
   const reach = (a: Point, b: Point) => Math.max(40, Math.abs(b.x - a.x) / 2);
 
   // offset of the control point following the knot (the one preceding it is mirrored)
@@ -289,12 +328,12 @@ export function nearestSegment(segments: Segment[], point: Point): number {
  *   "one":  a straight line with a bar across it
  * Either way the curve continues from the same distance from the table.
  */
-export function endMark(a: Anchor, kind: "one" | "many"): string {
-  const end = tip(a);
-  const spread = 6;
+export function endMark(a: Anchor, kind: "one" | "many", m: Metrics = DEFAULT): string {
+  const end = tip(a, m);
+  const spread = m.spread;
   if (kind === "many") {
     return [-spread, 0, spread].map((dy) => `M ${end.x} ${end.y} L ${a.x} ${a.y + dy}`).join(" ");
   }
-  const bar = a.x + (a.dir * STUB) / 2;
+  const bar = a.x + (a.dir * m.stub) / 2;
   return `M ${a.x} ${a.y} L ${end.x} ${end.y} M ${bar} ${a.y - spread} L ${bar} ${a.y + spread}`;
 }
