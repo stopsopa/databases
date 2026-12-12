@@ -1,0 +1,52 @@
+# databases
+
+`<db-diagram>`: a component drawing a relational database, tables and relations between columns on an infinite
+canvas, in the fashion of the designer of phpMyAdmin. Editable (drag, rename, add, relate, notes, undo, save /
+load) and fully driven by three JSON documents: schema, positions, notes.
+
+It is a web component with no framework inside, and a thin React wrapper of it, `<DbDiagram />`.
+
+## Demos and how to use it
+
+**https://stopsopa.github.io/databases/**
+
+Every demo there has a "How to build it" tab with the full code of that example, from scratch.
+
+## In short
+
+A plain html page, nothing to install:
+
+```html
+<div style="height: 600px">
+  <db-diagram></db-diagram>
+</div>
+
+<script type="module">
+  import "https://stopsopa.github.io/databases/cdn/db-diagram.js";
+
+  const diagram = document.querySelector("db-diagram");
+  diagram.schemas = { version: 1, tables: [], relations: [] };
+  diagram.addEventListener("schemas", (e) => console.log(e.detail));
+</script>
+```
+
+React, or TypeScript with a bundler: copy the source.
+
+```sh
+npx degit stopsopa/databases/src/wc src/wc                 # the web component
+npx degit stopsopa/databases/src/dbdiagram src/dbdiagram   # the React wrapper, only for React
+npm install interestfor
+```
+
+## Skills for AI agents
+
+```sh
+npx skills add stopsopa/databases
+```
+
+- [dbdiagram-vanilla](skills/dbdiagram-vanilla/SKILL.md): the web component in a plain html page
+- [dbdiagram-react](skills/dbdiagram-react/SKILL.md): `<DbDiagram />` in a React project
+
+## Working on this repository
+
+[CONTEXT.md](CONTEXT.md)

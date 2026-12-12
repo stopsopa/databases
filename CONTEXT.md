@@ -91,6 +91,7 @@ cdn/                  files a page loads straight from GitHub Pages: hardlinks o
                       ignored by git, copied to dist/cdn/ by the build. See "Release"
 skills/               dbdiagram-vanilla/, dbdiagram-react/: SKILL.md of each, how to use the component elsewhere
 bash/hardlink/        hardlink.ts of the hardlink skill, copied as it is
+README.md             short: what the project is, the link to the published demos, how to load it
 hardlinks.md          config of it: the pairs original, copy of everything in cdn/
 .github/workflows/    pages.yml: build and publish to GitHub Pages on every push to main
 
