@@ -6,20 +6,35 @@
       "y": 65
     },
     "categories": {
-      "x": 647,
-      "y": 349
+      "x": 759,
+      "y": 469
     },
     "products": {
-      "x": 284,
-      "y": 372
+      "x": 320,
+      "y": 372,
+      "bezier": [
+        {
+          "column": "category_id",
+          "to": {
+            "table": "categories",
+            "column": "id"
+          },
+          "points": [
+            {
+              "x": 640,
+              "y": 424
+            }
+          ]
+        }
+      ]
     },
     "orders": {
       "x": 160,
       "y": 207
     },
     "order_items": {
-      "x": 295,
-      "y": 595
+      "x": 364,
+      "y": 561
     },
     "profiles": {
       "x": 719,

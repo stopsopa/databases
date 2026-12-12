@@ -286,8 +286,13 @@ export const tip = (a: Anchor, m: Metrics = DEFAULT): Point => ({ x: a.x + a.dir
 /**
  * Picks the sides of both tables the line should leave from.
  *   - line led by hand: each table uses the side its nearest point of the route is on.
- *   - otherwise: the sides facing each other when there is a room for both stubs between the tables,
+ *   - curves: the sides facing each other when there is a room for both stubs between the tables,
  *     else both right sides (the line makes a loop, also for a table related to itself).
+ *   - straight lines: the way the designer of phpMyAdmin does it, the pair of sides horizontally closest to
+ *     each other, of the four there are. So a line goes over to the other side of a table as soon as that is
+ *     the shorter way: when the tables are shifted by half of their width, not only when one is entirely
+ *     beside the other. Equally close: the sides facing each other first, then both right ones (a table
+ *     related to itself, a table exactly above another one).
  */
 export function sides(
   a: Span,
@@ -301,6 +306,26 @@ export function sides(
     const first = points[0];
     const last = points[points.length - 1];
     return [anchor(a, ay, first.x >= a.x + a.w / 2), anchor(b, by, last.x >= b.x + b.w / 2)];
+  }
+  if (m.straight) {
+    // in the order of preference: the first of the closest ones wins
+    const pairs: [boolean, boolean][] = [
+      [true, false],
+      [false, true],
+      [true, true],
+      [false, false],
+    ];
+    const edge = (span: Span, right: boolean) => (right ? span.x + span.w : span.x);
+    let best = pairs[0];
+    let distance = Infinity;
+    for (const pair of pairs) {
+      const d = Math.abs(edge(a, pair[0]) - edge(b, pair[1]));
+      if (d < distance) {
+        best = pair;
+        distance = d;
+      }
+    }
+    return [anchor(a, ay, best[0]), anchor(b, by, best[1])];
   }
   const room = m.stub * 2 + 8;
   if (a.x + a.w + room <= b.x) return [anchor(a, ay, true), anchor(b, by, false)];
