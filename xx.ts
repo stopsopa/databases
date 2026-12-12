@@ -102,7 +102,7 @@ set -e
 `,
       description: `typecheck (tsc -b) and build to ./dist: the static pages + db-diagram.js (the web component in one file). Extra arguments are passed to the first vite build`,
     },
-    [`typecheck`]: {
+    [`type`]: {
       command: `
 set -e
 ./node_modules/.bin/tsc -b "\${@}"
