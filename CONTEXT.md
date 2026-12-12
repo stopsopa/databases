@@ -281,6 +281,9 @@ and `<Code file lang value />` (`page/Code.tsx`). The rules:
   imported as text: `import page from "./howto/index.html?raw"`. They are files of the reader's project, not of
   this one: their imports (`./wc/index.ts`) don't resolve here, so the directory is excluded from
   `tsconfig.app.json` and from ESLint. Prettier formats them.
+- **A file the reader already has** (copied with degit) can be shown too, as a part cut out of the real file
+  imported with `?raw`, never a copy: `HowToDisk.tsx` shows the types of `DbSchema` from `src/wc/schema.ts`
+  (between the markers `export const VERSION` and `export type Point`, keep them when editing that file).
 - **The code is shown with `<Code>`**, never `<pre>`: it renders `<ace-editor readonly>` of the
   `ace-editor-web-component` skill (`src/demo/ace/`, see "Files of skills"). `lang` is a mode of Ace (`html`,
   `typescript`, `tsx`, `css`, `sh`, `json`), `file` the name shown above the code.

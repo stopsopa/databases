@@ -10,6 +10,13 @@ import app from "./howto/App.tsx?raw";
 import install from "./howto/install.sh?raw";
 import main from "./howto/main.tsx?raw";
 import starRow from "./howto/StarRow.tsx?raw";
+import schemaSource from "../../wc/schema.ts?raw";
+
+// The types of the schema document cut out of the real src/wc/schema.ts (from VERSION to the end of DbSchema),
+// so what is shown can't get out of date. The rest of that file (positions, notes, validators) is left out.
+const FROM = "export const VERSION";
+const TO = "export type Point";
+const schemaTypes = schemaSource.slice(schemaSource.indexOf(FROM), schemaSource.indexOf(TO));
 
 export default function HowToDisk() {
   return (
@@ -36,6 +43,14 @@ export default function HowToDisk() {
           <code>onNotes</code>.
         </p>
         <Code file="src/App.tsx" lang="tsx" value={app} />
+      </Step>
+      <Step title="The structure of the schema">
+        <p>
+          Nothing to create here: <code>DbSchema</code>, imported above from <code>./wc/schema.ts</code>, is the
+          specification of the document given as <code>schemas</code> and edited as JSON. This is that part of the file:
+          tables with their columns, and relations between columns, all referred to by name.
+        </p>
+        <Code file="src/wc/schema.ts (the part about the schema)" lang="typescript" value={schemaTypes} />
       </Step>
       <Step title="The custom row">
         <p>
