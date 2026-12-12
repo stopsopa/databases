@@ -6,43 +6,28 @@
       "y": 65
     },
     "categories": {
-      "x": 759,
-      "y": 469
+      "x": 876,
+      "y": 644
     },
     "products": {
-      "x": 320,
-      "y": 372,
-      "bezier": [
-        {
-          "column": "category_id",
-          "to": {
-            "table": "categories",
-            "column": "id"
-          },
-          "points": [
-            {
-              "x": 640,
-              "y": 424
-            }
-          ]
-        }
-      ]
+      "x": 420,
+      "y": 332
     },
     "orders": {
       "x": 160,
-      "y": 207
+      "y": 144
     },
     "order_items": {
-      "x": 364,
-      "y": 561
+      "x": 442,
+      "y": 587
     },
     "profiles": {
       "x": 719,
       "y": 90
     },
     "new_table": {
-      "x": 645,
-      "y": 250
+      "x": 799,
+      "y": 276
     }
   }
 }

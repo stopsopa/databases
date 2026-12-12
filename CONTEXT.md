@@ -271,11 +271,9 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
     what is vertical stays vertical, what is horizontal stays horizontal, the other lines get longer or shorter.
     `shiftRoutesAligned()` in `layout.ts` (the rules are in its comment), chosen by `shiftLines()` in
     `db-diagram.ts`, used both while a table is dragged and when it is dropped. Curves keep `shiftRoutes()`.
-  - With straight lines the sides of the tables a line leaves from are picked the way phpMyAdmin does it (the
-    user asked for it on 2026-12-12: don't wait until one table is entirely beside the other): the pair of
-    sides horizontally closest to each other, `sides()` in `layout.ts`. Curves keep the old rule (facing sides
-    only with room between the tables, else both right): a curve between sides facing away from each other
-    runs over the tables.
+  - The sides of the tables a line leaves from are picked the way phpMyAdmin does it, in BOTH variants (the user
+    asked for it on 2026-12-12, first for straight lines, then for curves too: don't wait until one table is
+    entirely beside the other): the pair of sides horizontally closest to each other, `sides()` in `layout.ts`.
   - The documents know nothing about the variant. A new variant: `VARIANTS` + `METRICS` in `layout.ts`, a css
     section, the type in `react.d.ts`, the tables of properties in both `SKILL.md`.
 

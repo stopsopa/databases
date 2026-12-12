@@ -716,7 +716,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       const a = end(route.from);
       const b = end(route.to);
       if (!a || !b) return undefined;
-      const [from, to] = sides(a.span, a.y, b.span, b.y, route.points, m);
+      const [from, to] = sides(a.span, a.y, b.span, b.y, route.points);
       return [tip(from, m), tip(to, m)];
     });
   }
@@ -1064,7 +1064,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       const by = columnY(b, at(b.name), relation.to.column, m);
       if (ay === undefined || by === undefined) return [];
       const points = findRoute(shown, relation.from, relation.to)?.points ?? [];
-      const [from, to] = sides(span(a.name), ay, span(b.name), by, points, m);
+      const [from, to] = sides(span(a.name), ay, span(b.name), by, points);
       return [{ relation, i, points, from, to, segments: routeSegments(from, to, points, m) }];
     });
 
