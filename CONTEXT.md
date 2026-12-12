@@ -79,7 +79,7 @@ Everything lives in the root of the repository, there are no workspaces or sub-p
 
 ```
 index.html            the home page (list of demos), loads /src/main.tsx
-disk/ wc/ stars/ wc-custom/ colors/
+disk/ wc/ stars/ wc-custom/ colors/ css-wc-*/ css-react-*/
                       index.html of each demo: a static page of its own, see "Demos"
 src/
   main.tsx            mounts <Demos demo={data-demo of #root} /> in #root, in StrictMode
@@ -91,6 +91,7 @@ src/
     stars/            extending: the React component with `extra` in the schema and a React custom row
     wc-custom/        extending: the web component with a custom row and custom css
     colors/           extending: the web component with an extended type and a custom row
+    css/              the css demos: twelve small ones, one per way of getting css in. See "The css demos"
     page/             DemoPage.tsx (the two tabs of every demo page), HowTo.tsx + Code.tsx (the second tab)
     split/            Split.tsx: the layout of every demo (diagram | draggable bar | JSON in tabs)
     tabs/             Tabs.tsx + css of the vanilla-tabs skill, used by page/ and split/
@@ -361,9 +362,45 @@ Inside of a group the demos of the web component come first and the React ones a
 it on 2026-12-12): `<DbDiagram />` is a wrapper, the web component is the thing itself. So the home page lists
 `wc`, `disk`, then `wc-custom`, `colors`, `stars`.
 
-The groups are `GROUPS` in `Demos.tsx`, rendered on the home page as two sections with a title and a lead.
+The groups are `GROUPS` in `Demos.tsx`, rendered on the home page as sections with a title and a lead: the two
+above and "Styling", the css demos below.
 An extending demo is the "as it is" demo of the same kind plus the extension (`stars` = `disk`, `wc-custom` =
 `wc`), and its "How to build it" tab links back to that one.
+
+#### The css demos
+
+`src/demo/css/`: one demo per way css gets into the diagram, each for the web component and for React, twelve
+pages (the user asked for it on 2026-12-12: a separate page for each technique, each as simple as possible).
+The same theme every time, only the way it gets in differs:
+
+| Technique | Slugs                               | How the css gets in                                                              |
+| --------- | ----------------------------------- | -------------------------------------------------------------------------------- |
+| `page`    | `css-wc-page`, `css-react-page`     | nothing injected: `page.css` of the page, `--dbd-*` variables and `::part()`     |
+| `string`  | `css-wc-string`, `css-react-string` | a string given to `css`                                                          |
+| `sheet`   | `css-wc-sheet`, `css-react-sheet`   | one `CSSStyleSheet` created once: parsed once, shared by every diagram given it  |
+| `inline`  | `css-wc-inline`, `css-react-inline` | `theme.css` imported with `?inline` (the text, bundled), one stylesheet of it    |
+| `fetch`   | `css-wc-fetch`, `css-react-fetch`   | `theme.css` fetched once, one stylesheet of it                                   |
+| `module`  | `css-wc-module`, `css-react-module` | `theme.css` imported `with { type: "css" }`: a CSS module script, not everywhere |
+
+- `frame.tsx` holds everything which is not the technique: `<WcCssDemo inject>` and `<ReactCssDemo>` (the two
+  tabs, the JSON panel, the documents through `files.ts`) and `<HowToCss lead steps>`. So a demo file
+  (`wc/DemoCssWc<Name>.tsx`, `react/DemoCssReact<Name>.tsx`) is the technique, its texts and nothing else. Keep
+  it that way: no options, no second feature in one of them.
+- `theme.css` is the one stylesheet of the file techniques, also shown in their how-to (`?raw`). `page.css` is
+  the css of the page of the `page` demos.
+- Exceptions from the rules of "How to" above, on purpose, for these demos only: there is no `HowTo<Name>.tsx`
+  (the steps are a list in the demo file), `howto/` is one directory for all twelve (`wc-<name>.html`,
+  `react-<name>.tsx`...), and the pages of the how-to keep nothing (no `localStorage`): a starter schema and the
+  technique.
+- Things found out the hard way, keep them:
+  - the dev server of Vite answers a css file of `src/` with JavaScript unless the request asks for `text/css`,
+    so `fetch` sends `Accept: text/css`. A static server doesn't need it, the how-to pages don't have it;
+  - Vite rewrites a dynamic `import()` of a relative address into a request for JavaScript (`?import`), which
+    breaks a CSS module script. A full address (`new URL(url, location.href).href`) is left alone;
+  - `diagram.css = '@import ...'` doesn't work: constructed stylesheets ignore `@import`.
+- A new technique: add the name to `CSS_DEMOS` in `vite.config.ts`, the two demo files, the two
+  `css-*-<name>/index.html`, the two entries in `GROUPS`, the row above, and mention it in "Styling" of both
+  `SKILL.md`.
 
 `src/demo/tabs/` holds `Tabs.tsx` + `vanilla-tabs.css` of the `vanilla-tabs` skill (React mode, copied with
 a comment on the top, in the ignores of Prettier and ESLint): tabs for demo pages only, never for `src/wc/`.

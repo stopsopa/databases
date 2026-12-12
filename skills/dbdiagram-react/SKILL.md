@@ -236,7 +236,19 @@ const CSS = `
 `;
 
 <DbDiagram schemas={schema} css={CSS} />;
+
+// 4. the css in a file of its own and many diagrams on a page: give them all ONE CSSStyleSheet, made outside
+//    of the component. A string is parsed by every diagram it is given to, a stylesheet once
+import text from "./theme.css?inline"; // "?inline": the text of the file, not added to the page
+
+const theme = new CSSStyleSheet();
+theme.replaceSync(text);
+
+<DbDiagram schemas={schema} css={theme} />;
 ```
+
+`className` lands on the element, for 1. and 2. Every one of these as a page of its own (also a css file
+fetched or imported as a CSS module script): the "Styling" demos of https://stopsopa.github.io/databases/.
 
 Class names: `src/wc/db-diagram.css`. Don't override `--dbd-header-h`, `--dbd-row-h`, `--dbd-footer-h`,
 `--dbd-border` nor the heights of rows and headers: the lines of relations are calculated from them.

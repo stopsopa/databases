@@ -5,7 +5,18 @@ import { createApi } from './api.ts'
 
 // The pages of the build: the home page (index.html) and one static page per demo (<slug>/index.html, the
 // slug is the one in DEMOS of src/demo/Demos.tsx). A new demo has to be added here too
-const DEMOS = ['disk', 'wc', 'stars', 'wc-custom', 'colors']
+const CSS_DEMOS = ['page', 'string', 'sheet', 'inline', 'fetch', 'module']
+
+const DEMOS = [
+  'disk',
+  'wc',
+  'stars',
+  'wc-custom',
+  'colors',
+  // the css demos (src/demo/css/): one page per technique, for the web component and for React
+  ...CSS_DEMOS.map((name) => `css-wc-${name}`),
+  ...CSS_DEMOS.map((name) => `css-react-${name}`),
+]
 
 // the backend of the demo (api.ts) mounted in the dev server and in "vite preview"
 const api = (): Plugin => ({

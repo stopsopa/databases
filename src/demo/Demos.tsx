@@ -83,6 +83,72 @@ const GROUPS: Group[] = [
       },
     ],
   },
+  {
+    title: "Styling: every way css gets into the component",
+    lead: "The diagram is a shadow root, the css of the page doesn't reach its inside. One small demo per technique, from the simplest: the same theme every time, only the way it gets in differs. Each for the web component and for React.",
+    demos: [
+      {
+        slug: "css-wc-page",
+        title: "Web component: the css of the page, --dbd-* variables and ::part() (nothing is injected)",
+        component: lazy(() => import("./css/wc/DemoCssWcPage.tsx")),
+      },
+      {
+        slug: "css-wc-string",
+        title: "Web component: css injected as a string",
+        component: lazy(() => import("./css/wc/DemoCssWcString.tsx")),
+      },
+      {
+        slug: "css-wc-sheet",
+        title: "Web component: one CSSStyleSheet created once, shared by every diagram",
+        component: lazy(() => import("./css/wc/DemoCssWcSheet.tsx")),
+      },
+      {
+        slug: "css-wc-inline",
+        title: "Web component: a css file bundled as text (?inline), one stylesheet made of it",
+        component: lazy(() => import("./css/wc/DemoCssWcInline.tsx")),
+      },
+      {
+        slug: "css-wc-fetch",
+        title: "Web component: a css file fetched once, one stylesheet made of it",
+        component: lazy(() => import("./css/wc/DemoCssWcFetch.tsx")),
+      },
+      {
+        slug: "css-wc-module",
+        title: "Web component: a css file imported as a CSS module script (not in every browser)",
+        component: lazy(() => import("./css/wc/DemoCssWcModule.tsx")),
+      },
+      {
+        slug: "css-react-page",
+        title: "React: the css of the page, --dbd-* variables and ::part() (nothing is injected)",
+        component: lazy(() => import("./css/react/DemoCssReactPage.tsx")),
+      },
+      {
+        slug: "css-react-string",
+        title: "React: css injected as a string",
+        component: lazy(() => import("./css/react/DemoCssReactString.tsx")),
+      },
+      {
+        slug: "css-react-sheet",
+        title: "React: one CSSStyleSheet created once, shared by every diagram",
+        component: lazy(() => import("./css/react/DemoCssReactSheet.tsx")),
+      },
+      {
+        slug: "css-react-inline",
+        title: "React: a css file bundled as text (?inline), one stylesheet made of it",
+        component: lazy(() => import("./css/react/DemoCssReactInline.tsx")),
+      },
+      {
+        slug: "css-react-fetch",
+        title: "React: a css file fetched once, one stylesheet made of it",
+        component: lazy(() => import("./css/react/DemoCssReactFetch.tsx")),
+      },
+      {
+        slug: "css-react-module",
+        title: "React: a css file imported as a CSS module script (not in every browser)",
+        component: lazy(() => import("./css/react/DemoCssReactModule.tsx")),
+      },
+    ],
+  },
 ];
 
 const DEMOS = GROUPS.flatMap((group) => group.demos);

@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>db-diagram: a css file, fetched</title>
+    <style>
+      /* <db-diagram> fills its parent, which has to have a size */
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <db-diagram></db-diagram>
+
+    <script type="module">
+      // registers the <db-diagram> element
+      import "https://stopsopa.github.io/databases/cdn/db-diagram.js";
+
+      const diagram = document.querySelector("db-diagram");
+
+      diagram.schemas = {
+        version: 1,
+        tables: [
+          {
+            name: "users",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "email", type: "varchar(255)", unique: true },
+            ],
+          },
+          {
+            name: "orders",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "user_id", type: "int" },
+            ],
+          },
+        ],
+        relations: [{ from: { table: "orders", column: "user_id" }, to: { table: "users", column: "id" } }],
+      };
+
+      // ---- the technique: a separate css file, fetched once and turned into one CSSStyleSheet.
+      //      `await` on the top level works because this is a module script. The page has to be served over http
+      //      (fetch() doesn't read files of a page opened from the disk)
+      const text = await (await fetch("./theme.css")).text();
+      const theme = await new CSSStyleSheet().replace(text);
+
+      diagram.css = theme;
+      // document.querySelector("#another").css = theme;   the same object: no second request, nothing parsed again
+    </script>
+  </body>
+</html>

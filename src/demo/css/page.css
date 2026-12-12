@@ -1,0 +1,21 @@
+/* Demos "css-wc-page" and "css-react-page": the diagram styled from the css of the PAGE, nothing is injected.
+   A shadow root keeps the css of the page out, with two exceptions, and these are the two: */
+
+/* 1. custom properties are inherited through the shadow root: the --dbd-* variables of src/wc/db-diagram.css */
+.themed {
+  --dbd-accent: #c2410c;
+  --dbd-relation: #c2410c;
+  --dbd-bg: #fff7ed;
+  --dbd-dot: #fed7aa;
+}
+
+/* 2. the parts the element exposes: table, header, row, toolbar */
+.themed::part(table) {
+  border-radius: 0;
+  box-shadow: 4px 4px 0 #c2410c;
+}
+
+.themed::part(header) {
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}

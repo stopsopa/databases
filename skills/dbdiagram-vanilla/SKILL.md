@@ -258,7 +258,16 @@ diagram.css = `
   .dbd-table { border-radius: 0; }
   .dbd-relation-line { stroke-dasharray: 6 4; }
 `;
+
+// 4. the css in a file of its own and many diagrams on a page: give them all ONE CSSStyleSheet. A string is
+//    parsed by every diagram it is given to, a stylesheet once, and the object is shared
+const theme = await new CSSStyleSheet().replace(await (await fetch("./theme.css")).text());
+diagram.css = theme;
+// or, where the browser has CSS module scripts: import theme from "./theme.css" with { type: "css" };
+// with a bundler: import text from "./theme.css?inline"; then new CSSStyleSheet() + replaceSync(text)
 ```
+
+Every one of these as a page of its own: the "Styling" demos of https://stopsopa.github.io/databases/.
 
 Class names: https://github.com/stopsopa/databases/blob/main/src/wc/db-diagram.css. Don't override
 `--dbd-header-h`, `--dbd-row-h`, `--dbd-footer-h`, `--dbd-border` nor the heights of rows and headers: the

@@ -1,0 +1,28 @@
+/* layout of the css demos (frame.tsx): a bar saying which technique it is on the top, the rest is <Split>
+   (../split/Split.tsx) */
+
+.demo-css {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.demo-css header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-h);
+}
+
+.demo-css code {
+  font-family: var(--mono);
+}
+
+.demo-css .app-status {
+  flex: none;
+  margin-left: auto;
+  color: var(--text);
+  font-size: 12px;
+}

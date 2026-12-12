@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>db-diagram: a css file, imported</title>
+    <style>
+      /* <db-diagram> fills its parent, which has to have a size */
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <db-diagram></db-diagram>
+
+    <script type="module">
+      // registers the <db-diagram> element
+      import "https://stopsopa.github.io/databases/cdn/db-diagram.js";
+      // a "CSS module script": not every browser has it, check before relying on it
+      import theme from "./theme.css" with { type: "css" };
+
+      const diagram = document.querySelector("db-diagram");
+
+      diagram.schemas = {
+        version: 1,
+        tables: [
+          {
+            name: "users",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "email", type: "varchar(255)", unique: true },
+            ],
+          },
+          {
+            name: "orders",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "user_id", type: "int" },
+            ],
+          },
+        ],
+        relations: [{ from: { table: "orders", column: "user_id" }, to: { table: "users", column: "id" } }],
+      };
+
+      // ---- the technique: the css file imported as a module (see the import on the top). The browser loads it
+      //      and gives a ready CSSStyleSheet. A module is loaded once for the page, so every script importing
+      //      the same file gets the same object
+      diagram.css = theme;
+    </script>
+  </body>
+</html>

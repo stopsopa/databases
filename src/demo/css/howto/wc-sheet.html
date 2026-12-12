@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>db-diagram: one CSSStyleSheet</title>
+    <style>
+      /* <db-diagram> fills its parent, which has to have a size */
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <db-diagram></db-diagram>
+
+    <script type="module">
+      // registers the <db-diagram> element
+      import "https://stopsopa.github.io/databases/cdn/db-diagram.js";
+
+      const diagram = document.querySelector("db-diagram");
+
+      diagram.schemas = {
+        version: 1,
+        tables: [
+          {
+            name: "users",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "email", type: "varchar(255)", unique: true },
+            ],
+          },
+          {
+            name: "orders",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "user_id", type: "int" },
+            ],
+          },
+        ],
+        relations: [{ from: { table: "orders", column: "user_id" }, to: { table: "users", column: "id" } }],
+      };
+
+      // ---- the technique: a CSSStyleSheet created once, given to the property `css`.
+      //      A string is parsed again by every diagram it is given to. A stylesheet is parsed here, once, and
+      //      every diagram given this object shares it: changing it later changes them all
+      const theme = new CSSStyleSheet();
+      theme.replaceSync(`
+        .dbd-table { border-width: 2px; border-color: var(--dbd-text); border-radius: 0; box-shadow: 4px 4px 0 var(--dbd-text); }
+        .dbd-header { border-radius: 0; letter-spacing: 0.5px; text-transform: uppercase; }
+        .dbd-relation-line { stroke-dasharray: 6 4; }
+      `);
+
+      diagram.css = theme;
+      // document.querySelector("#another").css = theme;   the same object, nothing is parsed again
+    </script>
+  </body>
+</html>
