@@ -1,0 +1,24 @@
+/* <DemoPage> (DemoPage.tsx): the two tabs of a demo page fill the page, the open one fills the rest.
+   The layout of the tabs themselves (vanilla-tabs.css) is not touched: only the height, the second row of its
+   grid and the padding of the panels */
+
+.demo-page {
+  --vanilla-tabs-lines-color: var(--text);
+  box-sizing: border-box;
+  height: 100%;
+  padding: 10px 12px 12px;
+  grid-template-rows: auto minmax(0, 1fr);
+}
+
+/* ">": the tabs inside of a demo (the JSON documents) are not these */
+.demo-page > [data-tabs] > div {
+  box-sizing: border-box;
+  height: 100%;
+  overflow: auto;
+}
+
+/* the demo brings its own distances and scrolls its own parts */
+.demo-page > [data-tabs] > div.demo-page-demo {
+  padding: 0;
+  overflow: hidden;
+}

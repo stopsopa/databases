@@ -98,8 +98,16 @@ set -e
 set -e
 ./node_modules/.bin/tsc -b
 ./node_modules/.bin/vite build "\${@}"
+./node_modules/.bin/vite build --config vite.wc.config.ts
 `,
-      description: `typecheck (tsc -b) and build to ./dist, extra arguments are passed to vite build`,
+      description: `typecheck (tsc -b) and build to ./dist: the static pages + db-diagram.js (the web component in one file). Extra arguments are passed to the first vite build`,
+    },
+    [`typecheck`]: {
+      command: `
+set -e
+./node_modules/.bin/tsc -b "\${@}"
+`,
+      description: `typecheck only (tsc -b, both tsconfigs, nothing is emitted), extra arguments are passed to tsc (xx typecheck --watch)`,
     },
     [`prod`]: {
       command: `

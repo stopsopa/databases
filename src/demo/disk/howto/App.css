@@ -1,0 +1,55 @@
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+.app {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  font:
+    14px system-ui,
+    sans-serif;
+}
+
+.app header {
+  padding: 8px 12px;
+}
+
+.app main {
+  display: flex;
+  flex: 1;
+  min-height: 0;
+}
+
+/* <DbDiagram /> fills its parent, which has to have a size */
+.app .diagram {
+  flex: 1;
+  min-width: 0;
+}
+
+.app aside {
+  display: flex;
+  flex-direction: column;
+  width: 380px;
+}
+
+.app textarea {
+  flex: 1;
+  resize: none;
+  font:
+    12px/1.5 ui-monospace,
+    Menlo,
+    monospace;
+  white-space: pre;
+}
+
+.app pre {
+  margin: 0;
+  padding: 8px;
+  background: #d43f3f;
+  color: #fff;
+  white-space: pre-wrap;
+}

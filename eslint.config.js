@@ -7,7 +7,15 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
   // files of skills copied as they are, not ours to lint
-  globalIgnores(["dist", "src/wc/popover", "src/wc/textarea", "src/demo/tabs"]),
+  // + the code shown in the "How to build it" tabs: files of other projects, not of this one
+  globalIgnores([
+    "dist",
+    "src/wc/popover",
+    "src/wc/textarea",
+    "src/demo/tabs",
+    "src/demo/ace/ace-web-component.js",
+    "src/demo/*/howto",
+  ]),
   {
     files: ["**/*.{ts,tsx}"],
     extends: [

@@ -1,0 +1,71 @@
+/* the "How to build it" tab (HowTo.tsx, Code.tsx): a column of numbered steps, text and code */
+
+.howto {
+  max-width: 920px;
+  margin: 0 auto;
+  padding: 8px 12px 40px;
+  color: var(--text-h);
+  line-height: 1.55;
+}
+
+.howto-lead {
+  margin: 8px 0 20px;
+  color: var(--text);
+  font-size: 15px;
+}
+
+.howto ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  counter-reset: step;
+}
+
+.howto li {
+  counter-increment: step;
+}
+
+.howto h2 {
+  margin: 28px 0 8px;
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.howto h2::before {
+  content: counter(step) ". ";
+  color: var(--text);
+}
+
+.howto p,
+.howto ul {
+  margin: 8px 0;
+}
+
+.howto ul {
+  padding-left: 20px;
+}
+
+.howto code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  font: 12.5px var(--mono);
+}
+
+.howto a {
+  color: var(--accent);
+}
+
+.howto-code {
+  margin: 12px 0;
+}
+
+.howto-code figcaption {
+  display: inline-block;
+  padding: 3px 10px;
+  border: 1px solid var(--border);
+  border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+  color: var(--text);
+  font: 12px var(--mono);
+}

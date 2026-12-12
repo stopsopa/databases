@@ -10,6 +10,8 @@
  *   onPositions -> PUT /api/positions -> data/positions.json
  *   onNotes     -> PUT /api/notes      -> data/notes.json
  *
+ * The page has two tabs (../page/DemoPage.tsx): the demo, and how to build it from scratch (./HowToDisk.tsx).
+ *
  * "Custom rows" swaps the function rendering a row for StarRow.tsx: an example of renderRow and of the metadata
  * (`meta` of a column), which ends up in data/schema.json like everything else.
  *
@@ -24,9 +26,11 @@ import DbDiagram from "../../dbdiagram/DbDiagram.tsx";
 import { formatIssue, validateNotes, validatePositions, validateSchema } from "../../wc/schema.ts";
 import type { DbNotes, DbPositions, DbSchema, Result } from "../../wc/schema.ts";
 import { loadDocuments, removePositions, saveDocument } from "../files.ts";
+import { DemoPage } from "../page/DemoPage.tsx";
 import { pretty } from "../split/pretty.ts";
 import { Split } from "../split/Split.tsx";
 import { Tab, Tabs } from "../tabs/Tabs.tsx";
+import HowToDisk from "./HowToDisk.tsx";
 import StarRow from "./StarRow.tsx";
 import type { DemoTypes } from "./StarRow.tsx";
 import "./DemoDisk.css";
@@ -134,66 +138,68 @@ function DemoDisk() {
   };
 
   return (
-    <div className="app">
-      <header className="app-bar">
-        <button type="button" onClick={load}>
-          Reload from the disk
-        </button>
-        <button type="button" onClick={resetPositions}>
-          Reset positions
-        </button>
-        <button type="button" onClick={() => setPanel((v) => !v)}>
-          {panel ? "Hide" : "Show"} JSON
-        </button>
-        <label className="app-check">
-          <input type="checkbox" checked={stars} onChange={(e) => setStars(e.target.checked)} />
-          Custom rows (metadata demo)
-        </label>
-        <span className="app-status">{status}</span>
-      </header>
+    <DemoPage howto={<HowToDisk />}>
+      <div className="app">
+        <header className="app-bar">
+          <button type="button" onClick={load}>
+            Reload from the disk
+          </button>
+          <button type="button" onClick={resetPositions}>
+            Reset positions
+          </button>
+          <button type="button" onClick={() => setPanel((v) => !v)}>
+            {panel ? "Hide" : "Show"} JSON
+          </button>
+          <label className="app-check">
+            <input type="checkbox" checked={stars} onChange={(e) => setStars(e.target.checked)} />
+            Custom rows (metadata demo)
+          </label>
+          <span className="app-status">{status}</span>
+        </header>
 
-      <Split
-        panel={
-          panel &&
-          schema && (
-            <Tabs>
-              <Tab label={<Label name="schema.json" doc={schema} />}>
-                <Editor doc={schema} onChange={editSchema} />
-              </Tab>
-              <Tab label={<Label name="positions.json" doc={positions} />}>
-                <Editor doc={positions} onChange={editPositions} placeholder="no file yet: cascade layout" />
-              </Tab>
-              <Tab label={<Label name="notes.json" doc={notes} />}>
-                <Editor doc={notes} onChange={editNotes} placeholder="no file yet: no notes" />
-              </Tab>
-            </Tabs>
-          )
-        }
-      >
-        {schema && (
-          <DbDiagram<DemoTypes>
-            key={mount}
-            renderRow={stars ? StarRow : undefined}
-            css={STAR_CSS}
-            schemas={schema.value}
-            positions={positions.value}
-            onSchemas={(next) => {
-              setSchema(doc(next));
-              saveSchema(next);
-            }}
-            onPositions={(next) => {
-              setPositions(doc(next));
-              savePositions(next);
-            }}
-            notes={notes.value}
-            onNotes={(next) => {
-              setNotes(doc(next));
-              saveNotes(next);
-            }}
-          />
-        )}
-      </Split>
-    </div>
+        <Split
+          panel={
+            panel &&
+            schema && (
+              <Tabs>
+                <Tab label={<Label name="schema.json" doc={schema} />}>
+                  <Editor doc={schema} onChange={editSchema} />
+                </Tab>
+                <Tab label={<Label name="positions.json" doc={positions} />}>
+                  <Editor doc={positions} onChange={editPositions} placeholder="no file yet: cascade layout" />
+                </Tab>
+                <Tab label={<Label name="notes.json" doc={notes} />}>
+                  <Editor doc={notes} onChange={editNotes} placeholder="no file yet: no notes" />
+                </Tab>
+              </Tabs>
+            )
+          }
+        >
+          {schema && (
+            <DbDiagram<DemoTypes>
+              key={mount}
+              renderRow={stars ? StarRow : undefined}
+              css={STAR_CSS}
+              schemas={schema.value}
+              positions={positions.value}
+              onSchemas={(next) => {
+                setSchema(doc(next));
+                saveSchema(next);
+              }}
+              onPositions={(next) => {
+                setPositions(doc(next));
+                savePositions(next);
+              }}
+              notes={notes.value}
+              onNotes={(next) => {
+                setNotes(doc(next));
+                saveNotes(next);
+              }}
+            />
+          )}
+        </Split>
+      </div>
+    </DemoPage>
   );
 }
 

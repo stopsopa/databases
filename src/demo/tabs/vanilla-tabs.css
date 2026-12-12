@@ -2,8 +2,8 @@
  * COPY of vanilla-tabs.css from the vanilla-tabs skill (https://github.com/stopsopa/tabs), unchanged below
  * this comment.
  *
- * Where it is imported: src/demo/split/Split.tsx (import "../tabs/vanilla-tabs.css"), the layout every demo
- *   page uses and the only place <Tabs> of src/demo/tabs/Tabs.tsx are rendered in.
+ * Where it is imported: src/demo/page/DemoPage.tsx and src/demo/split/Split.tsx
+ *   (import "../tabs/vanilla-tabs.css"), the two places every demo page renders <Tabs> of ./Tabs.tsx with.
  * How it is used here: React mode of the skill (this project renders the demo pages with React, Vite bundles
  *   the css). Only the demo pages use it: it is NOT a part of the web component (src/wc/) and must not be
  *   imported there.

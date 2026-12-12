@@ -15,6 +15,8 @@
  * On the right the three documents are shown live, each in its tab, behind a bar which can be dragged left and
  * right: the layout all demos share, ../split/Split.tsx.
  *
+ * The page has two tabs (../page/DemoPage.tsx): the demo, and how to build it from scratch (./HowToColors.tsx).
+ *
  * The page is React only because all demos are: the diagram is the custom element and everything done with it
  * is plain DOM. The documents are the same files as in the other demos (../files.ts), each event is written
  * to its file.
@@ -24,8 +26,10 @@ import { useEffect, useRef, useState } from "react";
 import { defaultRenderRow, h, rowExtra, setTip } from "../../wc/index.ts";
 import type { DbDiagramElement, DbNotes, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
 import { loadDocuments, saveDocument } from "../files.ts";
+import { DemoPage } from "../page/DemoPage.tsx";
 import { JsonTabs, Split } from "../split/Split.tsx";
 import type { Documents } from "../split/Split.tsx";
+import HowToColors from "./HowToColors.tsx";
 import "./DemoColors.css";
 
 // what this demo keeps with every column
@@ -173,17 +177,19 @@ export default function DemoColors() {
   }, []);
 
   return (
-    <div className="demo-colors">
-      <header>
-        <span>
-          Every row has a color picker: the color is kept in <code>meta.color</code> of the column and painted as the
-          background of the row at 50% of transparency.
-        </span>
-        <span className="app-status">{status}</span>
-      </header>
-      <Split panel={<JsonTabs documents={documents} />}>
-        <db-diagram ref={ref} />
-      </Split>
-    </div>
+    <DemoPage howto={<HowToColors />}>
+      <div className="demo-colors">
+        <header>
+          <span>
+            Every row has a color picker: the color is kept in <code>meta.color</code> of the column and painted as the
+            background of the row at 50% of transparency.
+          </span>
+          <span className="app-status">{status}</span>
+        </header>
+        <Split panel={<JsonTabs documents={documents} />}>
+          <db-diagram ref={ref} />
+        </Split>
+      </div>
+    </DemoPage>
   );
 }

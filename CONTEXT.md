@@ -31,6 +31,10 @@ Repository: https://github.com/stopsopa/databases
 - **No `title` attribute for hints** (also no `<title>` inside svg). In `src/wc/` a hint is `setTip(element, text)`
   of `tips.ts`, which writes the markup of the `popover-vanilla-tooltip` skill (see "Tooltips" below). In React
   code outside of the diagram use the `popover-react-tooltip` skill.
+- **Every demo page has the same two tabs and the same JSON panel** (the user asked for it on 2026-12-12, for
+  all demos from then on): the component working in the first tab, the full setup of that example from scratch
+  in the second, the JSON documents in tabs on the right behind a draggable bar. How: "Demos" below. A demo
+  which changes has its "How to build it" tab updated in the same piece of work.
 - **Components of the user's skills are used, not rewritten.** In `src/wc/`: tooltips = `popover-vanilla-tooltip`,
   the modal dialog = `popover-vanilla-modal-dialog`, the growing textarea = `textarea-resize`, dropdown menus =
   native `popovertarget` + `popover.css`. Never write an own replacement of one of them (the user rejected that
@@ -67,8 +71,10 @@ src/
     disk/DemoDisk.tsx the first demo: loads/saves the JSON files through api.ts
     wc/DemoWc.tsx     the web component used directly, with plain DOM
     colors/           the web component with an extended type and a custom row
+    page/             DemoPage.tsx (the two tabs of every demo page), HowTo.tsx + Code.tsx (the second tab)
     split/            Split.tsx: the layout of every demo (diagram | draggable bar | JSON in tabs)
-    tabs/             Tabs.tsx + css of the vanilla-tabs skill, used by split/
+    tabs/             Tabs.tsx + css of the vanilla-tabs skill, used by page/ and split/
+    ace/              ace-web-component.js of the ace-editor-web-component skill, used by page/Code.tsx
   wc/                 the web component <db-diagram>: the whole diagram, see "Application"
                       popover/ inside: files of skills, copied as they are
   dbdiagram/          the React component <DbDiagram />: a thin wrapper of src/wc/
@@ -79,13 +85,14 @@ dist/                 output of the build, ignored by git: static pages, served 
 server.ts             static server of ./dist for production + api.ts
 api.ts                /api/* middleware of the demo, mounted in server.ts and in vite.config.ts
 vite.config.ts        Vite config: base "./", the list of pages of the build (DEMOS), api.ts in the dev server
+vite.wc.config.ts     the second build: src/wc/ alone as one file, dist/db-diagram.js
 xx.ts                 menu of project commands (xx tool)
 prettier.config.ts    Prettier config
 .prettierignore       what Prettier skips
 eslint.config.js      ESLint config
 tsconfig.json         only references the two below
-tsconfig.app.json     browser code: include ["src"], DOM lib, types vite/client
-tsconfig.node.json    node code: include ["vite.config.ts", "server.ts", "api.ts"], types node
+tsconfig.app.json     browser code: include ["src"] without src/demo/*/howto, DOM lib, types vite/client
+tsconfig.node.json    node code: include ["vite.config.ts", "vite.wc.config.ts", "server.ts", "api.ts"], types node
 ```
 
 ## Application
@@ -206,11 +213,93 @@ fills its parent. Files only that demo needs (css, custom rows) live in the same
 1. create the file and add an entry to `DEMOS` in `Demos.tsx` (slug, title, `lazy(() => import(...))`). The home
    page is just a list of links, so the title has to say what the demo presents;
 2. create its page: copy `disk/index.html` to `<slug>/index.html`, change `data-demo` and `<title>`;
-3. add the slug to `DEMOS` in `vite.config.ts` (the pages of the build).
+3. add the slug to `DEMOS` in `vite.config.ts` (the pages of the build);
+4. build it the way every demo is built, the three parts below: the two tabs, the "How to build it" tab, the
+   JSON panel. `src/demo/wc/` is the shortest one to copy from.
 
-Every demo presents the diagram and its JSON documents the same way, with `src/demo/split/` (below), and keeps
-the documents through `src/demo/files.ts` (below): a new one does too.
 Demos import from `src/dbdiagram/` and `src/wc/`, never the other way round.
+
+#### The two tabs of a demo page (required)
+
+Every demo renders itself in `<DemoPage>` (`src/demo/page/DemoPage.tsx`), which is `<Tabs>` of the `vanilla-tabs`
+skill filling the page:
+
+| Tab               | What is in it                                                                                   |
+| ----------------- | ----------------------------------------------------------------------------------------------- |
+| "Demo"            | the children: the component of this project working (its options, the status, the JSON panel)   |
+| "How to build it" | the prop `howto`: the full setup of that example from scratch. Lazy: rendered when first opened |
+
+```tsx
+export default function DemoWc() {
+  return (
+    <DemoPage howto={<HowToWc />}>
+      <div className="demo-wc">
+        <header>...options, status</header>
+        <Split panel={<JsonTabs documents={documents} />}>
+          <db-diagram ref={ref} />
+        </Split>
+      </div>
+    </DemoPage>
+  );
+}
+```
+
+#### How to: the second tab (required)
+
+`src/demo/<demo>/HowTo<Name>.tsx`, written with `<HowTo lead>`, `<Step title>` (`page/HowTo.tsx`: numbered steps)
+and `<Code file lang value />` (`page/Code.tsx`). The rules:
+
+- **From scratch.** The reader has nothing: every step somebody has to take, in order, and every file complete
+  (not fragments). What to install or load, then the code.
+- **The way of getting the component matches the demo:**
+  - a demo of the web component with no build step: `<script type="module">` importing from
+    `https://stopsopa.github.io/databases/db-diagram.js` (what `vite.wc.config.ts` builds), or
+    `<script type="module" src>` when nothing is imported, with the note about the order of scripts;
+  - a demo using TypeScript: a new Vite project, `npx degit stopsopa/databases/src/wc src/wc`,
+    `npm install interestfor`, `import ... from "./wc/index.ts"`;
+  - a React demo: the same plus `npx degit stopsopa/databases/src/dbdiagram src/dbdiagram`, then how
+    `<DbDiagram />` and React components for rows / tables are rendered.
+- **It does the same as the first tab**, without what belongs only to this repository (`files.ts`, `api.ts`,
+  `<Split>`): the documents are kept in `localStorage` there, with a comment saying a real page talks to its server.
+- **The code is real files**, `src/demo/<demo>/howto/*` (`index.html`, `main.ts`, `App.tsx`, `install.sh`...),
+  imported as text: `import page from "./howto/index.html?raw"`. They are files of the reader's project, not of
+  this one: their imports (`./wc/index.ts`) don't resolve here, so the directory is excluded from
+  `tsconfig.app.json` and from ESLint. Prettier formats them.
+- **The code is shown with `<Code>`**, never `<pre>`: it renders `<ace-editor readonly>` of the
+  `ace-editor-web-component` skill (`src/demo/ace/`, see "Files of skills"). `lang` is a mode of Ace (`html`,
+  `typescript`, `tsx`, `css`, `sh`, `json`), `file` the name shown above the code.
+- **Check it**: a page with no build step can be run as it is against `dist/db-diagram.js` (replace the address
+  with a local one). When the interface of the component changes, the files in `howto/` change with it.
+
+#### The JSON documents: tabs on the right, behind a draggable bar (required)
+
+Inside of the first tab every demo shows the diagram and its three documents with `src/demo/split/`:
+
+```tsx
+import { JsonTabs, Split } from "../split/Split.tsx";
+import type { Documents } from "../split/Split.tsx";
+
+const [documents, setDocuments] = useState<Documents>({}); // { schema?, positions?, notes? }
+// merge what was loaded and what every event of the diagram brings:
+//   setDocuments((all) => ({ ...all, schema }))
+
+<Split panel={<JsonTabs documents={documents} />}>
+  <db-diagram ref={ref} />
+</Split>;
+```
+
+- `<Split panel={...}>diagram</Split>` (`Split.tsx`, `Split.css`) puts the diagram in a frame on the left, the
+  panel on the right and a vertical bar between them. The bar is dragged left and right to resize the panel
+  (pointer events on `window`, limits `PANEL_MIN` / `DIAGRAM_MIN`, the width is state of `<Split>`). No panel
+  given (`undefined` / `null` / `false`): no bar, the diagram takes all the room.
+- The panel is always `<Tabs>` of the `vanilla-tabs` skill, one tab per file: `schema.json`, `positions.json`,
+  `notes.json`. `<JsonTabs documents />` is the ready one, read only (`wc`, `colors`).
+- A demo where the JSON is edited gives tabs of its own with the same labels (`disk`: a textarea in each, a dot
+  in the label marks a text which is not valid). `pretty.ts` is the JSON to text function they share.
+- `Split.css` makes the tabs fill the panel and the open one scroll. It only sets the height and the second row
+  of the grid of the tabs, the layout of `vanilla-tabs.css` is not overridden.
+
+#### The demos which exist
 
 | Demo     | Directory          | What it shows                                                                                                  |
 | -------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
@@ -218,16 +307,10 @@ Demos import from `src/dbdiagram/` and `src/wc/`, never the other way round.
 | `wc`     | `src/demo/wc/`     | The web component used with plain DOM: properties, events, `renderRow`, `css`.                                 |
 | `colors` | `src/demo/colors/` | The web component with an extended type: `meta.color` of a column, a custom row with a color picker.           |
 
-`src/demo/split/` is the layout all of them share: `<Split panel={...}>diagram</Split>` (`Split.tsx`, `Split.css`)
-puts the diagram in a frame on the left, the panel on the right and a vertical bar between them, dragged left and
-right to resize the panel (no panel given: the diagram takes all the room). The panel is `<Tabs>`:
-`<JsonTabs documents={...} />` of the same file shows the three documents read only, each in its tab (`wc`,
-`colors`), `disk` gives its own tabs with a textarea in each (a dot in the label marks a text which is not valid).
-`pretty.ts` is the JSON to text function they share.
-
 `src/demo/tabs/` holds `Tabs.tsx` + `vanilla-tabs.css` of the `vanilla-tabs` skill (React mode, copied with
 a comment on the top, in the ignores of Prettier and ESLint): tabs for demo pages only, never for `src/wc/`.
-They are rendered inside of the panel of `<Split>`, which also imports the css.
+They are rendered by `<DemoPage>` (the two tabs of the page) and inside of the panel of `<Split>`, both import
+the css. Nested: the selectors of `DemoPage.css` use `>` so they don't reach the tabs of the panel.
 
 ### Files of skills
 
@@ -242,7 +325,18 @@ of `eslint.config.js`: don't format them, and don't edit them beyond the patches
 | `textarea-resize`               | `textarea/textareaResize.ts`, `addCss.ts` | the textarea of a note grows with its text | PATCHED |
 | `popover-vanilla-dropdown-menu` | `popover/popover.css` (the same file)     | Save / Load menus, native `popovertarget`  | as is   |
 
-The patches exist because the diagram lives in a shadow root and the two scripts only knew `document`. Each
+Outside of `src/wc/`, for demo pages only:
+
+| Skill                      | Files in the project                                | Used for                                  | State |
+| -------------------------- | --------------------------------------------------- | ----------------------------------------- | ----- |
+| `vanilla-tabs`             | `src/demo/tabs/Tabs.tsx`, `vanilla-tabs.css`        | every `<Tabs>` of the demo pages          | as is |
+| `ace-editor-web-component` | `src/demo/ace/ace-web-component.js` (+ own `.d.ts`) | `<ace-editor>`: the code in "How to" tabs | as is |
+
+`ace-web-component.js` is bundled, so `page/Code.tsx` calls `setDataMainAce(url)` instead of a script tag with
+`data-main-ace`. Ace itself comes from cdnjs when the first editor gets layout (the tab is opened). The file is
+in `.prettierignore` and in the ignores of ESLint.
+
+The patches of `src/wc/` exist because the diagram lives in a shadow root and the two scripts only knew `document`. Each
 change is marked `PATCH(shadow-dom)` and described at the top of the file. They belong upstream:
 
 - `popover.ts`: the popover is looked up in the tree of the invoker (`getRootNode()`), and a new export
@@ -294,17 +388,23 @@ XX="${XX_BIN/#\~/$HOME}"
 FILE="$("$XX" "<name>" < /dev/null)" && /bin/bash "$FILE"
 ```
 
-| Command       | What it runs                                              | Notes                                                                            |
-| ------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| `help`        | prints link to GitHub and local urls                      |                                                                                  |
-| `dev`         | `vite`                                                    | dev server with HMR, http://localhost:5173                                       |
-| `build`       | `tsc -b` then `vite build`                                | typecheck of both tsconfigs, static pages in `./dist`, ready for any static host |
-| `prod`        | `node server.ts`                                          | serves `./dist` + the api, doesn't build: run `build` first                      |
-| `style:check` | `prettier --config prettier.config.ts --check .`          |                                                                                  |
-| `style:fix`   | `prettier --config prettier.config.ts --write .`          |                                                                                  |
-| `style:list`  | `prettier --config prettier.config.ts --list-different .` |                                                                                  |
+| Command       | What it runs                                                    | Notes                                                                                 |
+| ------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
+| `help`        | prints link to GitHub and local urls                            |                                                                                       |
+| `dev`         | `vite`                                                          | dev server with HMR, http://localhost:5173                                            |
+| `build`       | `tsc -b`, `vite build`, `vite build --config vite.wc.config.ts` | typecheck, static pages in `./dist` + `dist/db-diagram.js`, ready for any static host |
+| `typecheck`   | `tsc -b`                                                        | typecheck only (both tsconfigs, `noEmit`), extra arguments go to tsc (`--watch`)      |
+| `prod`        | `node server.ts`                                                | serves `./dist` + the api, doesn't build: run `build` first                           |
+| `style:check` | `prettier --config prettier.config.ts --check .`                |                                                                                       |
+| `style:fix`   | `prettier --config prettier.config.ts --write .`                |                                                                                       |
+| `style:list`  | `prettier --config prettier.config.ts --list-different .`       |                                                                                       |
 
 `dev` and `build` pass extra arguments to Vite (`xx dev --port 4000`).
+
+`dist/db-diagram.js` is the web component alone (`src/wc/index.ts`) as one ES module with everything inside:
+what a page with no build step loads (`<script type="module" src>` or `import` from it). Published with the
+pages, its address is `https://stopsopa.github.io/databases/db-diagram.js`, the one the "How to" tabs show. It
+doesn't exist in `xx dev`.
 
 `package.json` scripts (`dev`, `build`, `lint`, `preview`) are what the scaffold came with. `xx` is the primary
 interface; ESLint is reachable only as `pnpm lint`, it is not registered in `xx`.
@@ -321,7 +421,7 @@ keep the list of commands a flat literal object, escape bash variables as `\${x}
   build is static pages, there is no client side routing to fall back to.
 - Env vars: `PORT` (default `3000`), `HOST` (default `0.0.0.0`).
 - Exits with code 1 when `dist/index.html` doesn't exist.
-- It is typechecked by `tsc -b` (so by `xx build`), because it is listed in `include` of `tsconfig.node.json`.
+- It is typechecked by `tsc -b` (so by `xx typecheck` and `xx build`), because it is listed in `include` of `tsconfig.node.json`.
   A new node side `.ts` file has to be added to that `include`, otherwise nothing checks it.
 - Express 5: wildcard routes need a name (`/{*path}`, not `*`).
 

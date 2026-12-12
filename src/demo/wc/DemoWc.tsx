@@ -9,6 +9,8 @@
  * data/notes.json through api.ts), each event is written to its file. On the right they are shown live, each in its tab, behind
  * a bar which can be dragged left and right: the layout all demos share, ../split/Split.tsx.
  *
+ * The page has two tabs (../page/DemoPage.tsx): the demo, and how to build it from scratch (./HowToWc.tsx).
+ *
  * The two checkboxes show the rest of the interface of the element:
  *   "Custom rows"  a function injected as renderRow: the default row + a star kept in the metadata of the column
  *   "Custom css"   css injected into the shadow root through the property `css`
@@ -18,8 +20,10 @@ import { useEffect, useRef, useState } from "react";
 import { defaultRenderRow, h, rowExtra } from "../../wc/index.ts";
 import type { DbDiagramElement, DbNotes, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
 import { loadDocuments, saveDocument } from "../files.ts";
+import { DemoPage } from "../page/DemoPage.tsx";
 import { JsonTabs, Split } from "../split/Split.tsx";
 import type { Documents } from "../split/Split.tsx";
+import HowToWc from "./HowToWc.tsx";
 import "./DemoWc.css";
 
 // the type parameter of the element: the metadata of a column is the star
@@ -119,21 +123,33 @@ export default function DemoWc() {
   }, [stars, theme]);
 
   return (
-    <div className="demo-wc">
-      <header>
-        <label>
-          <input type="checkbox" className="check-stars" checked={stars} onChange={(e) => setStars(e.target.checked)} />
-          Custom rows (renderRow + metadata)
-        </label>
-        <label>
-          <input type="checkbox" className="check-theme" checked={theme} onChange={(e) => setTheme(e.target.checked)} />
-          Custom css (injected into the shadow root)
-        </label>
-        <span className="app-status">{status}</span>
-      </header>
-      <Split panel={<JsonTabs documents={documents} />}>
-        <db-diagram ref={ref} />
-      </Split>
-    </div>
+    <DemoPage howto={<HowToWc />}>
+      <div className="demo-wc">
+        <header>
+          <label>
+            <input
+              type="checkbox"
+              className="check-stars"
+              checked={stars}
+              onChange={(e) => setStars(e.target.checked)}
+            />
+            Custom rows (renderRow + metadata)
+          </label>
+          <label>
+            <input
+              type="checkbox"
+              className="check-theme"
+              checked={theme}
+              onChange={(e) => setTheme(e.target.checked)}
+            />
+            Custom css (injected into the shadow root)
+          </label>
+          <span className="app-status">{status}</span>
+        </header>
+        <Split panel={<JsonTabs documents={documents} />}>
+          <db-diagram ref={ref} />
+        </Split>
+      </div>
+    </DemoPage>
   );
 }
