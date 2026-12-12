@@ -31,7 +31,7 @@ export default function HowToWcCustom() {
         <ul>
           <li>
             <code>renderRow</code>: <code>starRow()</code> calls the default row of the component (
-            <code>defaultRenderRow</code>) and adds a star to it. The star is kept in <code>meta</code> of the column,
+            <code>defaultRenderRow</code>) and adds a star to it. The star is kept in <code>extra</code> of the column,
             the place the schema leaves for data of the application: the component carries it, what it means is decided
             here;
           </li>
@@ -44,8 +44,8 @@ export default function HowToWcCustom() {
       </Step>
       <Step title="With TypeScript">
         <p>
-          The same with types (what <code>meta</code> of a column is, typed <code>props</code> of the row): the demo{" "}
-          <a href="../colors/">with a color in the metadata</a> does exactly that.
+          The same with types (what <code>extra</code> of a column is, typed <code>props</code> of the row): the demo{" "}
+          <a href="../colors/">with a color in meta.json</a> does exactly that.
         </p>
       </Step>
     </HowTo>

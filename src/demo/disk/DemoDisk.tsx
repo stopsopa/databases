@@ -3,16 +3,16 @@
  * kept in files on the disk.
  *
  * Loads the three JSON documents from the disk through ../files.ts and api.ts (data/schema.json,
- * data/positions.json, data/notes.json; on a static host: the copy bundled in the build, nothing is saved), gives them to
+ * data/positions.json, data/meta.json; on a static host: the copy bundled in the build, nothing is saved), gives them to
  * the component and writes back what the component emits, each event to its own file:
  *
  *   onSchemas   -> PUT /api/schema     -> data/schema.json
  *   onPositions -> PUT /api/positions -> data/positions.json
- *   onNotes     -> PUT /api/notes      -> data/notes.json
+ *   onMeta     -> PUT /api/meta      -> data/meta.json
  *
  * The page has two tabs (../page/DemoPage.tsx): the demo, and how to build it from scratch (./HowToDisk.tsx).
  *
- * The component is used as it is, nothing is added to it. Extending it (a row of our own, metadata) is another
+ * The component is used as it is, nothing is added to it. Extending it (a row of our own, data of our own) is another
  * level, shown by a demo of its own: ../stars/DemoStars.tsx.
  *
  * The panel on the right shows the documents live, each in its tab, and is editable: the diagram follows the
@@ -23,8 +23,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import DbDiagram from "../../dbdiagram/DbDiagram.tsx";
-import { formatIssue, validateNotes, validatePositions, validateSchema } from "../../wc/schema.ts";
-import type { DbNotes, DbPositions, DbSchema, Result } from "../../wc/schema.ts";
+import { formatIssue, validateMeta, validatePositions, validateSchema } from "../../wc/schema.ts";
+import type { DbMeta, DbPositions, DbSchema, Result } from "../../wc/schema.ts";
 import { loadDocuments, removePositions, saveDocument } from "../files.ts";
 import { DemoPage } from "../page/DemoPage.tsx";
 import { pretty } from "../split/pretty.ts";
@@ -47,7 +47,7 @@ const doc = (value: unknown): Doc => ({ value, text: pretty(value), error: null 
 function DemoDisk() {
   const [schema, setSchema] = useState<Doc | null>(null);
   const [positions, setPositions] = useState<Doc>(doc(undefined));
-  const [notes, setNotes] = useState<Doc>(doc(undefined));
+  const [meta, setMeta] = useState<Doc>(doc(undefined));
   // a new key mounts a fresh component, which aligns the view to the top left corner of the tables again
   const [mount, setMount] = useState(0);
   const [status, setStatus] = useState("loading...");
@@ -70,7 +70,7 @@ function DemoDisk() {
       const data = await loadDocuments();
       setSchema(doc(data.schema));
       setPositions(doc(data.positions));
-      setNotes(doc(data.notes));
+      setMeta(doc(data.meta));
       setMount((n) => n + 1);
       return data.status;
     });
@@ -85,7 +85,7 @@ function DemoDisk() {
 
   const savePositions = (next: DbPositions) => enqueue(() => saveDocument("positions", next));
 
-  const saveNotes = (next: DbNotes) => enqueue(() => saveDocument("notes", next));
+  const saveMeta = (next: DbMeta) => enqueue(() => saveDocument("meta", next));
 
   const resetPositions = () => {
     setPositions(doc(undefined));
@@ -119,11 +119,11 @@ function DemoDisk() {
     savePositions(result.value);
   };
 
-  const editNotes = (text: string) => {
-    const result = parse(text, validateNotes);
-    if ("error" in result) return setNotes((d) => ({ ...d, text, error: result.error }));
-    setNotes({ value: result.value, text, error: null });
-    saveNotes(result.value);
+  const editMeta = (text: string) => {
+    const result = parse(text, validateMeta);
+    if ("error" in result) return setMeta((d) => ({ ...d, text, error: result.error }));
+    setMeta({ value: result.value, text, error: null });
+    saveMeta(result.value);
   };
 
   return (
@@ -153,8 +153,8 @@ function DemoDisk() {
                 <Tab label={<Label name="positions.json" doc={positions} />}>
                   <Editor doc={positions} onChange={editPositions} placeholder="no file yet: cascade layout" />
                 </Tab>
-                <Tab label={<Label name="notes.json" doc={notes} />}>
-                  <Editor doc={notes} onChange={editNotes} placeholder="no file yet: no notes" />
+                <Tab label={<Label name="meta.json" doc={meta} />}>
+                  <Editor doc={meta} onChange={editMeta} placeholder="no file yet: no notes, no data" />
                 </Tab>
               </Tabs>
             )
@@ -173,10 +173,10 @@ function DemoDisk() {
                 setPositions(doc(next));
                 savePositions(next);
               }}
-              notes={notes.value}
-              onNotes={(next) => {
-                setNotes(doc(next));
-                saveNotes(next);
+              meta={meta.value}
+              onMeta={(next) => {
+                setMeta(doc(next));
+                saveMeta(next);
               }}
             />
           )}

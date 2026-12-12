@@ -47,7 +47,7 @@ file, no global css. Other place than `src/`: any, as long as the two directorie
 ```tsx
 import { useState } from "react";
 import DbDiagram from "./dbdiagram/DbDiagram.tsx";
-import type { DbNotes, DbPositions, DbSchema } from "./wc/schema.ts";
+import type { DbMeta, DbPositions, DbSchema } from "./wc/schema.ts";
 
 const STARTER: DbSchema = {
   version: 1,
@@ -74,7 +74,7 @@ export default function App() {
   // objects (what JSON.parse() returns), never JSON text
   const [schema, setSchema] = useState<DbSchema>(STARTER);
   const [positions, setPositions] = useState<DbPositions>();
-  const [notes, setNotes] = useState<DbNotes>();
+  const [meta, setMeta] = useState<DbMeta>();
 
   return (
     // <DbDiagram /> fills its parent, which has to have a size
@@ -82,11 +82,11 @@ export default function App() {
       <DbDiagram
         schemas={schema}
         positions={positions}
-        notes={notes}
+        meta={meta}
         // the whole document after every change made in the diagram: save it here
         onSchemas={setSchema}
         onPositions={setPositions}
-        onNotes={setNotes}
+        onMeta={setMeta}
       />
     </div>
   );
@@ -106,25 +106,26 @@ in a parent with no height.
 
 ## 3. Props
 
-| Prop                                  | What                                                                        |
-| ------------------------------------- | --------------------------------------------------------------------------- |
-| `schemas` (required)                  | `DbSchema`: tables, columns, relations                                      |
-| `positions`                           | `DbPositions`: where each table is. `undefined`: cascade layout             |
-| `notes`                               | `DbNotes`: a note of each table and column                                  |
-| `onSchemas`, `onPositions`, `onNotes` | `(document) => void`: the whole document after a change made in the UI      |
-| `renderRow`, `renderTable`            | React components drawing a row / a table, see "Custom rows and tables"      |
-| `renderNote`                          | `(note, box: HTMLElement) => void`: fills the tooltip of a note, plain DOM  |
-| `css`                                 | css for the inside of the diagram: a string, a `CSSStyleSheet` or an array  |
-| `generateName`                        | `() => string`: names what "Save" saves                                     |
-| `viewPadding`                         | default 24: the corner of the tables at the start                           |
-| `noteMaxWidth`, `noteMaxHeight`       | default `"50vw"`, `"none"` (no limit): number = px, string = any css length |
-| `className`                           | of the element                                                              |
+| Prop                                 | What                                                                        |
+| ------------------------------------ | --------------------------------------------------------------------------- |
+| `schemas` (required)                 | `DbSchema`: tables, columns, relations                                      |
+| `positions`                          | `DbPositions`: where each table is. `undefined`: cascade layout             |
+| `meta`                               | `DbMeta`: metadata of each table and column (notes, data of your own)       |
+| `onSchemas`, `onPositions`, `onMeta` | `(document) => void`: the whole document after a change made in the UI      |
+| `renderRow`, `renderTable`           | React components drawing a row / a table, see "Custom rows and tables"      |
+| `renderNote`                         | `(note, box: HTMLElement) => void`: fills the tooltip of a note, plain DOM  |
+| `css`                                | css for the inside of the diagram: a string, a `CSSStyleSheet` or an array  |
+| `generateName`                       | `() => string`: names what "Save" saves                                     |
+| `viewPadding`                        | default 24: the corner of the tables at the start                           |
+| `noteMaxWidth`, `noteMaxHeight`      | default `"50vw"`, `"none"` (no limit): number = px, string = any css length |
+| `className`                          | of the element                                                              |
 
 The methods of the element (`undo()`, `redo()`, `fit()`, `save()`, `load()`) are not exposed by the wrapper.
 
 ## 4. The three documents
 
-Separate on purpose: the structure is worth versioning, positions change on every drag, notes are a commentary.
+Separate on purpose: the structure is worth versioning, positions change on every drag, and the metadata is
+everything else somebody wants to remember about a table or a column (a note first of all).
 Tables are identified by name, columns by name inside of a table, there are no ids. The types with a comment on
 every field: `src/wc/schema.ts`.
 
@@ -137,7 +138,7 @@ every field: `src/wc/schema.ts`.
       name: "users",                       // unique in the schema
       comment: "...",                      // optional
       color: "#2f6fed",                    // optional: any css color, accent of the header
-      meta: { anything: true },            // optional: data of your application, see "Metadata"
+      extra: { anything: true },           // optional: data of your application, see "Data of your own"
       columns: [
         {
           name: "id",                      // unique in the table
@@ -148,7 +149,7 @@ every field: `src/wc/schema.ts`.
           autoIncrement: true,
           default: 0,                      // optional: string | number | boolean | null (null = DEFAULT NULL)
           comment: "...",
-          meta: { anything: true },
+          extra: { anything: true },
         },
       ],
     },
@@ -179,13 +180,16 @@ every field: `src/wc/schema.ts`.
   },
 }
 
-// DbNotes
+// DbMeta: the metadata of tables and columns, their notes and data of your application
 {
   version: 1,
   tables: {
     users: {
-      note: { type: "markdown", note: "text of the note" },          // of the table. type: "markdown" | "text"
-      columns: { email: { type: "text", note: "text of the note" } }, // of its columns
+      // of the table itself. Both keys optional
+      note: { type: "markdown", note: "text of the note" },   // written in the diagram. type: "markdown" | "text"
+      data: { anything: true },                               // data of your application, see "Data of your own"
+      // of its columns: the same two keys
+      columns: { email: { note: { type: "text", note: "text of the note" }, data: { anything: true } } },
     },
   },
 }
@@ -193,11 +197,12 @@ every field: `src/wc/schema.ts`.
 
 - Everything is validated: an invalid document shows the list of problems (with paths) instead of the diagram,
   a change made in the UI which would break the schema is refused with a message.
-- Unknown keys are errors (catches typos). The place for data of your own is `meta`.
+- Unknown keys are errors (catches typos). The places for data of your own are `extra` (schema) and `data`
+  (meta).
 - To validate yourself (JSON typed by the user, read from a file):
 
   ```ts
-  import { formatIssue, validateSchema } from "./wc/schema.ts"; // also validatePositions, validateNotes, assert*
+  import { formatIssue, validateSchema } from "./wc/schema.ts"; // also validatePositions, validateMeta, assert*
 
   const result = validateSchema(JSON.parse(text));
   if (result.ok) setSchema(result.value);
@@ -236,32 +241,44 @@ const CSS = `
 Class names: `src/wc/db-diagram.css`. Don't override `--dbd-header-h`, `--dbd-row-h`, `--dbd-footer-h`,
 `--dbd-border` nor the heights of rows and headers: the lines of relations are calculated from them.
 
-## 6. Metadata + custom rows and tables
+## 6. Data of your own + custom rows and tables
 
-`meta` of a table and of a column is any JSON value of your application. The diagram never reads it, it carries
-it through every change, undo, save and load, and gives it to the component drawing the table / the row. Its
-type comes from the one type parameter of the component:
+The diagram can carry data of your application with every table and every column, in two places. It never reads
+or validates it, it carries it through every change, renaming, undo, save and load, and gives it to the component
+drawing the table / the row:
+
+| Where                                       | In `props`    | Changed with      | Use it for                                    |
+| ------------------------------------------- | ------------- | ----------------- | --------------------------------------------- |
+| `extra` of a table / a column, in `schemas` | `props.extra` | `props.onExtra()` | what belongs to the structure of the database |
+| `data` of a table / a column, in `meta`     | `props.data`  | `props.onData()`  | everything else (next to the note)            |
+
+Their types come from the one type parameter of the component:
 
 ```tsx
 import DbDiagram from "./dbdiagram/DbDiagram.tsx";
 import RowView from "./dbdiagram/RowView.tsx";
 import type { RowProps } from "./dbdiagram/types.ts";
-import type { DbNotes, DbPositions, DbSchema } from "./wc/schema.ts";
+import type { DbMeta, DbPositions, DbSchema } from "./wc/schema.ts";
 
-// DbSchema<meta of a table, meta of a column>
-type Mine = { schema: DbSchema<undefined, { starred?: boolean }>; positions: DbPositions; notes: DbNotes };
+// DbSchema<extra of a table, extra of a column>, DbMeta<data of a table, data of a column>
+type Mine = {
+  schema: DbSchema<undefined, { starred?: boolean }>;
+  positions: DbPositions;
+  meta: DbMeta; // DbMeta<undefined, { color?: string }> types props.data of a row the same way
+};
 
-// The default row (<RowView />) + a star. In the schema: { name: "email", ..., meta: { starred: true } }
+// The default row (<RowView />) + a star. In the schema: { name: "email", ..., extra: { starred: true } }
 function StarRow(props: RowProps<Mine>) {
-  const starred = props.meta?.starred === true;
+  const starred = props.extra?.starred === true;
   return (
     <RowView<Mine> {...props}>
       <button
         type="button"
         className={`star${starred ? " on" : ""}`}
         aria-label={starred ? "Remove the star" : "Star the column"}
-        // puts the value in the schema, it comes back through onSchemas. undefined removes the metadata
-        onClick={() => props.onMeta(starred ? undefined : { ...props.meta, starred: true })}
+        // puts the value in the schema, it comes back through onSchemas. undefined removes it.
+        // The same in the metadata: props.data, props.onData(), comes back through onMeta
+        onClick={() => props.onExtra(starred ? undefined : { ...props.extra, starred: true })}
       >
         ★
       </button>
@@ -284,18 +301,21 @@ const STAR_CSS = `.star { border: 0; background: none; color: var(--dbd-line); }
 - Without them what the component returns is all there is in the row / the table. A table of your own has to put
   `props.rows` (an element, not a React node) somewhere inside of `props.element`, in an effect.
 
-| `RowProps`                               | What                                                             |
-| ---------------------------------------- | ---------------------------------------------------------------- |
-| `table`, `column`, `index`               | the table, the column, its position in the table                 |
-| `meta`, `note`                           | `column.meta`, the note of the column                            |
-| `sorting`                                | true while the column is being dragged                           |
-| `onUpdate(patch)`                        | changes the column, keys set to `undefined` are removed          |
-| `onMeta(meta)`, `onRemove()`, `onNote()` | set the metadata, remove the column, open the dialog of the note |
-| `onStartLink(e)`, `onStartSort(e)`       | for `onPointerDown` of handles of your own: relate / reorder     |
-| `element`, `children`                    | the element of the row, what `<RowView>` adds to the default row |
+| `RowProps`                         | What                                                             |
+| ---------------------------------- | ---------------------------------------------------------------- |
+| `table`, `column`, `index`         | the table, the column, its position in the table                 |
+| `extra`                            | `column.extra` (schema)                                          |
+| `note`, `data`                     | the note of the column and its `data` (meta)                     |
+| `sorting`                          | true while the column is being dragged                           |
+| `onUpdate(patch)`                  | changes the column, keys set to `undefined` are removed          |
+| `onExtra(extra)`, `onData(data)`   | set `extra` / `data`, `undefined` removes it                     |
+| `onRemove()`, `onNote()`           | remove the column, open the dialog of the note                   |
+| `onStartLink(e)`, `onStartSort(e)` | for `onPointerDown` of handles of your own: relate / reorder     |
+| `element`, `children`              | the element of the row, what `<RowView>` adds to the default row |
 
-`TableProps`: `table`, `meta`, `note`, `at`, `dragging`, `palette`, `rows`, `onRename(name)`, `onColor(color)`,
-`onMeta(meta)`, `onRemove()`, `onAddColumn()`, `onNote()`, `element`, `children`.
+`TableProps`: `table`, `extra`, `note`, `data`, `at`, `dragging`, `palette`, `rows`, `onRename(name)`,
+`onColor(color)`, `onExtra(extra)`, `onData(data)`, `onRemove()`, `onAddColumn()`, `onNote()`, `element`,
+`children`.
 
 Every `on...()` is one operation of the diagram: validated, undoable, reported through the callback.
 

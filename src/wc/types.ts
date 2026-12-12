@@ -4,38 +4,52 @@
  *
  * The element takes ONE type parameter describing its three documents:
  *
- *   type DiagramTypes = { schema: DbSchema; positions: DbPositions; notes: DbNotes };   // the base form
+ *   type DiagramTypes = { schema: DbSchema; positions: DbPositions; meta: DbMeta };   // the base form
  *
- * Give your own to say what the metadata of tables and columns is (Table.meta, Column.meta of ./schema.ts):
+ * Give your own to say what the application keeps with tables and columns. There are two places for it
+ * (./schema.ts), use any or both:
+ *
+ *   `extra` of a table / a column in the SCHEMA      for what belongs to the structure, saved in schema.json
+ *   `data` of a table / a column in the METADATA     for everything else, saved in meta.json next to the notes
  *
  *   type Mine = {
- *     schema: DbSchema<{ owner: string }, { pii?: boolean }>;   // meta of a table, meta of a column
+ *     schema: DbSchema<{ owner: string }, { pii?: boolean }>;   // extra of a table, extra of a column
  *     positions: DbPositions;
- *     notes: DbNotes;
+ *     meta: DbMeta<undefined, { color?: string }>;              // data of a table, data of a column
  *   };
  *
  *   const diagram = document.querySelector<DbDiagramElement<Mine>>("db-diagram")!;
- *   diagram.on("schemas", (schema) => schema.tables[0].meta?.owner);     // typed: string | undefined
- *   diagram.renderRow = (props, row) => { ... props.meta?.pii ... props.onMeta({ pii: true }) ... };
+ *   diagram.on("schemas", (schema) => schema.tables[0].extra?.owner);     // typed: string | undefined
+ *   diagram.on("meta", (meta) => meta.tables.users?.columns?.email?.data?.color);
+ *   diagram.renderRow = (props, row) => {
+ *     ... props.extra?.pii ... props.onExtra({ pii: true }) ...           // the schema
+ *     ... props.data?.color ... props.onData({ color: "#f80" }) ...       // the metadata
+ *   };
  *
- * `meta` is always optional: tables and columns created in the UI don't have one until onMeta() gives it.
+ * Both are always optional: tables and columns created in the UI have none until onExtra() / onData() gives it.
  * The types are a promise of the caller: at runtime the documents are validated against the base spec only,
- * what is inside of `meta` is not checked.
+ * what is inside of `extra` and `data` is not checked.
  */
 
-import type { DbNotes, DbPositions, DbSchema, Note, Point } from "./schema.ts";
+import type { DbMeta, DbPositions, DbSchema, Note, Point } from "./schema.ts";
 
 export type DiagramTypes = {
   schema: DbSchema;
   positions: DbPositions;
-  notes: DbNotes;
+  meta: DbMeta;
 };
 
-// the types of a table, of a column and of their metadata, as the given documents define them
+// the types of a table, of a column, and of what the application keeps with them, as the given documents
+// define them
 export type TableOf<T extends DiagramTypes> = T["schema"]["tables"][number];
 export type ColumnOf<T extends DiagramTypes> = TableOf<T>["columns"][number];
-export type TableMetaOf<T extends DiagramTypes> = TableOf<T>["meta"];
-export type ColumnMetaOf<T extends DiagramTypes> = ColumnOf<T>["meta"];
+// `extra` in the schema
+export type TableExtraOf<T extends DiagramTypes> = TableOf<T>["extra"];
+export type ColumnExtraOf<T extends DiagramTypes> = ColumnOf<T>["extra"];
+// `data` in the metadata
+type MetaOf<T extends DiagramTypes> = NonNullable<T["meta"]["tables"][string]>;
+export type TableDataOf<T extends DiagramTypes> = MetaOf<T>["data"];
+export type ColumnDataOf<T extends DiagramTypes> = NonNullable<MetaOf<T>["columns"]>[string]["data"];
 
 /**
  * What the function rendering one row (one column of a table) gets. See RowRenderer.
@@ -45,19 +59,23 @@ export type RowProps<T extends DiagramTypes = DiagramTypes> = {
   column: ColumnOf<T>;
   // position of the column in the table
   index: number;
-  // column.meta
-  meta: ColumnMetaOf<T>;
-  // the note of the column (the third document)
+  // column.extra: what the application keeps with the column in the schema
+  extra: ColumnExtraOf<T>;
+  // the metadata of the column (the third document): its note, and what the application keeps there
   note: Note | undefined;
+  data: ColumnDataOf<T>;
   // true while this column is being dragged to another place in the table
   sorting: boolean;
 
   // Changes. Each is one operation of the diagram: validated, undoable, emitted as the "schemas" event.
   // keys set to undefined are removed from the column
   onUpdate: (patch: Partial<ColumnOf<T>>) => void;
-  // undefined removes the metadata
-  onMeta: (meta: ColumnMetaOf<T>) => void;
+  // undefined removes it
+  onExtra: (extra: ColumnExtraOf<T>) => void;
   onRemove: () => void;
+  // Changes of the metadata: undoable too, emitted as the "meta" event.
+  // undefined removes the data
+  onData: (data: ColumnDataOf<T>) => void;
   // opens the dialog of the note
   onNote: () => void;
   // for "pointerdown" of the handles: start drawing a relation from this column / dragging it up or down
@@ -70,10 +88,11 @@ export type RowProps<T extends DiagramTypes = DiagramTypes> = {
  */
 export type TableProps<T extends DiagramTypes = DiagramTypes> = {
   table: TableOf<T>;
-  // table.meta
-  meta: TableMetaOf<T>;
-  // the note of the table itself
+  // table.extra: what the application keeps with the table in the schema
+  extra: TableExtraOf<T>;
+  // the metadata of the table itself: its note, and what the application keeps there
   note: Note | undefined;
+  data: TableDataOf<T>;
   // top left corner on the canvas
   at: Point;
   // true while the table is being dragged
@@ -87,10 +106,12 @@ export type TableProps<T extends DiagramTypes = DiagramTypes> = {
   onRename: (name: string) => void;
   // undefined: back to the default color
   onColor: (color: string | undefined) => void;
-  // undefined removes the metadata
-  onMeta: (meta: TableMetaOf<T>) => void;
+  // undefined removes it
+  onExtra: (extra: TableExtraOf<T>) => void;
   onRemove: () => void;
   onAddColumn: () => void;
+  // undefined removes the data
+  onData: (data: TableDataOf<T>) => void;
   onNote: () => void;
 };
 
@@ -114,8 +135,8 @@ export type TableProps<T extends DiagramTypes = DiagramTypes> = {
  *       star = extra.appendChild(document.createElement("button"));
  *       star.textContent = "★";
  *     }
- *     star.onclick = () => props.onMeta({ ...props.meta, starred: !props.meta?.starred });
- *     star.classList.toggle("on", props.meta?.starred === true);
+ *     star.onclick = () => props.onExtra({ ...props.extra, starred: !props.extra?.starred });
+ *     star.classList.toggle("on", props.extra?.starred === true);
  *   };
  */
 export type RowRenderer<T extends DiagramTypes = DiagramTypes> = (props: RowProps<T>, row: HTMLElement) => void;
@@ -135,5 +156,5 @@ export type NoteRenderer = (note: Note, box: HTMLElement) => void;
 export type DiagramEvents<T extends DiagramTypes = DiagramTypes> = {
   schemas: T["schema"];
   positions: T["positions"];
-  notes: T["notes"];
+  meta: T["meta"];
 };

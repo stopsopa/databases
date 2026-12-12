@@ -16,8 +16,9 @@ export default function HowToColors() {
         <>
           This example <strong>extends</strong> the web component <code>&lt;db-diagram&gt;</code> (the element as it is:
           the demo <a href="../wc/">The web component as it is</a>) with a type of our own: every column can carry{" "}
-          <code>meta: {"{ color }"}</code>, and a custom row lets the user pick it. Built with TypeScript, because the
-          point of this demo is the typed metadata; there is no framework.
+          <code>data: {"{ color }"}</code> in the metadata document (<code>meta.json</code>, the one with the notes),
+          and a custom row lets the user pick it. The schema is not touched. Built with TypeScript, because the point of
+          this demo is the typed metadata; there is no framework.
         </>
       }
     >
@@ -38,9 +39,9 @@ export default function HowToColors() {
       <Step title="The type, the row and the element">
         <p>
           Replace <code>src/main.ts</code> of the template (its other files in <code>src/</code> can be deleted). Three
-          things happen here: <code>ColorTypes</code> says what <code>meta</code> of a column is, <code>colorRow</code>{" "}
-          draws the default row plus the picker and writes the color with <code>props.onMeta()</code>, and the element
-          gets both together with the documents.
+          things happen here: <code>ColorTypes</code> says what <code>data</code> of a column is in the metadata,{" "}
+          <code>colorRow</code> draws the default row plus the picker and writes the color with{" "}
+          <code>props.onData()</code>, and the element gets both together with the documents.
         </p>
         <Code file="src/main.ts" lang="typescript" value={main} />
       </Step>

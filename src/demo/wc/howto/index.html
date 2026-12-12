@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <extra charset="UTF-8" />
     <title>db-diagram</title>
     <style>
       html,
@@ -61,11 +61,11 @@
       };
       // both optional. No positions: the tables are laid out in a cascade
       diagram.positions = stored("positions");
-      diagram.notes = stored("notes");
+      diagram.meta = stored("meta");
 
       // ---- out: events. e.detail is the whole document after the change, ready for JSON.stringify()
 
-      for (const name of ["schemas", "positions", "notes"]) {
+      for (const name of ["schemas", "positions", "meta"]) {
         diagram.addEventListener(name, (e) => localStorage.setItem(`db-diagram-${name}`, JSON.stringify(e.detail)));
       }
     </script>

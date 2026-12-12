@@ -7,7 +7,7 @@
  *   function StarRow(props: RowProps<Mine>) {
  *     return (
  *       <RowView<Mine> {...props}>
- *         <button onClick={() => props.onMeta({ ...props.meta, starred: !props.meta?.starred })}>★</button>
+ *         <button onClick={() => props.onExtra({ ...props.extra, starred: !props.extra?.starred })}>★</button>
  *       </RowView>
  *     );
  *   }

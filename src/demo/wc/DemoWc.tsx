@@ -6,7 +6,7 @@
  * (see setup() below): properties to give it the documents, events to collect what changed.
  *
  * The documents are the same files as in the demo "disk" (../files.ts: data/schema.json, data/positions.json,
- * data/notes.json through api.ts), each event is written to its file. On the right they are shown live, each in its tab, behind
+ * data/meta.json through api.ts), each event is written to its file. On the right they are shown live, each in its tab, behind
  * a bar which can be dragged left and right: the layout all demos share, ../split/Split.tsx.
  *
  * The page has two tabs (../page/DemoPage.tsx): the demo, and how to build it from scratch (./HowToWc.tsx).
@@ -45,7 +45,7 @@ function setup(diagram: DbDiagramElement, setStatus: (status: string) => void, s
     const { status, ...data } = await loadDocuments();
     diagram.schemas = data.schema;
     diagram.positions = data.positions;
-    diagram.notes = data.notes;
+    diagram.meta = data.meta;
     show(data);
     return status;
   });
@@ -60,9 +60,9 @@ function setup(diagram: DbDiagramElement, setStatus: (status: string) => void, s
       show({ positions });
       enqueue(() => saveDocument("positions", positions));
     }),
-    diagram.on("notes", (notes) => {
-      show({ notes });
-      enqueue(() => saveDocument("notes", notes));
+    diagram.on("meta", (meta) => {
+      show({ meta });
+      enqueue(() => saveDocument("meta", meta));
     }),
   ];
   return () => off.forEach((unsubscribe) => unsubscribe());

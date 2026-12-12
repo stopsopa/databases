@@ -2,7 +2,7 @@
 
 `<db-diagram>`: a component drawing a relational database, tables and relations between columns on an infinite
 canvas, in the fashion of the designer of phpMyAdmin. Editable (drag, rename, add, relate, notes, undo, save /
-load) and fully driven by three JSON documents: schema, positions, notes.
+load) and fully driven by three JSON documents: schema, positions, meta (notes and data of your own).
 
 It is a web component with no framework inside, and a thin React wrapper of it, `<DbDiagram />`.
 

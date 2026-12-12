@@ -10,11 +10,12 @@
  *   const diagram = document.querySelector("db-diagram");
  *   diagram.schemas = schema;                                 // DbSchema: tables, columns, relations (required)
  *   diagram.positions = positions;                            // DbPositions: where each table is (optional)
- *   diagram.notes = notes;                                    // DbNotes: a note of each table and column (optional)
+ *   diagram.meta = meta;                                      // DbMeta: metadata of each table and column,
+ *                                                             // their notes first of all (optional)
  *
  *   diagram.addEventListener("schemas", (e) => save(e.detail));     // the new DbSchema, after every change of it
  *   diagram.addEventListener("positions", (e) => save(e.detail));   // positions of ALL tables
- *   diagram.addEventListener("notes", (e) => save(e.detail));       // all notes
+ *   diagram.addEventListener("meta", (e) => save(e.detail));        // the whole metadata
  *   const off = diagram.on("schemas", (schema) => ...);             // the same, typed, returns the unsubscribe
  *
  * The properties take objects, never JSON text (what JSON.parse() returned): they are validated and the list of
@@ -23,12 +24,13 @@
  *
  * How the data flows: the element keeps the documents itself. A change made in the UI updates them, redraws and
  * fires the event of each document which changed. Setting a property replaces that document (the history of
- * undo stays). Without `positions` the tables are laid out in a cascade (./layout.ts), without `notes` there
- * are none.
+ * undo stays). Without `positions` the tables are laid out in a cascade (./layout.ts), without `meta` there
+ * are no notes.
  *
  * Other properties:
- *   renderTable, renderRow   functions drawing a table / a row, to replace how they look and to work with the
- *                            metadata of tables and columns. Contracts: ./types.ts. Defaults: ./table.ts, ./row.ts
+ *   renderTable, renderRow   functions drawing a table / a row, to replace how they look and to work with what
+ *                            the application keeps with tables and columns (`extra` of the schema, `data` of
+ *                            the metadata). Contracts: ./types.ts. Defaults: ./table.ts, ./row.ts
  *   renderNote               fills the tooltip of a note. Default: defaultRenderNote of ./note.ts. Set it
  *                            before the documents: a tooltip is filled when its note is first drawn
  *   css                      css injected into the shadow root (a string, a CSSStyleSheet or an array of them),
@@ -48,8 +50,8 @@
  * Styling from the page (the shadow root keeps everything else out): the --dbd-* variables set on the element,
  * ::part(table | header | row | toolbar), and the `css` property.
  *
- * Type parameter: DbDiagramElement<T>, T describes the three documents and with them the metadata of tables and
- * columns, see ./types.ts.
+ * Type parameter: DbDiagramElement<T>, T describes the three documents and with them `extra` (schema) and `data`
+ * (metadata) of tables and columns, see ./types.ts.
  *
  * In the UI: drag a header to move a table, drag the background (or scroll) to move the canvas, ctrl/cmd +
  * scroll to zoom, double click a name, a type or a default value to edit it, drag the dot on the right of
@@ -63,7 +65,7 @@
 
 import { attr, h, keyed, s, text } from "./dom.ts";
 import { addColumn, addRelation, addTable, moveColumn, removeColumn, removeRelation, removeTable } from "./edit.ts";
-import { renameTable, setTableColor, setTableMeta, tableColors, updateColumn } from "./edit.ts";
+import { renameTable, setTableColor, setTableExtra, tableColors, updateColumn } from "./edit.ts";
 import { icon } from "./icons.ts";
 import { defaultGenerateName, filesWarning, readFiles, saveDocuments } from "./io.ts";
 import type { Format } from "./io.ts";
@@ -73,10 +75,19 @@ import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./la
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
 import type { Anchor, PositionMap, Route, Segment } from "./layout.ts";
 import { createNoteDialog } from "./note.ts";
-import { EMPTY_NOTES, getNote, pruneNotes, renameColumnNotes, renameTableNotes, setNote } from "./notes.ts";
+import {
+  EMPTY_META,
+  getData,
+  getNote,
+  pruneMeta,
+  renameColumnMeta,
+  renameTableMeta,
+  setData,
+  setNote,
+} from "./meta.ts";
 import { defaultRenderRow } from "./row.ts";
-import { formatIssue, validateNotes, validatePositions, validateSchema } from "./schema.ts";
-import type { Column, ColumnRef, DbNotes, DbPositions, DbSchema, Issue, Note, Point, Relation } from "./schema.ts";
+import { formatIssue, validateMeta, validatePositions, validateSchema } from "./schema.ts";
+import type { Column, ColumnRef, DbMeta, DbPositions, DbSchema, Issue, Note, Point, Relation } from "./schema.ts";
 import { defaultRenderTable } from "./table.ts";
 import { bindTooltips, setTip, sharedTips, TIPS } from "./tips.ts";
 import type { ColumnOf, DiagramEvents, DiagramTypes, NoteRenderer, RowProps, RowRenderer } from "./types.ts";
@@ -89,7 +100,7 @@ const th = (msg: string) => new Error(`src/wc/db-diagram.ts error: ${msg}`);
 type View = { x: number; y: number; zoom: number };
 
 // all documents as they were at some moment
-type Snapshot = { schema: DbSchema; positions: DbPositions; notes: DbNotes };
+type Snapshot = { schema: DbSchema; positions: DbPositions; meta: DbMeta };
 
 // a relation which can be drawn, with its geometry
 type Line = { relation: Relation; i: number; points: Point[]; from: Anchor; to: Anchor; segments: Segment[] };
@@ -144,7 +155,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
   // ---- the documents. positions undefined: nothing was given and nothing was moved yet, cascade
   private schema: DbSchema | undefined;
   private positionsDoc: DbPositions | undefined;
-  private notesDoc: DbNotes = EMPTY_NOTES;
+  private metaDoc: DbMeta = EMPTY_META;
   // what is wrong with what was given, by the name of the property
   private invalid: Record<string, Issue[]> = {};
 
@@ -256,20 +267,20 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     this.update();
   }
 
-  get notes(): T["notes"] {
-    return this.notesDoc as T["notes"];
+  get meta(): T["meta"] {
+    return this.metaDoc as T["meta"];
   }
 
-  // undefined: no notes
-  set notes(value: unknown) {
-    if (value === this.notesDoc) return;
-    delete this.invalid.notes;
+  // undefined: no metadata
+  set meta(value: unknown) {
+    if (value === this.metaDoc) return;
+    delete this.invalid.meta;
     if (value === undefined || value === null) {
-      this.notesDoc = EMPTY_NOTES;
+      this.metaDoc = EMPTY_META;
     } else {
-      const result = validateNotes(value);
-      if (result.ok) this.notesDoc = result.value;
-      else this.invalid.notes = result.issues;
+      const result = validateMeta(value);
+      if (result.ok) this.metaDoc = result.value;
+      else this.invalid.meta = result.issues;
     }
     this.update();
   }
@@ -368,7 +379,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     const documents = {
       schema: this.schema,
       positions: this.snapshot().positions,
-      notes: pruneNotes(this.schema, this.notesDoc),
+      meta: pruneMeta(this.schema, this.metaDoc),
     };
     this.info = null;
     saveDocuments(documents, format, this.generateName())
@@ -389,8 +400,8 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       return this.update();
     }
     const nextSchema = documents.schema ?? this.schema;
-    const nextNotes = documents.notes ? pruneNotes(nextSchema, documents.notes) : this.notesFor(nextSchema);
-    if (!this.change(documents.schema ?? null, documents.positions ?? null, nextNotes)) return;
+    const nextMeta = documents.meta ? pruneMeta(nextSchema, documents.meta) : this.metaFor(nextSchema);
+    if (!this.change(documents.schema ?? null, documents.positions ?? null, nextMeta)) return;
     this.selected = null;
     // the tables can be anywhere now: back to their top left corner
     this.resolved = resolvePositions(nextSchema, this.positionsDoc);
@@ -440,8 +451,8 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
 
   // ================================================================ the documents
 
-  private emit<K extends keyof DiagramEvents<T>>(type: K, document: DbSchema | DbPositions | DbNotes) {
-    // what goes out is what T says: every operation keeps what it doesn't know about, `meta` included
+  private emit<K extends keyof DiagramEvents<T>>(type: K, document: DbSchema | DbPositions | DbMeta) {
+    // what goes out is what T says: every operation keeps what it doesn't know about, `extra` and `data` included
     this.dispatchEvent(new CustomEvent(type, { detail: document, bubbles: true, composed: true }));
   }
 
@@ -451,26 +462,26 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     return {
       schema: this.schema,
       positions: toPositions(this.schema, this.resolved, this.routes),
-      notes: this.notesDoc,
+      meta: this.metaDoc,
     };
   }
 
-  private commit(schema: DbSchema | null, positions: DbPositions | null, notes: DbNotes | null) {
+  private commit(schema: DbSchema | null, positions: DbPositions | null, meta: DbMeta | null) {
     if (schema) this.schema = schema;
     if (positions) this.positionsDoc = positions;
-    if (notes) this.notesDoc = notes;
+    if (meta) this.metaDoc = meta;
     this.update();
     if (schema) this.emit("schemas", schema);
     if (positions) this.emit("positions", positions);
-    if (notes) this.emit("notes", notes);
+    if (meta) this.emit("meta", meta);
   }
 
   /**
-   * One operation of the user: a new schema, new positions, new notes or any of them together (null: not
+   * One operation of the user: a new schema, new positions, new metadata or any of them together (null: not
    * changed). Everything what changes the documents goes through here: it refuses a schema which is not valid,
    * remembers the state from before as one step of the history, and fires the events.
    */
-  private change(schema: DbSchema | null, positions: DbPositions | null, notes: DbNotes | null = null): boolean {
+  private change(schema: DbSchema | null, positions: DbPositions | null, meta: DbMeta | null = null): boolean {
     if (schema) {
       const result = validateSchema(schema);
       if (!result.ok) {
@@ -481,7 +492,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     }
     this.notice = null;
     this.history = { undo: [...this.history.undo, this.snapshot()].slice(-HISTORY_LIMIT), redo: [] };
-    this.commit(schema, positions, notes);
+    this.commit(schema, positions, meta);
     return true;
   }
 
@@ -499,7 +510,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     this.commit(
       same(target.schema, now.schema) ? null : target.schema,
       same(target.positions, now.positions) ? null : target.positions,
-      same(target.notes, now.notes) ? null : target.notes,
+      same(target.meta, now.meta) ? null : target.meta,
     );
   }
 
@@ -507,10 +518,10 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     return toPositions(of, map, lines);
   }
 
-  // the notes to keep with a change of the schema: without what is gone, null when nothing changes in them
-  private notesFor(next: DbSchema, candidate: DbNotes = this.notesDoc) {
-    const pruned = pruneNotes(next, candidate);
-    return same(pruned, this.notesDoc) ? null : pruned;
+  // the metadata to keep with a change of the schema: without what is gone, null when nothing changes in it
+  private metaFor(next: DbSchema, candidate: DbMeta = this.metaDoc) {
+    const pruned = pruneMeta(next, candidate);
+    return same(pruned, this.metaDoc) ? null : pruned;
   }
 
   // the positions without the lines of relations which are gone, null when there is nothing to forget
@@ -533,31 +544,31 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     const next = renameTable(this.schema!, from, to);
     const lines = mapRouteRefs(this.routes, (ref) => (ref.table === from ? { ...ref, table: to } : ref));
     const layout = this.layoutOf({ ...this.resolved, [to]: this.resolved[from] }, next, lines);
-    if (!this.change(next, layout, this.notesFor(next, renameTableNotes(this.notesDoc, from, to)))) return;
+    if (!this.change(next, layout, this.metaFor(next, renameTableMeta(this.metaDoc, from, to)))) return;
     this.raised = this.raised.map((n) => (n === from ? to : n));
     this.widths[to] = this.widths[from];
   }
 
   private deleteTable(name: string) {
     const next = removeTable(this.schema!, name);
-    if (this.change(next, this.layoutOf(this.resolved, next), this.notesFor(next))) this.selected = null;
+    if (this.change(next, this.layoutOf(this.resolved, next), this.metaFor(next))) this.selected = null;
   }
 
   private changeColumn(table: string, column: string, patch: Partial<Column>) {
     const next = updateColumn(this.schema!, table, column, patch);
     const name = patch.name;
     const renamed = name !== undefined && name !== column;
-    // renamed: the lines of its relations and its note are kept under the new name
+    // renamed: the lines of its relations and its metadata are kept under the new name
     const is = (ref: ColumnRef) => ref.table === table && ref.column === column;
     const routed = renamed && this.routes.some((route) => is(route.from) || is(route.to));
     const lines = routed ? mapRouteRefs(this.routes, (ref) => (is(ref) ? { ...ref, column: name } : ref)) : null;
-    const notes = renamed ? renameColumnNotes(this.notesDoc, table, column, name) : this.notesDoc;
-    this.change(next, lines && this.layoutOf(this.resolved, next, lines), this.notesFor(next, notes));
+    const meta = renamed ? renameColumnMeta(this.metaDoc, table, column, name) : this.metaDoc;
+    this.change(next, lines && this.layoutOf(this.resolved, next, lines), this.metaFor(next, meta));
   }
 
   private deleteColumn(table: string, column: string) {
     const next = removeColumn(this.schema!, table, column);
-    if (this.change(next, this.forgetRoutes(next), this.notesFor(next))) this.selected = null;
+    if (this.change(next, this.forgetRoutes(next), this.metaFor(next))) this.selected = null;
   }
 
   private deleteRelation(index: number) {
@@ -580,13 +591,19 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
 
   // null removes the note
   private saveNote(table: string, column: string | undefined, note: Note | null) {
-    const next = this.notesFor(this.schema!, setNote(this.notesDoc, table, column, note));
+    const next = this.metaFor(this.schema!, setNote(this.metaDoc, table, column, note));
+    if (next) this.change(null, null, next);
+  }
+
+  // data of the application in the metadata of a table (column undefined) or of a column. undefined removes it
+  private saveData(table: string, column: string | undefined, data: unknown) {
+    const next = this.metaFor(this.schema!, setData(this.metaDoc, table, column, data));
     if (next) this.change(null, null, next);
   }
 
   private openNote(table: string, column?: string) {
     const subject = column === undefined ? table : `${table}.${column}`;
-    this.dom.dialog.open(subject, getNote(this.notesDoc, table, column), (note) => this.saveNote(table, column, note));
+    this.dom.dialog.open(subject, getNote(this.metaDoc, table, column), (note) => this.saveNote(table, column, note));
   }
 
   // ================================================================ pointer
@@ -829,19 +846,19 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       ...menu("save", "Save", "save", [
         item(
           "Separate JSON files",
-          "[name]/schema.json, positions.json, notes.json",
+          "[name]/schema.json, positions.json, meta.json",
           () => this.save("files"),
           filesWarning,
         ),
         item("Zip archive", "[name].zip with the directory [name]/ in it", () => this.save("zip")),
-        item("One combined JSON", "[name].json: { schema, positions, notes }", () => this.save("combined")),
+        item("One combined JSON", "[name].json: { schema, positions, meta }", () => this.save("combined")),
       ]),
       ...menu("load", "Load", "load", [
-        item("Separate JSON files…", "any of schema.json, positions.json, notes.json", () =>
+        item("Separate JSON files…", "any of schema.json, positions.json, meta.json", () =>
           pick(".json,application/json", true),
         ),
         item("Zip archive…", "with these files in it", () => pick(".zip,application/zip", false)),
-        item("One combined JSON…", "{ schema, positions, notes }", () => pick(".json,application/json", false)),
+        item("One combined JSON…", "{ schema, positions, meta }", () => pick(".json,application/json", false)),
       ]),
       file,
       undo,
@@ -1107,7 +1124,6 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       const el = elements[n];
       const rows = this.rowsOf.get(el)!;
       const dragging = drag?.name === name;
-      const tableNotes = Object.hasOwn(this.notesDoc.tables, name) ? this.notesDoc.tables[name] : undefined;
 
       attr(el, "class", `dbd-table${dragging ? " dbd-dragging" : ""}`);
       el.style.left = `${at(name).x}px`;
@@ -1127,15 +1143,14 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
           table,
           column,
           index,
-          meta: column.meta,
-          note:
-            tableNotes?.columns && Object.hasOwn(tableNotes.columns, column.name)
-              ? tableNotes.columns[column.name]
-              : undefined,
+          extra: column.extra,
+          note: getNote(this.metaDoc, name, column.name),
+          data: getData(this.metaDoc, name, column.name) as RowProps<T>["data"],
           sorting,
           onUpdate: (patch) => this.changeColumn(name, column.name, patch as Partial<Column>),
-          onMeta: (meta) => this.changeColumn(name, column.name, { meta }),
+          onExtra: (extra) => this.changeColumn(name, column.name, { extra }),
           onRemove: () => this.deleteColumn(name, column.name),
+          onData: (data) => this.saveData(name, column.name, data),
           onNote: () => this.openNote(name, column.name),
           onStartLink: (e) => this.startLink(e, { table: name, column: column.name }),
           onStartSort: (e) => this.startColumnDrag(e, name, index),
@@ -1145,17 +1160,19 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
 
       const props: TableProps<T> = {
         table,
-        meta: table.meta,
-        note: tableNotes?.note,
+        extra: table.extra,
+        note: getNote(this.metaDoc, name),
+        data: getData(this.metaDoc, name) as TableProps<T>["data"],
         at: at(name),
         dragging,
         palette,
         rows,
         onRename: (to) => this.rename(name, to),
         onColor: (color) => this.change(setTableColor(schema, name, color), null),
-        onMeta: (meta) => this.change(setTableMeta(schema, name, meta), null),
+        onExtra: (extra) => this.change(setTableExtra(schema, name, extra), null),
         onRemove: () => this.deleteTable(name),
         onAddColumn: () => this.change(addColumn(schema, name), null),
+        onData: (data) => this.saveData(name, undefined, data),
         onNote: () => this.openNote(name),
       };
       renderTable(props, el);

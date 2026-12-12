@@ -3,36 +3,36 @@
  *
  * Three formats, the same for both directions:
  *
- *   "files"     separate files in a directory: <name>/schema.json, <name>/positions.json, <name>/notes.json
+ *   "files"     separate files in a directory: <name>/schema.json, <name>/positions.json, <name>/meta.json
  *   "zip"       one archive <name>.zip with that directory in it
- *   "combined"  one JSON file <name>.json: { "schema": ..., "positions": ..., "notes": ... }
+ *   "combined"  one JSON file <name>.json: { "schema": ..., "positions": ..., "meta": ... }
  *
  *   saveDocuments(documents, "zip", generateName());    // see saveDocuments() for what <name> becomes
  *   const { documents, errors } = await readFiles(files);  // files: File[] picked by the user
  *
  * readFiles() doesn't have to be told the format: an archive is recognised by its content, a JSON by its shape
- * (the combined one has no "tables"), a single document by the name of its file (schema / positions / notes
+ * (the combined one has no "tables"), a single document by the name of its file (schema / positions / meta
  * in it) and, when the name says nothing, by what its "tables" look like. So it takes any mix: one zip, one
  * combined file, one to three separate files, also only some of the documents (only positions.json).
  * Every document is validated (./schema.ts): with any error nothing should be loaded, the caller decides.
  */
 
-import { formatIssue, validateNotes, validatePositions, validateSchema } from "./schema.ts";
-import type { DbNotes, DbPositions, DbSchema, Result } from "./schema.ts";
+import { formatIssue, validateMeta, validatePositions, validateSchema } from "./schema.ts";
+import type { DbMeta, DbPositions, DbSchema, Result } from "./schema.ts";
 import { unzip, zip } from "./zip.ts";
 
-export type Documents = { schema: DbSchema; positions: DbPositions; notes: DbNotes };
+export type Documents = { schema: DbSchema; positions: DbPositions; meta: DbMeta };
 
 export type Format = "files" | "zip" | "combined";
 
 type Kind = keyof Documents;
 
-const KINDS: Kind[] = ["schema", "positions", "notes"];
+const KINDS: Kind[] = ["schema", "positions", "meta"];
 
 const VALIDATORS: { [K in Kind]: (input: unknown) => Result<Documents[K]> } = {
   schema: validateSchema,
   positions: validatePositions,
-  notes: validateNotes,
+  meta: validateMeta,
 };
 
 const pretty = (value: unknown) => `${JSON.stringify(value, null, 2)}\n`;
@@ -95,8 +95,8 @@ export function filesWarning(): string {
  * name: what generateName() returned. One file is named with it, several files go to a directory named with it:
  *
  *   "combined"  <name>.json
- *   "zip"       <name>.zip, inside: <name>/schema.json, <name>/positions.json, <name>/notes.json
- *   "files"     <name>/schema.json, <name>/positions.json, <name>/notes.json
+ *   "zip"       <name>.zip, inside: <name>/schema.json, <name>/positions.json, <name>/meta.json
+ *   "files"     <name>/schema.json, <name>/positions.json, <name>/meta.json
  *
  * A page can't create a directory by downloading, so for "files" the user is asked to pick a directory
  * (showDirectoryPicker, Chromium browsers) and <name>/ is created in it. Where that is not possible (Firefox,
@@ -157,7 +157,7 @@ function kindOf(name: string, value: Record<string, unknown>): Kind | undefined 
   if (!isObject(tables)) return undefined;
   const entries = Object.values(tables).filter(isObject);
   if (entries.some((entry) => "x" in entry || "y" in entry)) return "positions";
-  if (entries.some((entry) => "note" in entry || "columns" in entry)) return "notes";
+  if (entries.some((entry) => "note" in entry || "data" in entry || "columns" in entry)) return "meta";
   return undefined;
 }
 
@@ -191,7 +191,7 @@ export async function readFiles(files: File[]): Promise<{ documents: Partial<Doc
 
     const kind = kindOf(name, value);
     if (kind) take(kind, value, name);
-    else errors.push(`${name}: can't tell if it is a schema, positions or notes (name the file after what it is)`);
+    else errors.push(`${name}: can't tell if it is a schema, positions or meta (name the file after what it is)`);
   };
 
   for (const file of files) {

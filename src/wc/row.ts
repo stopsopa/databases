@@ -177,7 +177,7 @@ function build(row: HTMLElement, props: RowProps): Parts {
 }
 
 export function defaultRenderRow<T extends DiagramTypes = DiagramTypes>(props: RowProps<T>, row: HTMLElement) {
-  // here only keys of the base Column are read and set, the metadata passes through untouched
+  // here only keys of the base Column are read and set, `extra` passes through untouched
   const base = props as unknown as RowProps;
   const parts = built.get(row) ?? build(row, base);
   parts.props = base;

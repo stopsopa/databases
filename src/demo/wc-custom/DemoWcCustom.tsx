@@ -8,19 +8,19 @@
  * (see setup() below).
  *
  * The documents are the same files as in the demo "disk" (../files.ts: data/schema.json, data/positions.json,
- * data/notes.json through api.ts), each event is written to its file. On the right they are shown live, each in its tab, behind
+ * data/meta.json through api.ts), each event is written to its file. On the right they are shown live, each in its tab, behind
  * a bar which can be dragged left and right: the layout all demos share, ../split/Split.tsx.
  *
  * The page has two tabs (../page/DemoPage.tsx): the demo, and how to build it from scratch (./HowToWcCustom.tsx).
  *
  * The two checkboxes are the extensions, both on from the start:
- *   "Custom rows"  a function injected as renderRow: the default row + a star kept in the metadata of the column
+ *   "Custom rows"  a function injected as renderRow: the default row + a star kept in `extra` of the column (schema.json)
  *   "Custom css"   css injected into the shadow root through the property `css`
  */
 
 import { useEffect, useRef, useState } from "react";
 import { defaultRenderRow, h, rowExtra } from "../../wc/index.ts";
-import type { DbDiagramElement, DbNotes, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
+import type { DbDiagramElement, DbMeta, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
 import { loadDocuments, saveDocument } from "../files.ts";
 import { DemoPage } from "../page/DemoPage.tsx";
 import { JsonTabs, Split } from "../split/Split.tsx";
@@ -28,11 +28,11 @@ import type { Documents } from "../split/Split.tsx";
 import HowToWcCustom from "./HowToWcCustom.tsx";
 import "./DemoWcCustom.css";
 
-// the type parameter of the element: the metadata of a column is the star
+// the type parameter of the element: `extra` of a column is the star
 type DemoTypes = {
   schema: DbSchema<undefined, { starred?: boolean }>;
   positions: DbPositions;
-  notes: DbNotes;
+  meta: DbMeta;
 };
 
 // The default row + a star. Called on every change with the same element: the star is created once
@@ -40,12 +40,12 @@ const starRow: RowRenderer<DemoTypes> = (props, row) => {
   defaultRenderRow(props, row);
   const extra = rowExtra(row);
   if (!extra) return;
-  const starred = props.meta?.starred === true;
+  const starred = props.extra?.starred === true;
   const star = extra.querySelector("button") ?? extra.appendChild(h("button", { type: "button", class: "star" }, "★"));
   star.classList.toggle("on", starred);
   star.setAttribute("aria-label", starred ? "Remove the star" : "Star the column");
-  // no star: no metadata at all, instead of { starred: false } in every column
-  star.onclick = () => props.onMeta(starred ? undefined : { ...props.meta, starred: true });
+  // no star: no `extra` at all, instead of { starred: false } in every column
+  star.onclick = () => props.onExtra(starred ? undefined : { ...props.extra, starred: true });
 };
 
 // injected into the shadow root: the classes are the ones of src/wc/db-diagram.css
@@ -84,7 +84,7 @@ function setup(
     const { status, ...data } = await loadDocuments();
     diagram.schemas = data.schema;
     diagram.positions = data.positions;
-    diagram.notes = data.notes;
+    diagram.meta = data.meta;
     show(data);
     return status;
   });
@@ -99,9 +99,9 @@ function setup(
       show({ positions });
       enqueue(() => saveDocument("positions", positions));
     }),
-    diagram.on("notes", (notes) => {
-      show({ notes });
-      enqueue(() => saveDocument("notes", notes));
+    diagram.on("meta", (meta) => {
+      show({ meta });
+      enqueue(() => saveDocument("meta", meta));
     }),
   ];
   return () => off.forEach((unsubscribe) => unsubscribe());
@@ -135,7 +135,7 @@ export default function DemoWcCustom() {
               checked={stars}
               onChange={(e) => setStars(e.target.checked)}
             />
-            Custom rows (renderRow + metadata)
+            Custom rows (renderRow + extra of a column)
           </label>
           <label>
             <input

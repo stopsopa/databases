@@ -46,5 +46,5 @@ export type {
   TableProps,
   TableRenderer,
 } from "./types.ts";
-export type { ColumnMetaOf, ColumnOf, TableMetaOf, TableOf } from "./types.ts";
+export type { ColumnDataOf, ColumnExtraOf, ColumnOf, TableDataOf, TableExtraOf, TableOf } from "./types.ts";
 export type * from "./schema.ts";

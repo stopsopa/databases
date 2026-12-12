@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <extra charset="UTF-8" />
     <title>db-diagram</title>
     <style>
       html,
@@ -30,7 +30,7 @@
   </head>
   <body>
     <header>
-      <label><input type="checkbox" id="stars" checked /> Custom rows (renderRow + metadata)</label>
+      <label><input type="checkbox" id="stars" checked /> Custom rows (renderRow + extra of a column)</label>
       <label><input type="checkbox" id="theme" checked /> Custom css (injected into the shadow root)</label>
     </header>
 
@@ -72,28 +72,28 @@
       };
       // both optional. No positions: the tables are laid out in a cascade
       diagram.positions = stored("positions");
-      diagram.notes = stored("notes");
+      diagram.meta = stored("meta");
 
       // ---- out: events. e.detail is the whole document after the change, ready for JSON.stringify()
 
-      for (const name of ["schemas", "positions", "notes"]) {
+      for (const name of ["schemas", "positions", "meta"]) {
         diagram.addEventListener(name, (e) => localStorage.setItem(`db-diagram-${name}`, JSON.stringify(e.detail)));
       }
 
-      // ---- a custom row: the default one + a star, kept in the metadata (`meta`) of the column in the schema
+      // ---- a custom row: the default one + a star, kept in `extra` of the column in the schema
 
       // called on every change with the same element of the row, so the star is created once
       const starRow = (props, row) => {
         defaultRenderRow(props, row);
         const extra = rowExtra(row); // the place the default row has for additions
         if (!extra) return;
-        const starred = props.meta?.starred === true;
+        const starred = props.extra?.starred === true;
         const star =
           extra.querySelector("button") ?? extra.appendChild(h("button", { type: "button", class: "star" }, "★"));
         star.classList.toggle("on", starred);
         star.setAttribute("aria-label", starred ? "Remove the star" : "Star the column");
-        // onMeta() puts the value in the schema and fires the "schemas" event. No star: no metadata at all
-        star.onclick = () => props.onMeta(starred ? undefined : { ...props.meta, starred: true });
+        // onExtra() puts the value in the schema and fires the "schemas" event. No star: no `extra` at all
+        star.onclick = () => props.onExtra(starred ? undefined : { ...props.extra, starred: true });
       };
 
       // ---- custom css: the diagram is a shadow root, the css of the page doesn't reach its inside.

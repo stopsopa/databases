@@ -2,7 +2,7 @@ import { useState } from "react";
 import DbDiagram from "./dbdiagram/DbDiagram.tsx";
 import { formatIssue, validateSchema } from "./wc/schema.ts";
 import type { DbSchema } from "./wc/schema.ts";
-// the extension of this example: the row and the type saying what `meta` of a column is
+// the extension of this example: the row and the type saying what `extra` of a column is
 import StarRow from "./StarRow.tsx";
 import type { DemoTypes } from "./StarRow.tsx";
 import "./App.css";
@@ -46,7 +46,7 @@ export default function App() {
   // the props take objects (what JSON.parse() returns), never JSON text
   const [schema, setSchema] = useState<unknown>(() => stored("schema") ?? STARTER);
   const [positions, setPositions] = useState<unknown>(() => stored("positions"));
-  const [notes, setNotes] = useState<unknown>(() => stored("notes"));
+  const [meta, setMeta] = useState<unknown>(() => stored("meta"));
 
   // the live JSON editor: what the textarea shows, and why it is not applied
   const [text, setText] = useState(() => pretty(schema));
@@ -76,7 +76,7 @@ export default function App() {
           <DbDiagram<DemoTypes>
             schemas={schema}
             positions={positions}
-            notes={notes}
+            meta={meta}
             // every change made in the diagram: the whole document, an object ready for JSON.stringify().
             // Passing back what a callback gave changes nothing in the diagram
             onSchemas={(next) => {
@@ -89,9 +89,9 @@ export default function App() {
               setPositions(next);
               store("positions", next);
             }}
-            onNotes={(next) => {
-              setNotes(next);
-              store("notes", next);
+            onMeta={(next) => {
+              setMeta(next);
+              store("meta", next);
             }}
             // ---- the extension of this example, everything above is the component as it is:
             // a React component drawing a row (not given: the default row), and the css of what it adds

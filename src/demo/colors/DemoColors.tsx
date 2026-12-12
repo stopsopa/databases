@@ -1,17 +1,21 @@
 /**
  * Demo "colors" of the web component <db-diagram> (src/wc/), listed in ../Demos.tsx in the group of demos which EXTEND
  * the component: the standard type of
- * a column extended with metadata of our own, and the rendering of a row overridden to work with it.
+ * a column extended with data of our own kept in the METADATA document (meta.json, next to the notes: the
+ * schema stays as it is), and the rendering of a row overridden to work with it.
  *
- *   the type       every column can carry  meta: { color: "#rrggbb" }      (ColorTypes below)
+ *   the type       the metadata of every column can carry  data: { color: "#rrggbb" }      (ColorTypes below)
  *   the row        colorRow(), given to the element as renderRow: the default row + a color picker.
- *                  The picked color goes to the metadata (props.onMeta) and becomes the background of the row,
+ *                  The picked color goes to the metadata (props.onData) and becomes the background of the row,
  *                  50% transparent
  *
- * So in data/schema.json a colored column looks like this, and that is all the diagram itself knows about it:
- * it carries `meta` along, what it means is decided here.
+ * So in data/meta.json a colored column looks like this, and that is all the diagram itself knows about it:
+ * it carries `data` along (also when the column is renamed), what it means is decided here.
  *
- *   { "name": "email", "type": "varchar(255)", "meta": { "color": "#ff8800" } }
+ *   { "version": 1, "tables": { "users": { "columns": { "email": { "data": { "color": "#ff8800" } } } } } }
+ *
+ * The other place for data of the application, `extra` right in the schema, is shown by ../stars/ and
+ * ../wc-custom/.
  *
  * On the right the three documents are shown live, each in its tab, behind a bar which can be dragged left and
  * right: the layout all demos share, ../split/Split.tsx.
@@ -25,7 +29,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { defaultRenderRow, h, rowExtra, setTip } from "../../wc/index.ts";
-import type { DbDiagramElement, DbNotes, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
+import type { DbDiagramElement, DbMeta, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
 import { loadDocuments, saveDocument } from "../files.ts";
 import { DemoPage } from "../page/DemoPage.tsx";
 import { JsonTabs, Split } from "../split/Split.tsx";
@@ -34,14 +38,14 @@ import HowToColors from "./HowToColors.tsx";
 import "./DemoColors.css";
 
 // what this demo keeps with every column
-type ColumnMeta = { color?: string };
+type ColumnData = { color?: string };
 
-// The type parameter of the element: the standard documents, with the metadata of a column being ours.
-// Tables have no metadata here (undefined).
+// The type parameter of the element: the standard documents, with `data` of a column in the metadata being
+// ours (DbMeta<data of a table, data of a column>). Tables have none here (undefined).
 type ColorTypes = {
-  schema: DbSchema<undefined, ColumnMeta>;
+  schema: DbSchema;
   positions: DbPositions;
-  notes: DbNotes;
+  meta: DbMeta<undefined, ColumnData>;
 };
 
 // the color at 50% of transparency
@@ -64,11 +68,11 @@ const colorRow: RowRenderer<ColorTypes> = (props, row) => {
     clear = extra.appendChild(
       h("button", { type: "button", class: "color-clear", "aria-label": "Remove the color" }, "×"),
     );
-    setTip(picker, "Color of the row (kept in meta.color of the column)");
+    setTip(picker, "Color of the row (kept in data.color of the column, in the metadata)");
     setTip(clear, "Remove the color");
   }
 
-  const color = props.meta?.color;
+  const color = props.data?.color;
   row.style.background = color ? half(color) : "";
   picker.classList.toggle("unset", !color);
   // the input can't be empty: white stands for "no color", the rainbow (css) covers it
@@ -79,12 +83,12 @@ const colorRow: RowRenderer<ColorTypes> = (props, row) => {
   // the listeners are set on every call, so they always work with the current props
   // "input": every move in the picker, only a preview. "change": the picker is done, the color is kept
   picker.oninput = () => (row.style.background = half(picker.value));
-  picker.onchange = () => props.onMeta({ ...props.meta, color: picker.value });
-  // no color: no metadata at all, instead of an empty object in every column
+  picker.onchange = () => props.onData({ ...props.data, color: picker.value });
+  // no color: no data at all, instead of an empty object for every column
   clear.onclick = () => {
-    const rest = { ...props.meta };
+    const rest = { ...props.data };
     delete rest.color;
-    props.onMeta(Object.keys(rest).length ? rest : undefined);
+    props.onData(Object.keys(rest).length ? rest : undefined);
   };
 };
 
@@ -143,13 +147,12 @@ function setup(
     const { status, ...data } = await loadDocuments();
     diagram.schemas = data.schema;
     diagram.positions = data.positions;
-    diagram.notes = data.notes;
+    diagram.meta = data.meta;
     show(data);
     return status;
   });
 
   const off = [
-    // schema is typed: schema.tables[0].columns[0].meta?.color is string | undefined
     diagram.on("schemas", (schema) => {
       show({ schema });
       enqueue(() => saveDocument("schema", schema));
@@ -158,9 +161,10 @@ function setup(
       show({ positions });
       enqueue(() => saveDocument("positions", positions));
     }),
-    diagram.on("notes", (notes) => {
-      show({ notes });
-      enqueue(() => saveDocument("notes", notes));
+    // meta is typed: meta.tables.users?.columns?.email?.data?.color is string | undefined
+    diagram.on("meta", (meta) => {
+      show({ meta });
+      enqueue(() => saveDocument("meta", meta));
     }),
   ];
   return () => off.forEach((unsubscribe) => unsubscribe());
@@ -182,8 +186,8 @@ export default function DemoColors() {
       <div className="demo-colors">
         <header>
           <span>
-            Every row has a color picker: the color is kept in <code>meta.color</code> of the column and painted as the
-            background of the row at 50% of transparency.
+            Every row has a color picker: the color is kept in <code>meta.json</code> (<code>data.color</code> of the
+            column) and painted as the background of the row at 50% of transparency.
           </span>
           <span className="app-status">{status}</span>
         </header>

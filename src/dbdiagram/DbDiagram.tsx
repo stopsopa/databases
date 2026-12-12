@@ -7,10 +7,11 @@
  *   <DbDiagram
  *     schemas={schema}                     // DbSchema: tables, columns, relations (required)
  *     positions={positions}                // DbPositions: where each table is (optional)
- *     notes={notes}                        // DbNotes: a note of each table and column (optional)
+ *     meta={meta}                          // DbMeta: metadata of each table and column, their notes first
+ *                                          // of all (optional)
  *     onSchemas={(next) => ...}            // the new DbSchema, after every change of it made in the UI
  *     onPositions={(next) => ...}          // positions of ALL tables
- *     onNotes={(next) => ...}              // all notes
+ *     onMeta={(next) => ...}               // the whole metadata
  *   />
  *
  * The three props take objects, never JSON text (what JSON.parse() returned). The events give objects, ready
@@ -24,7 +25,8 @@
  *
  * Other props:
  *   renderTable, renderRow   React components drawing a table / a row, to replace how they look and to work with
- *                            the metadata of tables and columns (`meta`, onMeta() in their props). Contracts:
+ *                            what the application keeps with tables and columns (`extra` of the schema with
+ *                            onExtra(), `data` of the metadata with onData(), all in their props). Contracts:
  *                            ./types.ts. Defaults: what the web component draws. See ./TableView.tsx, ./RowView.tsx
  *   renderNote               (note, box) => void: fills the tooltip of a note with plain DOM
  *   css                      css injected into the shadow root of the element: the css of the page doesn't reach
@@ -32,8 +34,8 @@
  *   generateName             () => string, names what "Save" saves
  *   viewPadding, noteMaxWidth, noteMaxHeight, className
  *
- * Type parameter: <DbDiagram<Mine> ...>, Mine describes the three documents and with them the metadata of
- * tables and columns, see ./types.ts.
+ * Type parameter: <DbDiagram<Mine> ...>, Mine describes the three documents and with them `extra`
+ * (schema) and `data` (metadata) of tables and columns, see ./types.ts.
  *
  * Taking it to another project: copy src/wc/ (the web component, needs the npm package interestfor) and
  * src/dbdiagram/ (this wrapper, needs only react and react-dom) next to each other. Nothing to set up in the entry file.
@@ -49,17 +51,17 @@ import type { DbDiagramElement } from "../wc/db-diagram.ts";
 import type { NoteRenderer } from "../wc/types.ts";
 import type { DiagramTypes, RowProps, TableProps } from "./types.ts";
 
-// T: the types of the three documents, with them of the metadata of tables and columns. See ./types.ts
+// T: the types of the three documents, with them of `extra` and `data` of tables and columns. See ./types.ts
 export type DbDiagramProps<T extends DiagramTypes = DiagramTypes> = {
   // the structure: an object (parsed JSON, not the text of it), see DbSchema in ../wc/schema.ts
   schemas: unknown;
   // the positions: an object (parsed JSON), see DbPositions. undefined: cascade layout
   positions?: unknown;
-  // the notes: an object (parsed JSON), see DbNotes. undefined: no notes
-  notes?: unknown;
+  // the metadata (notes, data of the application): an object (parsed JSON), see DbMeta. undefined: none
+  meta?: unknown;
   onSchemas?: (schema: T["schema"]) => void;
   onPositions?: (positions: T["positions"]) => void;
-  onNotes?: (notes: T["notes"]) => void;
+  onMeta?: (meta: T["meta"]) => void;
   // React components rendering one table and one row. Define them outside of the component rendering the
   // diagram. default: what the web component draws
   renderTable?: ComponentType<TableProps<T>>;
@@ -72,8 +74,8 @@ export type DbDiagramProps<T extends DiagramTypes = DiagramTypes> = {
   // <name>.json), of the directory when there are several (<name>/schema.json...).
   // default: the time of saving + "_default_project_name"
   generateName?: () => string;
-  // default: 320 and 240. The biggest size of the tooltip showing a note: a number is pixels, a string any
-  // css length ("30vw", "20em"). A longer note is scrolled inside of the tooltip
+  // default: "50vw" and "none" (no limit). The biggest size of the tooltip showing a note: a number is pixels,
+  // a string any css length ("30vw", "20em"). A note taller than a limit given is scrolled inside of the tooltip
   noteMaxWidth?: number | string;
   noteMaxHeight?: number | string;
   // default: 24. Distance in pixels between the top left corner of the tables and of the component at the start
@@ -116,7 +118,7 @@ export default function DbDiagram<T extends DiagramTypes = DiagramTypes>(props: 
 
     if (props.schemas !== before.schemas) el.schemas = props.schemas;
     if (props.positions !== before.positions) el.positions = props.positions;
-    if (props.notes !== before.notes) el.notes = props.notes;
+    if (props.meta !== before.meta) el.meta = props.meta;
     if (props.css !== before.css) el.css = props.css;
     if (props.renderNote !== before.renderNote) el.renderNote = props.renderNote;
     if (props.generateName && props.generateName !== before.generateName) el.generateName = props.generateName;
@@ -135,7 +137,7 @@ export default function DbDiagram<T extends DiagramTypes = DiagramTypes>(props: 
     const off = [
       el.on("schemas", (schema) => latest.current.onSchemas?.(schema)),
       el.on("positions", (positions) => latest.current.onPositions?.(positions)),
-      el.on("notes", (notes) => latest.current.onNotes?.(notes)),
+      el.on("meta", (meta) => latest.current.onMeta?.(meta)),
     ];
     return () => off.forEach((unsubscribe) => unsubscribe());
   }, []);

@@ -135,7 +135,7 @@ function build(table: HTMLElement, props: TableProps): Parts {
 }
 
 export function defaultRenderTable<T extends DiagramTypes = DiagramTypes>(props: TableProps<T>, table: HTMLElement) {
-  // here only keys of the base Table are read and set, the metadata passes through untouched
+  // here only keys of the base Table are read and set, `extra` passes through untouched
   const base = props as unknown as TableProps;
   const parts = built.get(table) ?? build(table, base);
   parts.props = base;

@@ -2,7 +2,7 @@
  * Where the demos keep the three JSON documents of the diagram. Two cases, recognised when loading:
  *
  *   with the server     xx dev / xx prod: api.ts reads and writes data/schema.json, data/positions.json and
- *                       data/notes.json (GET /api/diagram, PUT /api/<name>, DELETE /api/positions)
+ *                       data/meta.json (GET /api/diagram, PUT /api/<name>, DELETE /api/positions)
  *   static host         GitHub Pages...: there is no /api (404, or something which is not JSON), so the demos
  *                       get the copy of data/*.json which was bundled when building, and nothing is saved:
  *                       changes live as long as the page
@@ -12,7 +12,7 @@
 
 const th = (msg: string) => new Error(`src/demo/files.ts error: ${msg}`);
 
-export type DocumentName = "schema" | "positions" | "notes";
+export type DocumentName = "schema" | "positions" | "meta";
 
 // undefined: there is no such file
 export type Loaded = Record<DocumentName, unknown> & { status: string };
@@ -23,7 +23,7 @@ let detached = false;
 const STATIC = "static page, no server";
 
 // data/*.json as they were when building, each in a chunk loaded only on a static host.
-// A glob (not three imports), because positions.json and notes.json don't have to exist
+// A glob (not three imports), because positions.json and meta.json don't have to exist
 const bundled = import.meta.glob<{ default: unknown }>("../../data/*.json");
 
 async function fromBundle(name: DocumentName): Promise<unknown> {
@@ -52,7 +52,7 @@ export async function loadDocuments(): Promise<Loaded> {
     return {
       schema: data.schema ?? undefined,
       positions: data.positions ?? undefined,
-      notes: data.notes ?? undefined,
+      meta: data.meta ?? undefined,
       status: "loaded from the disk",
     };
   }
@@ -64,7 +64,7 @@ export async function loadDocuments(): Promise<Loaded> {
   return {
     schema: await fromBundle("schema"),
     positions: await fromBundle("positions"),
-    notes: await fromBundle("notes"),
+    meta: await fromBundle("meta"),
     status: `${STATIC}: loaded what was in data/ when it was built`,
   };
 }

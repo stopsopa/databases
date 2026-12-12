@@ -80,7 +80,7 @@ export function Split(props: { children: ReactNode; panel?: ReactNode }) {
 }
 
 // the three documents as they are now. A demo keeps them in its state and merges what an event brought
-export type Documents = { schema?: unknown; positions?: unknown; notes?: unknown };
+export type Documents = { schema?: unknown; positions?: unknown; meta?: unknown };
 
 export function JsonTabs(props: { documents: Documents }) {
   const { documents } = props;
@@ -92,8 +92,8 @@ export function JsonTabs(props: { documents: Documents }) {
       <Tab label="positions.json">
         <pre className="demo-split-json">{pretty(documents.positions) || "no file yet: cascade layout"}</pre>
       </Tab>
-      <Tab label="notes.json">
-        <pre className="demo-split-json">{pretty(documents.notes) || "no file yet: no notes"}</pre>
+      <Tab label="meta.json">
+        <pre className="demo-split-json">{pretty(documents.meta) || "no file yet: no notes, no data"}</pre>
       </Tab>
     </Tabs>
   );

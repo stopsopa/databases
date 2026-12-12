@@ -161,11 +161,11 @@ export function setTableColor(schema: DbSchema, name: string, color: string | un
   });
 }
 
-// undefined removes the metadata
-export function setTableMeta(schema: DbSchema, name: string, meta: unknown): DbSchema {
+// undefined removes it
+export function setTableExtra(schema: DbSchema, name: string, extra: unknown): DbSchema {
   return mapTable(schema, name, (table) => {
-    const next = { ...table, meta };
-    if (meta === undefined) delete next.meta;
+    const next = { ...table, extra };
+    if (extra === undefined) delete next.extra;
     return next;
   });
 }

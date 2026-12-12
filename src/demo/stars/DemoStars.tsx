@@ -3,14 +3,14 @@
  * which EXTEND the component: what the demo "disk" (../disk/DemoDisk.tsx, the component as it is) does, plus
  * two things of our own.
  *
- *   the type       every column can carry  meta: { starred: true }      (DemoTypes of ./StarRow.tsx)
+ *   the type       every column can carry  extra: { starred: true }      (DemoTypes of ./StarRow.tsx)
  *   the row        ./StarRow.tsx, a React component given as renderRow: the default row + a star.
  *                  Its styles go in through the prop `css`, the diagram is a shadow root
  *
  * So in data/schema.json a starred column looks like this, and that is all the diagram itself knows about it:
- * it carries `meta` along, what it means is decided here.
+ * it carries `extra` along, what it means is decided here.
  *
- *   { "name": "email", "type": "varchar(255)", "meta": { "starred": true } }
+ *   { "name": "email", "type": "varchar(255)", "extra": { "starred": true } }
  *
  * The documents are the same files as in the other demos (../files.ts), each callback is written to its file.
  * On the right they are shown live, each in its tab: the layout all demos share, ../split/Split.tsx.
@@ -63,7 +63,7 @@ export default function DemoStars() {
   }, []);
 
   // what a callback of the diagram brought: shown on the right and written to its file
-  const changed = (name: "schema" | "positions" | "notes", value: unknown) => {
+  const changed = (name: "schema" | "positions" | "meta", value: unknown) => {
     setDocuments((all) => ({ ...all, [name]: value }));
     enqueue(() => saveDocument(name, value));
   };
@@ -73,7 +73,7 @@ export default function DemoStars() {
       <div className="demo-stars">
         <header>
           <span>
-            Every row has a star, added by a React component of this demo: it is kept in <code>meta.starred</code> of
+            Every row has a star, added by a React component of this demo: it is kept in <code>extra.starred</code> of
             the column.
           </span>
           <span className="app-status">{status}</span>
@@ -84,11 +84,11 @@ export default function DemoStars() {
             <DbDiagram<DemoTypes>
               schemas={documents.schema}
               positions={documents.positions}
-              notes={documents.notes}
-              // schema is typed: schema.tables[0].columns[0].meta?.starred is boolean | undefined
+              meta={documents.meta}
+              // schema is typed: schema.tables[0].columns[0].extra?.starred is boolean | undefined
               onSchemas={(schema) => changed("schema", schema)}
               onPositions={(positions) => changed("positions", positions)}
-              onNotes={(notes) => changed("notes", notes)}
+              onMeta={(meta) => changed("meta", meta)}
               // the extension: a row and its css
               renderRow={StarRow}
               css={STAR_CSS}

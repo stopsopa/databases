@@ -1,6 +1,6 @@
 /**
  * The "How to build it" tab of the demo "stars" (./DemoStars.tsx): the React component extended with a row and
- * metadata of our own, from scratch, in a new Vite + React project. The code is in ./howto/, see "How to" in
+ * data of our own in the schema, from scratch, in a new Vite + React project. The code is in ./howto/, see "How to" in
  * CONTEXT.md.
  */
 
@@ -18,7 +18,7 @@ export default function HowToStars() {
       lead={
         <>
           This example <strong>extends</strong> the React component <code>&lt;DbDiagram /&gt;</code>: every column can
-          carry data of our own (<code>meta: {"{ starred }"}</code>) and a row written as a React component shows and
+          carry data of our own (<code>extra: {"{ starred }"}</code>) and a row written as a React component shows and
           changes it. The component used as it is, with nothing added, is the demo{" "}
           <a href="../disk/">The React component as it is</a>: start there, it also shows the structure of the schema.
         </>
@@ -38,8 +38,8 @@ export default function HowToStars() {
         </p>
         <ul>
           <li>
-            <code>ColumnMeta</code>: what this application keeps in <code>meta</code> of a column, the place the schema
-            leaves open (the parameter <code>CM</code> of <code>DbSchema&lt;TM, CM&gt;</code>);
+            <code>ColumnExtra</code>: what this application keeps in <code>extra</code> of a column, the place the
+            schema leaves open (the parameter <code>CE</code> of <code>DbSchema&lt;TE, CE&gt;</code>);
           </li>
           <li>
             <code>DemoTypes</code>: gives that type to <code>&lt;DbDiagram /&gt;</code>, from it the props of the row

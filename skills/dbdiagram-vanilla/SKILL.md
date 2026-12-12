@@ -61,7 +61,7 @@ The exports: `DbDiagramElement`, `TAG`, `defaultRenderRow`, `rowExtra`, `editabl
 <!doctype html>
 <html lang="en">
   <head>
-    <meta charset="UTF-8" />
+    <extra charset="UTF-8" />
     <style>
       html,
       body {
@@ -112,7 +112,8 @@ not visible almost always sits in a parent with no height.
 
 ## 3. The three documents
 
-Separate on purpose: the structure is worth versioning, positions change on every drag, notes are a commentary.
+Separate on purpose: the structure is worth versioning, positions change on every drag, and the metadata is
+everything else somebody wants to remember about a table or a column (a note first of all).
 Tables are identified by name, columns by name inside of a table, there are no ids.
 
 ```js
@@ -124,7 +125,7 @@ Tables are identified by name, columns by name inside of a table, there are no i
       name: "users",                       // unique in the schema
       comment: "...",                      // optional
       color: "#2f6fed",                    // optional: any css color, accent of the header
-      meta: { anything: true },            // optional: data of your application, see "Metadata"
+      extra: { anything: true },           // optional: data of your application, see "Data of your own"
       columns: [
         {
           name: "id",                      // unique in the table
@@ -135,7 +136,7 @@ Tables are identified by name, columns by name inside of a table, there are no i
           autoIncrement: true,
           default: 0,                      // optional: string | number | boolean | null (null = DEFAULT NULL)
           comment: "...",
-          meta: { anything: true },
+          extra: { anything: true },
         },
       ],
     },
@@ -166,13 +167,16 @@ Tables are identified by name, columns by name inside of a table, there are no i
   },
 }
 
-// 3. notes (optional): DbNotes
+// 3. meta (optional): DbMeta. The metadata of tables and columns: their notes and data of your application
 {
   version: 1,
   tables: {
     users: {
-      note: { type: "markdown", note: "text of the note" },          // of the table. type: "markdown" | "text"
-      columns: { email: { type: "text", note: "text of the note" } }, // of its columns
+      // of the table itself. Both keys optional
+      note: { type: "markdown", note: "text of the note" },   // written in the diagram. type: "markdown" | "text"
+      data: { anything: true },                               // data of your application, see "Data of your own"
+      // of its columns: the same two keys
+      columns: { email: { note: { type: "text", note: "text of the note" }, data: { anything: true } } },
     },
   },
 }
@@ -180,14 +184,16 @@ Tables are identified by name, columns by name inside of a table, there are no i
 
 - Everything is validated: an invalid document shows the list of problems (with paths) instead of the diagram,
   a change made in the UI which would break the schema is refused with a message.
-- Unknown keys are errors (catches typos). The place for data of your own is `meta`.
-- Names of not existing tables / columns in positions and notes are ignored.
+- Unknown keys are errors (catches typos). The places for data of your own are `extra` (schema) and `data`
+  (meta).
+- Names of not existing tables / columns in positions and meta are ignored. Renaming a table or a column in
+  the UI keeps its positions and its metadata, removing it drops them.
 
 ## 4. Properties, events, methods
 
 | Property                        | What                                                                                                |
 | ------------------------------- | --------------------------------------------------------------------------------------------------- |
-| `schemas`, `positions`, `notes` | the documents. Setting one replaces that document (the undo history stays)                          |
+| `schemas`, `positions`, `meta`  | the documents. Setting one replaces that document (the undo history stays)                          |
 | `renderRow`, `renderTable`      | functions drawing a row / a table, see "Custom rows and tables"                                     |
 | `renderNote`                    | `(note, box) => void`: fills the tooltip of a note. Set it before the documents                     |
 | `css`                           | css for the inside of the element: a string, a `CSSStyleSheet` or an array                          |
@@ -195,9 +201,9 @@ Tables are identified by name, columns by name inside of a table, there are no i
 | `viewPadding`                   | default 24 (attribute `view-padding`): the corner of the tables at the start                        |
 | `noteMaxWidth`, `noteMaxHeight` | default `"50vw"`, `"none"` = no limit (attributes `note-max-width`, `note-max-height`): number = px |
 
-| Event                           | `e.detail`                                                       |
-| ------------------------------- | ---------------------------------------------------------------- |
-| `schemas`, `positions`, `notes` | the whole document after a change made in the UI, a plain object |
+| Event                          | `e.detail`                                                       |
+| ------------------------------ | ---------------------------------------------------------------- |
+| `schemas`, `positions`, `meta` | the whole document after a change made in the UI, a plain object |
 
 The events bubble and cross shadow roots. `const off = diagram.on("schemas", (schema) => ...)` is the same with
 the document as the argument, it returns the function which unsubscribes.
@@ -213,12 +219,12 @@ The element keeps the documents itself: a change made in the UI is drawn at once
 Typical wiring is to load the three documents from the server, set them, and save each one in its event:
 
 ```js
-const { schema, positions, notes } = await (await fetch("/api/diagram")).json();
+const { schema, positions, meta } = await (await fetch("/api/diagram")).json();
 diagram.schemas = schema;
 diagram.positions = positions; // undefined is fine
-diagram.notes = notes;
+diagram.meta = meta;
 
-for (const name of ["schemas", "positions", "notes"]) {
+for (const name of ["schemas", "positions", "meta"]) {
   diagram.addEventListener(name, (e) =>
     fetch(`/api/${name}`, {
       method: "PUT",
@@ -258,10 +264,16 @@ Class names: https://github.com/stopsopa/databases/blob/main/src/wc/db-diagram.c
 `--dbd-header-h`, `--dbd-row-h`, `--dbd-footer-h`, `--dbd-border` nor the heights of rows and headers: the
 lines of relations are calculated from them.
 
-## 6. Metadata + custom rows and tables
+## 6. Data of your own + custom rows and tables
 
-`meta` of a table and of a column is any JSON value of your application. The diagram never reads it, it carries
-it through every change, undo, save and load, and gives it to the function drawing the table / the row.
+The diagram can carry data of your application with every table and every column, in two places. It never reads
+or validates it, it carries it through every change, renaming, undo, save and load, and gives it to the function
+drawing the table / the row:
+
+| Where                                       | In `props`    | Changed with      | Use it for                                    |
+| ------------------------------------------- | ------------- | ----------------- | --------------------------------------------- |
+| `extra` of a table / a column, in `schemas` | `props.extra` | `props.onExtra()` | what belongs to the structure of the database |
+| `data` of a table / a column, in `meta`     | `props.data`  | `props.onData()`  | everything else (next to the note)            |
 
 `renderRow(props, row)` fills `row`, the element of one row. The diagram creates and owns that element and calls
 the function again on every change with the same element: create your content once, then update it.
@@ -269,17 +281,18 @@ the function again on every change with the same element: create your content on
 ```js
 import { defaultRenderRow, rowExtra, h } from "https://stopsopa.github.io/databases/cdn/db-diagram.js";
 
-// the default row + a star kept in the metadata of the column: { name: "email", ..., meta: { starred: true } }
+// the default row + a star kept in `extra` of the column, in the schema: { name: "email", ..., extra: { starred: true } }
 diagram.renderRow = (props, row) => {
   defaultRenderRow(props, row);
   const extra = rowExtra(row); // the place the default row has for additions
   if (!extra) return;
-  const starred = props.meta?.starred === true;
+  const starred = props.extra?.starred === true;
   const star = extra.querySelector("button") ?? extra.appendChild(h("button", { type: "button", class: "star" }, "★"));
   star.classList.toggle("on", starred);
   star.setAttribute("aria-label", starred ? "Remove the star" : "Star the column");
-  // puts the value in the schema and fires the "schemas" event. undefined removes the metadata
-  star.onclick = () => props.onMeta(starred ? undefined : { ...props.meta, starred: true });
+  // puts the value in the schema and fires the "schemas" event. undefined removes it.
+  // The same in the metadata: props.data, props.onData(), fires the "meta" event
+  star.onclick = () => props.onExtra(starred ? undefined : { ...props.extra, starred: true });
 };
 
 // what was added lives in the shadow root: its styles go through `css`
@@ -288,19 +301,22 @@ diagram.css = `.star { border: 0; background: none; color: var(--dbd-line); } .s
 diagram.renderRow = undefined; // back to the default row
 ```
 
-| `props` of `renderRow`                   | What                                                                |
-| ---------------------------------------- | ------------------------------------------------------------------- |
-| `table`, `column`, `index`               | the table, the column, its position in the table                    |
-| `meta`, `note`                           | `column.meta`, the note of the column                               |
-| `sorting`                                | true while the column is being dragged                              |
-| `onUpdate(patch)`                        | changes the column, keys set to `undefined` are removed             |
-| `onMeta(meta)`, `onRemove()`, `onNote()` | set the metadata, remove the column, open the dialog of the note    |
-| `onStartLink(e)`, `onStartSort(e)`       | for `pointerdown` of handles of your own: draw a relation / reorder |
+| `props` of `renderRow`             | What                                                                |
+| ---------------------------------- | ------------------------------------------------------------------- |
+| `table`, `column`, `index`         | the table, the column, its position in the table                    |
+| `extra`                            | `column.extra` (schema)                                             |
+| `note`, `data`                     | the note of the column and its `data` (meta)                        |
+| `sorting`                          | true while the column is being dragged                              |
+| `onUpdate(patch)`                  | changes the column, keys set to `undefined` are removed             |
+| `onExtra(extra)`, `onData(data)`   | set `extra` / `data`, `undefined` removes it                        |
+| `onRemove()`, `onNote()`           | remove the column, open the dialog of the note                      |
+| `onStartLink(e)`, `onStartSort(e)` | for `pointerdown` of handles of your own: draw a relation / reorder |
 
 `renderTable(props, table)` works the same way for a table: `defaultRenderTable(props, table)` +
-`tableExtra(table)` (the place for additions in the header). Its `props`: `table`, `meta`, `note`, `at`,
-`dragging`, `palette`, `rows` (the element with the rows: a table of your own has to put it inside),
-`onRename(name)`, `onColor(color)`, `onMeta(meta)`, `onRemove()`, `onAddColumn()`, `onNote()`.
+`tableExtra(table)` (the place for additions in the header). Its `props`: `table`, `extra`, `note`,
+`data`, `at`, `dragging`, `palette`, `rows` (the element with the rows: a table of your own has to put it
+inside), `onRename(name)`, `onColor(color)`, `onExtra(extra)`, `onData(data)`, `onRemove()`, `onAddColumn()`,
+`onNote()`.
 
 Every `on...()` is one operation of the diagram: validated, undoable, reported through the event.
 
@@ -320,14 +336,19 @@ npm install interestfor   # the one package it needs: the polyfill of its toolti
 
 ```ts
 import { defaultRenderRow, rowExtra, h } from "./wc/index.ts"; // registers <db-diagram>
-import type { DbDiagramElement, DbSchema, DbPositions, DbNotes, RowRenderer } from "./wc/index.ts";
+import type { DbDiagramElement, DbSchema, DbPositions, DbMeta, RowRenderer } from "./wc/index.ts";
 
-// optional: the types of the metadata. DbSchema<meta of a table, meta of a column>
-type Mine = { schema: DbSchema<undefined, { starred?: boolean }>; positions: DbPositions; notes: DbNotes };
+// optional: the types of your data. DbSchema<extra of a table, extra of a column>,
+// DbMeta<data of a table, data of a column>
+type Mine = {
+  schema: DbSchema<undefined, { starred?: boolean }>;
+  positions: DbPositions;
+  meta: DbMeta<undefined, { color?: string }>;
+};
 
 const diagram = document.querySelector<DbDiagramElement<Mine>>("db-diagram")!;
 const starRow: RowRenderer<Mine> = (props, row) => {
-  /* props.meta is typed */
+  /* props.extra and props.data are typed */
 };
 ```
 

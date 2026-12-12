@@ -8,7 +8,7 @@
  *   function OwnedTable(props: TableProps<Mine>) {
  *     return (
  *       <TableView<Mine> {...props}>
- *         <small onClick={() => props.onMeta({ owner: "me" })}>{props.meta?.owner ?? "nobody"}</small>
+ *         <small onClick={() => props.onExtra({ owner: "me" })}>{props.extra?.owner ?? "nobody"}</small>
  *       </TableView>
  *     );
  *   }

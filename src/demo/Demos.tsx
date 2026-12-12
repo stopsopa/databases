@@ -33,7 +33,7 @@ type Demo = {
 
 // The home page lists the demos in groups, which are levels: first the component used as it is, only then
 // what can be added to it. A demo of the first group adds nothing of its own to the component (no custom
-// row / table, no css, no metadata): the moment it does, it belongs to the second one.
+// row / table, no css, no data of its own in the schema or in the metadata): the moment it does, it belongs to the second one.
 // Inside of a group: the web component first, the React component after it, because <DbDiagram /> is
 // a wrapper of <db-diagram>, the web component is the thing itself.
 type Group = {
@@ -61,22 +61,24 @@ const GROUPS: Group[] = [
   },
   {
     title: "Extending the component",
-    lead: "The next level. These are examples where we extend the component: data of our own in the schema (metadata), rows drawn by our code, css of our own.",
+    lead: "The next level. These are examples where we extend the component: data of our own in the schema (extra) or in the metadata (data), rows drawn by our code, css of our own.",
     demos: [
       {
         slug: "wc-custom",
-        title: "The web component extended: a custom row and custom css injected, in plain JavaScript",
+        title:
+          "The web component extended: a star in schema.json (extra of a column), a custom row and custom css, in plain JavaScript",
         component: lazy(() => import("./wc-custom/DemoWcCustom.tsx")),
       },
       {
         slug: "colors",
         title:
-          "The web component extended, with TypeScript: a typed color in the metadata of a column, picked in a custom row",
+          "The web component extended, with TypeScript: a typed color in meta.json (data of a column), picked in a custom row",
         component: lazy(() => import("./colors/DemoColors.tsx")),
       },
       {
         slug: "stars",
-        title: "The React component extended: a star in the metadata of a column, a row written as a React component",
+        title:
+          "The React component extended: a star in schema.json (extra of a column), a row written as a React component",
         component: lazy(() => import("./stars/DemoStars.tsx")),
       },
     ],

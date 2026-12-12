@@ -14,24 +14,15 @@
         {
           "name": "email",
           "type": "varchar(255)",
-          "unique": true,
-          "meta": {
-            "color": "#773737"
-          }
+          "unique": true
         },
         {
           "name": "name",
-          "type": "varchar(120)",
-          "meta": {
-            "color": "#1d4441"
-          }
+          "type": "varchar(120)"
         },
         {
           "name": "created_at",
-          "type": "datetime",
-          "meta": {
-            "color": "#ffffff"
-          }
+          "type": "datetime"
         }
       ]
     },
@@ -138,18 +129,12 @@
         {
           "name": "user_id",
           "type": "int",
-          "primaryKey": true,
-          "meta": {
-            "color": "#691c1c"
-          }
+          "primaryKey": true
         },
         {
           "name": "bio",
           "type": "text",
-          "nullable": true,
-          "meta": {
-            "color": "#ffffff"
-          }
+          "nullable": true
         }
       ],
       "color": "#667593"

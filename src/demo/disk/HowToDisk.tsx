@@ -12,7 +12,7 @@ import main from "./howto/main.tsx?raw";
 import schemaSource from "../../wc/schema.ts?raw";
 
 // The types of the schema document cut out of the real src/wc/schema.ts (from VERSION to the end of DbSchema),
-// so what is shown can't get out of date. The rest of that file (positions, notes, validators) is left out.
+// so what is shown can't get out of date. The rest of that file (positions, metadata, validators) is left out.
 const FROM = "export const VERSION";
 const TO = "export type Point";
 const schemaTypes = schemaSource.slice(schemaSource.indexOf(FROM), schemaSource.indexOf(TO));
@@ -46,8 +46,8 @@ export default function HowToDisk() {
           columns, all referred to by name.
         </p>
         <p>
-          The one place left open for an application is <code>meta</code> of a table and of a column (the type
-          parameters <code>TM</code> and <code>CM</code>). This example doesn't use it: it adds no types of its own.
+          The one place left open for an application is <code>extra</code> of a table and of a column (the type
+          parameters <code>TE</code> and <code>CE</code>). This example doesn't use it: it adds no types of its own.
         </p>
         <Code
           file="src/wc/schema.ts: types of the component, a part of the file"
@@ -59,7 +59,7 @@ export default function HowToDisk() {
         <p>
           Replace <code>src/App.tsx</code> of the template. It imports the type <code>DbSchema</code> shown above for
           its starter schema. The three documents are props (objects, not JSON text), every change made in the diagram
-          comes back through <code>onSchemas</code>, <code>onPositions</code> and <code>onNotes</code>.
+          comes back through <code>onSchemas</code>, <code>onPositions</code> and <code>onMeta</code>.
         </p>
         <Code file="src/App.tsx" lang="tsx" value={app} />
       </Step>

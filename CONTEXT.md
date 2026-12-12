@@ -38,7 +38,7 @@ Repository: https://github.com/stopsopa/databases
 - **A demo either uses the component as it is or extends it, never both** (the user asked for it on
   2026-12-12): the home page lists the demos in two groups which are levels, "The component as it is" first,
   "Extending the component" second. A demo of the first group adds nothing of its own: no `renderRow` /
-  `renderTable` / `renderNote`, no `css`, no `meta`, no type parameter, not even behind a checkbox which is off.
+  `renderTable` / `renderNote`, no `css`, no `extra`, no `data`, no type parameter, not even behind a checkbox which is off.
   Anything like that is a demo of the second group, and its page and its "How to build it" tab say that it is
   an extension and name what is the component and what is added. See "The demos which exist".
 - **The lists of downloaded files in the "How to build it" tabs have to match reality** (the user asked for it
@@ -88,7 +88,7 @@ src/
     files.ts          load / save of the JSON documents: api.ts, or the bundled copy on a static host
     disk/DemoDisk.tsx the React component as it is: loads/saves the JSON files through api.ts
     wc/DemoWc.tsx     the web component as it is, used with plain DOM
-    stars/            extending: the React component with metadata and a React custom row
+    stars/            extending: the React component with `extra` in the schema and a React custom row
     wc-custom/        extending: the web component with a custom row and custom css
     colors/           extending: the web component with an extended type and a custom row
     page/             DemoPage.tsx (the two tabs of every demo page), HowTo.tsx + Code.tsx (the second tab)
@@ -145,9 +145,9 @@ in plain TypeScript with no framework (one npm package: the `interestfor` polyfi
 | `tips.ts`               | `TIPS` (texts) and `setTip()`: writes the markup of the tooltip skill for an element.              |
 | `icons.ts`              | `icon(name)`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.                |
 | `dom.ts`                | `h()` / `s()` to create html / svg elements, `keyed()` to keep a list of children in sync.         |
-| `schema.ts`             | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbNotes`) as types + validators.       |
+| `schema.ts`             | The spec of the JSON documents (`DbSchema`, `DbPositions`, `DbMeta`) as types + validators.        |
 | `layout.ts`             | Pure geometry: cascade layout, bounding corner, lines of relations and the points they are led by. |
-| `notes.ts`              | Pure functions for the notes document (`DbNotes`): get, set, rename, prune.                        |
+| `meta.ts`               | Pure functions for the metadata document (`DbMeta`): notes and data, get, set, rename, prune.      |
 | `edit.ts`               | Pure functions for every change of the schema the UI can make.                                     |
 | `io.ts`, `zip.ts`       | "Save" / "Load": the documents as files of the user (separate, zip, combined), a minimal zip.      |
 | `react.d.ts`            | Declares the `<db-diagram>` tag for JSX. Types only, projects without React can delete it.         |
@@ -164,15 +164,15 @@ in plain TypeScript with no framework (one npm package: the `interestfor` polyfi
 
 The interface of the element (details: top comment of `src/wc/db-diagram.ts`):
 
-| What                | Web component                                                       | React wrapper                         |
-| ------------------- | ------------------------------------------------------------------- | ------------------------------------- |
-| documents in        | properties `schemas`, `positions`, `notes` (objects, not JSON text) | props of the same names               |
-| documents out       | events `schemas`, `positions`, `notes` (`e.detail`), or `el.on()`   | `onSchemas`, `onPositions`, `onNotes` |
-| custom table / row  | properties `renderTable`, `renderRow`: `(props, element) => void`   | the same props, React components      |
-| custom note tooltip | property `renderNote`: `(note, box) => void`                        | prop `renderNote`                     |
-| custom css          | property `css` (string / `CSSStyleSheet` / array), `--dbd-*`, parts | prop `css`                            |
-| options             | `generateName`, `viewPadding`, `noteMaxWidth`, `noteMaxHeight`      | props of the same names               |
-| methods             | `undo()`, `redo()`, `fit()`, `save(format)`, `load(files)`          | not exposed                           |
+| What                | Web component                                                       | React wrapper                        |
+| ------------------- | ------------------------------------------------------------------- | ------------------------------------ |
+| documents in        | properties `schemas`, `positions`, `meta` (objects, not JSON text)  | props of the same names              |
+| documents out       | events `schemas`, `positions`, `meta` (`e.detail`), or `el.on()`    | `onSchemas`, `onPositions`, `onMeta` |
+| custom table / row  | properties `renderTable`, `renderRow`: `(props, element) => void`   | the same props, React components     |
+| custom note tooltip | property `renderNote`: `(note, box) => void`                        | prop `renderNote`                    |
+| custom css          | property `css` (string / `CSSStyleSheet` / array), `--dbd-*`, parts | prop `css`                           |
+| options             | `generateName`, `viewPadding`, `noteMaxWidth`, `noteMaxHeight`      | props of the same names              |
+| methods             | `undo()`, `redo()`, `fit()`, `save(format)`, `load(files)`          | not exposed                          |
 
 How it works:
 
@@ -194,21 +194,32 @@ How it works:
   on every change with the same element. Defaults: `table.ts`, `row.ts`. A custom one usually calls the default
   and adds to `tableExtra(el)` / `rowExtra(el)`. The heights from `layout.ts` have to be kept. In React the
   wrapper turns these calls into portals rendering the given component into that element.
-- Metadata: a table and a column of the schema can carry `meta`, any JSON value of the application. The
-  diagram never reads or validates what is in it, it carries it through every operation (edits in `edit.ts`
-  spread what they don't know), undo, save and load. Renderers get `meta` and `onMeta()`.
+- **The three documents, three channels** (the user defined it on 2026-12-12): `schema` is the structure
+  (tables, columns, relations), `positions` the layout, `meta` the metadata: everything else kept about a table
+  or a column. Notes are the first, built-in use of the metadata, not a document of their own: the document was
+  called `notes` (`DbNotes`, `notes.json`, event `notes`, `onNotes`) before that day, don't bring the name back.
+- Data of the application, two places. The diagram never reads or validates either, it carries them through
+  every operation, undo, save and load, and gives them to the renderers:
+  - `extra` of a table / a column **in the schema** (`props.extra`, `props.onExtra()`, edits in `edit.ts` spread
+    what they don't know). It shows that the schema itself can be extended. Called `meta` before 2026-12-12;
+  - `data` of a table / a column **in the metadata** (`props.data`, `props.onData()`, functions of `meta.ts`).
+    It follows renaming and is dropped with the table / the column, like notes.
 - Generic: `DbDiagramElement<T>` / `<DbDiagram<T>>` where `T extends DiagramTypes = { schema: DbSchema;
-positions: DbPositions; notes: DbNotes }`. `DbSchema<TableMeta, ColumnMeta>` types `meta`, and from `T` follow
+positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` types `extra`,
+  `DbMeta<TableData, ColumnData>` types `data`, and from `T` follow
   the types of the events and of the props of the renderers. Inside, the element works on the base types.
-- Every change of the documents goes through `change(schema, positions, notes)` in `db-diagram.ts` (null: not
+- Every change of the documents goes through `change(schema, positions, meta)` in `db-diagram.ts` (null: not
   changed): it validates, records one step of the undo / redo history (a snapshot of all three documents) and
   fires the events. A new operation has to go through it too.
 - Tables and columns are identified by name, there are no ids. Renaming cascades to relations, positions and
-  notes, removing drops what belonged to the removed thing from all three documents.
+  meta, removing drops what belonged to the removed thing from all three documents.
 - `DbPositions.tables[name]` is `{ x, y, bezier? }`. `bezier` holds the points the lines of relations are led
   through by hand, kept on the table with the foreign key: `[{ column, to: { table, column }, points: [{ x, y }] }]`,
   absolute canvas coordinates. Points follow a table being dragged (`shiftRoutes()` in `layout.ts`).
-- `DbNotes.tables[name]` is `{ note?, columns?: { [column]: note } }`, a note is `{ type, note }` (both strings).
+- `DbMeta.tables[name]` is `{ note?, data?, columns?: { [column]: { note?, data? } } }`: namespaced, the keys of
+  the component (`note`) and what belongs to the application (`data`) are kept apart, a new built-in use of the
+  metadata gets a key of its own next to `note`. Entries with nothing in them are not kept. A note is
+  `{ type, note }` (both strings).
   Written in the modal dialog of `note.ts`: `type` is picked from `NOTE_TYPES` in `schema.ts` (`markdown`,
   `text`; the spec accepts any string). Saving an empty text removes the note.
 - A column has `default` (optional, any of string, number, boolean, null), independent from `nullable`.
@@ -316,7 +327,7 @@ Inside of the first tab every demo shows the diagram and its three documents wit
 import { JsonTabs, Split } from "../split/Split.tsx";
 import type { Documents } from "../split/Split.tsx";
 
-const [documents, setDocuments] = useState<Documents>({}); // { schema?, positions?, notes? }
+const [documents, setDocuments] = useState<Documents>({}); // { schema?, positions?, meta? }
 // merge what was loaded and what every event of the diagram brings:
 //   setDocuments((all) => ({ ...all, schema }))
 
@@ -330,7 +341,7 @@ const [documents, setDocuments] = useState<Documents>({}); // { schema?, positio
   (pointer events on `window`, limits `PANEL_MIN` / `DIAGRAM_MIN`, the width is state of `<Split>`). No panel
   given (`undefined` / `null` / `false`): no bar, the diagram takes all the room.
 - The panel is always `<Tabs>` of the `vanilla-tabs` skill, one tab per file: `schema.json`, `positions.json`,
-  `notes.json`. `<JsonTabs documents />` is the ready one, read only (every demo but `disk`).
+  `meta.json`. `<JsonTabs documents />` is the ready one, read only (every demo but `disk`).
 - A demo where the JSON is edited gives tabs of its own with the same labels (`disk`: a textarea in each, a dot
   in the label marks a text which is not valid). `pretty.ts` is the JSON to text function they share.
 - `Split.css` makes the tabs fill the panel and the open one scroll. It only sets the height and the second row
@@ -338,13 +349,13 @@ const [documents, setDocuments] = useState<Documents>({}); // { schema?, positio
 
 #### The demos which exist
 
-| Demo        | Group     | Directory             | What it shows                                                                                        |
-| ----------- | --------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
-| `disk`      | as it is  | `src/demo/disk/`      | The React component: documents in files on the disk (`api.ts`), editable JSON in the tabs.           |
-| `wc`        | as it is  | `src/demo/wc/`        | The web component used with plain DOM: properties in, events out.                                    |
-| `stars`     | extending | `src/demo/stars/`     | The React component + `meta.starred` of a column and a React custom row (`StarRow.tsx`), prop `css`. |
-| `wc-custom` | extending | `src/demo/wc-custom/` | The web component + `renderRow` (a star) and `css` (styles of the star, a theme), plain JavaScript.  |
-| `colors`    | extending | `src/demo/colors/`    | The web component with an extended type: `meta.color` of a column, a custom row with a color picker. |
+| Demo        | Group     | Directory             | What it shows                                                                                         |
+| ----------- | --------- | --------------------- | ----------------------------------------------------------------------------------------------------- |
+| `disk`      | as it is  | `src/demo/disk/`      | The React component: documents in files on the disk (`api.ts`), editable JSON in the tabs.            |
+| `wc`        | as it is  | `src/demo/wc/`        | The web component used with plain DOM: properties in, events out.                                     |
+| `stars`     | extending | `src/demo/stars/`     | The React component + `extra.starred` of a column and a React custom row (`StarRow.tsx`), prop `css`. |
+| `wc-custom` | extending | `src/demo/wc-custom/` | The web component + `renderRow` (a star) and `css` (styles of the star, a theme), plain JavaScript.   |
+| `colors`    | extending | `src/demo/colors/`    | The web component with typed `data.color` of a column in `meta.json`, a custom row with a picker.     |
 
 Inside of a group the demos of the web component come first and the React ones after them (the user asked for
 it on 2026-12-12): `<DbDiagram />` is a wrapper, the web component is the thing itself. So the home page lists
@@ -418,9 +429,9 @@ Never the `title` attribute. In `src/wc/` tooltips are the ones of the `popover-
 - The Save / Load menus are a `<button popovertarget>` + `<ul popover="auto">` in the same shadow root: native.
 
 The demos keep the three documents in three files, `data/schema.json`, `data/positions.json` and
-`data/notes.json` (the last two don't have to exist: no table was moved / no note was written), through
+`data/meta.json` (the last two don't have to exist: no table was moved / no note was written), through
 `src/demo/files.ts` (`loadDocuments()`, `saveDocument(name, value)`, `removePositions()`), which talks to `api.ts`:
-`GET /api/diagram`, `PUT /api/schema`, `PUT /api/positions`, `PUT /api/notes`, `DELETE /api/positions` (env var
+`GET /api/diagram`, `PUT /api/schema`, `PUT /api/positions`, `PUT /api/meta`, `DELETE /api/positions` (env var
 `DATA_DIR` moves the directory). `schema.ts` is imported by node too (`api.ts` validates what it
 writes), so it has to stay free of DOM and of not erasable syntax.
 

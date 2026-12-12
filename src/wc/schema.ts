@@ -5,15 +5,17 @@
  *   2. DbPositions - layout: top left corner of every table on the canvas and the points the lines of
  *                    relations are led through
  *
- *   3. DbNotes     - notes: one optional note { type, note } for each table and for each column
+ *   3. DbMeta      - metadata of each table and of each column: { note?, data? }. `note` is the note written
+ *                    in the diagram, `data` anything the application wants to keep there
  *
  * They are deliberately separate documents: structure is the thing worth reviewing and versioning,
- * positions are noise which changes on every drag, notes are a commentary which doesn't belong to the database.
+ * positions are noise which changes on every drag, metadata is everything else somebody wants to remember about
+ * a table or a column (a note first of all) which doesn't belong to the structure of the database.
  *
  * Tables are identified by name, columns by name inside of a table. Relations and positions refer to them by
  * these names, there are no artificial ids, so the JSON stays writable by hand.
  *
- * The types below are the specification, validateSchema() / validatePositions() / validateNotes() check unknown data
+ * The types below are the specification, validateSchema() / validatePositions() / validateMeta() check unknown data
  * (parsed JSON) against it at runtime and return every problem found with its path:
  *
  *   const result = validateSchema(JSON.parse(text));
@@ -26,8 +28,9 @@
  *   const schema = assertSchema(JSON.parse(text)); // the same, but throws listing all issues
  *
  * Besides the shape, validateSchema() checks the integrity: unique names of tables and columns, relations
- * pointing to existing columns, no duplicated relations. Unknown keys are reported (catches typos), the place
- * for data of your own is `meta` of a table and of a column.
+ * pointing to existing columns, no duplicated relations. Unknown keys are reported (catches typos). There are
+ * two places for data of your own: `extra` of a table and of a column in the schema (for what belongs to the
+ * structure), and `data` in the metadata document (for everything else).
  *
  * No dependencies and only erasable TypeScript syntax: this module is imported by the browser code and
  * by node directly (api.ts), keep it that way.
@@ -41,8 +44,8 @@ export const REFERENTIAL_ACTIONS = ["cascade", "restrict", "set null", "no actio
 export type RelationKind = (typeof RELATION_KINDS)[number];
 export type ReferentialAction = (typeof REFERENTIAL_ACTIONS)[number];
 
-// M: the type of the metadata, see `meta`
-export type Column<M = unknown> = {
+// E: the type of what the application adds to a column, see `extra`
+export type Column<E = unknown> = {
   // unique inside of the table
   name: string;
   // free text, as you would write it in SQL: "int", "varchar(255)", "decimal(10,2)"
@@ -59,23 +62,24 @@ export type Column<M = unknown> = {
   // null is a value too (DEFAULT NULL), it is not the same as the key missing
   default?: string | number | boolean | null;
   comment?: string;
-  // Metadata: anything the application using the diagram wants to keep with the column, any JSON value.
-  // The diagram doesn't read it and doesn't validate what is in it, it only carries it along (through every
-  // change, undo, save and load) and gives it to the function rendering the row. Its type is the type
-  // parameter, see ./types.ts
-  meta?: M;
+  // The schema extended: anything the application using the diagram wants to keep with the column right in
+  // the schema, any JSON value. The diagram doesn't read it and doesn't validate what is in it, it only
+  // carries it along (through every change, undo, save and load) and gives it to the function rendering the
+  // row. Its type is the type parameter, see ./types.ts.
+  // Not to be confused with the metadata document (DbMeta below), which is a separate file
+  extra?: E;
 };
 
-// TM: the type of the metadata of the table, CM: of its columns
-export type Table<TM = unknown, CM = unknown> = {
+// TE: the type of `extra` of the table, CE: of its columns
+export type Table<TE = unknown, CE = unknown> = {
   // unique in the schema
   name: string;
-  columns: Column<CM>[];
+  columns: Column<CE>[];
   comment?: string;
   // any css color, accent of the header of the table
   color?: string;
-  // metadata of the table, the same as Column.meta
-  meta?: TM;
+  // what the application adds to the table, the same as Column.extra
+  extra?: TE;
 };
 
 export type ColumnRef = {
@@ -96,12 +100,12 @@ export type Relation = {
   onUpdate?: ReferentialAction;
 };
 
-// TM, CM: the types of the metadata of tables and of columns
-export type DbSchema<TM = unknown, CM = unknown> = {
+// TE, CE: the types of `extra` of tables and of columns
+export type DbSchema<TE = unknown, CE = unknown> = {
   // optional link to a JSON Schema for editors, ignored
   $schema?: string;
   version: typeof VERSION;
-  tables: Table<TM, CM>[];
+  tables: Table<TE, CE>[];
   relations: Relation[];
 };
 
@@ -145,19 +149,29 @@ export type Note = {
   note: string;
 };
 
-export type TableNotes = {
-  // note of the table itself
+// The metadata of one column, and of a table itself. D: the type of `data`
+export type ColumnMeta<D = unknown> = {
+  // the note written in the diagram: the one use of the metadata the component implements itself
   note?: Note;
-  // name of the column -> its note
-  columns?: Record<string, Note>;
+  // Anything the application wants to keep here, any JSON value. The diagram doesn't read it and doesn't
+  // validate what is in it, it only carries it along (through every change, renaming, undo, save and load)
+  // and gives it to the functions rendering tables and rows. Its type is the type parameter, see ./types.ts
+  data?: D;
 };
 
-export type DbNotes = {
+// TD: the type of `data` of the table, CD: of its columns
+export type TableMeta<TD = unknown, CD = unknown> = ColumnMeta<TD> & {
+  // name of the column -> its metadata
+  columns?: Record<string, ColumnMeta<CD>>;
+};
+
+// TD, CD: the types of `data` of tables and of columns
+export type DbMeta<TD = unknown, CD = unknown> = {
   $schema?: string;
   version: typeof VERSION;
-  // name of the table -> its notes. Tables and columns without a note are not listed,
+  // name of the table -> its metadata. Tables and columns with nothing to keep are not listed,
   // names of not existing tables and columns are ignored.
-  tables: Record<string, TableNotes>;
+  tables: Record<string, TableMeta<TD, CD>>;
 };
 
 export type Issue = {
@@ -268,9 +282,19 @@ function checker() {
   return { issues, add, object, string, name, boolean, number, oneOf, array, version };
 }
 
-// "meta" is allowed and that is all what is checked about it: its content belongs to the application
-const COLUMN_KEYS = ["name", "type", "primaryKey", "nullable", "unique", "autoIncrement", "default", "comment", "meta"];
-const TABLE_KEYS = ["name", "columns", "comment", "color", "meta"];
+// "extra" is allowed and that is all what is checked about it: its content belongs to the application
+const COLUMN_KEYS = [
+  "name",
+  "type",
+  "primaryKey",
+  "nullable",
+  "unique",
+  "autoIncrement",
+  "default",
+  "comment",
+  "extra",
+];
+const TABLE_KEYS = ["name", "columns", "comment", "color", "extra"];
 const RELATION_KEYS = ["from", "to", "name", "kind", "onDelete", "onUpdate"];
 
 export function validateSchema(input: unknown): Result<DbSchema> {
@@ -411,7 +435,7 @@ export function validatePositions(input: unknown): Result<DbPositions> {
   return c.issues.length ? { ok: false, issues: c.issues } : { ok: true, value: input as DbPositions };
 }
 
-export function validateNotes(input: unknown): Result<DbNotes> {
+export function validateMeta(input: unknown): Result<DbMeta> {
   const c = checker();
 
   if (!c.object(input, "", ["$schema", "version", "tables"])) return { ok: false, issues: c.issues };
@@ -419,10 +443,12 @@ export function validateNotes(input: unknown): Result<DbNotes> {
   c.string(input, "$schema", "", true);
   c.version(input, "");
 
-  const note = (value: unknown, path: string) => {
-    if (!c.object(value, path, ["type", "note"])) return;
-    c.string(value, "type", path);
-    c.string(value, "note", path);
+  // { note?, data? }: `data` is allowed and that is all what is checked about it
+  const entry = (value: Obj, path: string) => {
+    if (value.note === undefined) return;
+    if (!c.object(value.note, `${path}.note`, ["type", "note"])) return;
+    c.string(value.note, "type", `${path}.note`);
+    c.string(value.note, "note", `${path}.note`);
   };
 
   const tables = input.tables;
@@ -432,22 +458,23 @@ export function validateNotes(input: unknown): Result<DbNotes> {
   } else if (!isObject(tables)) {
     c.add("tables", `expected object, got ${describe(tables)}`);
   } else {
-    for (const [name, entry] of Object.entries(tables)) {
+    for (const [name, table] of Object.entries(tables)) {
       const path = `tables[${JSON.stringify(name)}]`;
-      if (!c.object(entry, path, ["note", "columns"])) continue;
-      if (entry.note !== undefined) note(entry.note, `${path}.note`);
-      if (entry.columns === undefined) continue;
-      if (!isObject(entry.columns)) {
-        c.add(`${path}.columns`, `expected object, got ${describe(entry.columns)}`);
+      if (!c.object(table, path, ["note", "data", "columns"])) continue;
+      entry(table, path);
+      if (table.columns === undefined) continue;
+      if (!isObject(table.columns)) {
+        c.add(`${path}.columns`, `expected object, got ${describe(table.columns)}`);
         continue;
       }
-      for (const [column, value] of Object.entries(entry.columns)) {
-        note(value, `${path}.columns[${JSON.stringify(column)}]`);
+      for (const [column, value] of Object.entries(table.columns)) {
+        const cpath = `${path}.columns[${JSON.stringify(column)}]`;
+        if (c.object(value, cpath, ["note", "data"])) entry(value, cpath);
       }
     }
   }
 
-  return c.issues.length ? { ok: false, issues: c.issues } : { ok: true, value: input as DbNotes };
+  return c.issues.length ? { ok: false, issues: c.issues } : { ok: true, value: input as DbMeta };
 }
 
 function assert<T>(what: string, result: Result<T>): T {
@@ -459,4 +486,4 @@ export const assertSchema = (input: unknown) => assert("schema", validateSchema(
 
 export const assertPositions = (input: unknown) => assert("positions", validatePositions(input));
 
-export const assertNotes = (input: unknown) => assert("notes", validateNotes(input));
+export const assertMeta = (input: unknown) => assert("meta", validateMeta(input));

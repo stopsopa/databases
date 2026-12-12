@@ -1,6 +1,6 @@
 // registers <db-diagram>
 import "./wc/index.ts";
-// and it is typed: DbDiagramElement, DbSchema, DbPositions, DbNotes...
+// and it is typed: DbDiagramElement, DbSchema, DbPositions, DbMeta...
 import type { DbDiagramElement } from "./wc/index.ts";
 
 const diagram = document.querySelector<DbDiagramElement>("db-diagram")!;

@@ -4,9 +4,9 @@
  * plus what React adds to the props of the two functions rendering a table and a row.
  *
  *   type Mine = {
- *     schema: DbSchema<{ owner: string }, { pii?: boolean }>;   // meta of a table, meta of a column
+ *     schema: DbSchema<{ owner: string }, { pii?: boolean }>;   // extra of a table, extra of a column
  *     positions: DbPositions;
- *     notes: DbNotes;
+ *     meta: DbMeta<undefined, { color?: string }>;              // data of a table, data of a column
  *   };
  *
  *   <DbDiagram<Mine> renderRow={MyRow} ... />        // function MyRow(props: RowProps<Mine>) { ... }
@@ -18,7 +18,15 @@ import type { ReactNode } from "react";
 import type { RowProps as BaseRowProps, TableProps as BaseTableProps } from "../wc/types.ts";
 import type { DiagramTypes } from "../wc/types.ts";
 
-export type { ColumnMetaOf, ColumnOf, DiagramTypes, TableMetaOf, TableOf } from "../wc/types.ts";
+export type {
+  ColumnDataOf,
+  ColumnExtraOf,
+  ColumnOf,
+  DiagramTypes,
+  TableDataOf,
+  TableExtraOf,
+  TableOf,
+} from "../wc/types.ts";
 
 /**
  * Props of the React component rendering one row: the prop renderRow of <DbDiagram />.

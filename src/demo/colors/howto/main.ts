@@ -1,19 +1,20 @@
 // importing it registers <db-diagram>
 import { defaultRenderRow, h, rowExtra, setTip } from "./wc/index.ts";
-import type { DbDiagramElement, DbNotes, DbPositions, DbSchema, RowRenderer } from "./wc/index.ts";
+import type { DbDiagramElement, DbMeta, DbPositions, DbSchema, RowRenderer } from "./wc/index.ts";
 
 // ---- the extended type
 
-// what this application keeps with every column. The diagram never reads it: it carries `meta` through every
-// change, undo, save and load, and gives it to the function rendering the row
-type ColumnMeta = { color?: string };
+// what this application keeps with every column, in the metadata document (the third one, next to the notes).
+// The diagram never reads it: it carries `data` through every change, renaming, undo, save and load, and gives
+// it to the function rendering the row
+type ColumnData = { color?: string };
 
-// The type parameter of the element: the standard documents, with the metadata of a column being ours
-// (DbSchema<metadata of a table, metadata of a column>, tables have none here)
+// The type parameter of the element: the standard documents, with `data` of a column being ours
+// (DbMeta<data of a table, data of a column>, tables have none here). The schema stays the standard one
 type ColorTypes = {
-  schema: DbSchema<undefined, ColumnMeta>;
+  schema: DbSchema;
   positions: DbPositions;
-  notes: DbNotes;
+  meta: DbMeta<undefined, ColumnData>;
 };
 
 // ---- the custom row: the default one + a color picker and a button removing the color
@@ -22,7 +23,7 @@ type ColorTypes = {
 const half = (color: string) => `color-mix(in srgb, ${color} 50%, transparent)`;
 
 // Called on every change with the same element of the row: the additions are created once, then only updated.
-// props.meta and props.onMeta() are typed by ColorTypes
+// props.data and props.onData() are typed by ColorTypes
 const colorRow: RowRenderer<ColorTypes> = (props, row) => {
   defaultRenderRow(props, row);
   const extra = rowExtra(row); // the place the default row has for additions
@@ -36,11 +37,11 @@ const colorRow: RowRenderer<ColorTypes> = (props, row) => {
       h("button", { type: "button", class: "color-clear", "aria-label": "Remove the color" }, "×"),
     );
     // the tooltips of the diagram
-    setTip(picker, "Color of the row (kept in meta.color of the column)");
+    setTip(picker, "Color of the row (kept in data.color of the column, in the metadata)");
     setTip(clear, "Remove the color");
   }
 
-  const color = props.meta?.color;
+  const color = props.data?.color;
   row.style.background = color ? half(color) : "";
   picker.classList.toggle("unset", !color);
   // the input can't be empty: white stands for "no color", the rainbow (css) covers it
@@ -51,13 +52,13 @@ const colorRow: RowRenderer<ColorTypes> = (props, row) => {
   // set on every call, so they always work with the current props
   // "input": every move in the picker, only a preview. "change": the picker is done, the color is kept
   picker.oninput = () => (row.style.background = half(picker.value));
-  // onMeta() puts the value in the schema and fires the "schemas" event
-  picker.onchange = () => props.onMeta({ ...props.meta, color: picker.value });
-  // no color: no metadata at all, instead of an empty object in every column
+  // onData() puts the value in the metadata and fires the "meta" event
+  picker.onchange = () => props.onData({ ...props.data, color: picker.value });
+  // no color: no data at all, instead of an empty object for every column
   clear.onclick = () => {
-    const rest = { ...props.meta };
+    const rest = { ...props.data };
     delete rest.color;
-    props.onMeta(Object.keys(rest).length ? rest : undefined);
+    props.onData(Object.keys(rest).length ? rest : undefined);
   };
 };
 
@@ -101,8 +102,7 @@ const starter: ColorTypes["schema"] = {
       name: "users",
       columns: [
         { name: "id", type: "int", primaryKey: true, autoIncrement: true },
-        // a colored column: this is all the diagram itself knows about it
-        { name: "email", type: "varchar(255)", unique: true, meta: { color: "#ff8800" } },
+        { name: "email", type: "varchar(255)", unique: true },
       ],
     },
   ],
@@ -111,9 +111,16 @@ const starter: ColorTypes["schema"] = {
 
 diagram.schemas = stored("schemas") ?? starter;
 diagram.positions = stored("positions");
-diagram.notes = stored("notes");
+// a colored column: this is all the diagram itself knows about it
+const starterMeta: ColorTypes["meta"] = {
+  version: 1,
+  tables: { users: { columns: { email: { data: { color: "#ff8800" } } } } },
+};
 
-// out: events. on() is addEventListener() with types: schema.tables[0].columns[0].meta?.color is string | undefined
+diagram.meta = stored("meta") ?? starterMeta;
+
+// out: events. on() is addEventListener() with types: meta.tables.users?.columns?.email?.data?.color is
+// string | undefined
 diagram.on("schemas", (schema) => localStorage.setItem("db-diagram-schemas", JSON.stringify(schema)));
 diagram.on("positions", (positions) => localStorage.setItem("db-diagram-positions", JSON.stringify(positions)));
-diagram.on("notes", (notes) => localStorage.setItem("db-diagram-notes", JSON.stringify(notes)));
+diagram.on("meta", (meta) => localStorage.setItem("db-diagram-meta", JSON.stringify(meta)));
