@@ -1,6 +1,18 @@
 {
   "version": 1,
   "tables": {
+    "users": {
+      "note": {
+        "type": "markdown",
+        "note": "gggg"
+      },
+      "columns": {
+        "id": {
+          "type": "markdown",
+          "note": "fdsafds"
+        }
+      }
+    },
     "orders": {
       "columns": {
         "id": {

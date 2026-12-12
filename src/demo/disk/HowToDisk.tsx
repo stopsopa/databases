@@ -36,13 +36,26 @@ export default function HowToDisk() {
         </p>
         <Code lang="sh" value={install} />
       </Step>
-      <Step title="The structure of the schema">
+      <Step title="The structure of the schema (part of the component)">
         <p>
-          Nothing to create here, it came with <code>src/wc/</code>: <code>DbSchema</code> in{" "}
-          <code>src/wc/schema.ts</code> is the specification of the document the diagram draws. This is that part of the
-          file: tables with their columns, and relations between columns, all referred to by name.
+          <strong>Everything in this file belongs to the component.</strong> It came with <code>src/wc/</code>, there is
+          nothing to create or to change here: <code>DbSchema</code> in <code>src/wc/schema.ts</code> is the
+          specification of the document the diagram draws, with all the types it is made of (<code>Table</code>,{" "}
+          <code>Column</code>, <code>Relation</code>, <code>ColumnRef</code>...). Tables have columns, relations join
+          columns, all referred to by name.
         </p>
-        <Code file="src/wc/schema.ts (the part about the schema)" lang="typescript" value={schemaTypes} />
+        <p>
+          The one place left open for an application is <code>meta</code> of a table and of a column: the type
+          parameters <code>TM</code> and <code>CM</code>, <code>unknown</code> until somebody says what they are.{" "}
+          <strong>What this example adds of its own is only that</strong>: the type <code>ColumnMeta</code> (a star of a
+          column) and <code>DemoTypes</code> built from it, both declared in <code>src/StarRow.tsx</code> in the step
+          "The custom row" below.
+        </p>
+        <Code
+          file="src/wc/schema.ts: types of the component, a part of the file"
+          lang="typescript"
+          value={schemaTypes}
+        />
       </Step>
       <Step title="Render it">
         <p>
@@ -56,6 +69,13 @@ export default function HowToDisk() {
         <p>
           A React component given as <code>renderRow</code>. It wraps <code>&lt;RowView /&gt;</code>, the default row,
           and adds a star which it keeps in the metadata of the column.
+        </p>
+        <p>
+          <strong>The types declared in this file are the extension of this example</strong>, not a part of the
+          component: <code>ColumnMeta</code> is what goes to <code>meta</code> of a column (the parameter{" "}
+          <code>CM</code> of <code>DbSchema</code> above), <code>DemoTypes</code> gives it to{" "}
+          <code>&lt;DbDiagram /&gt;</code>. Everything imported from <code>./wc/</code> and <code>./dbdiagram/</code> is
+          the component.
         </p>
         <Code file="src/StarRow.tsx" lang="tsx" value={starRow} />
       </Step>
