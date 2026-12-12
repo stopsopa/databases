@@ -12,8 +12,9 @@
  *   1. create src/demo/<directory named after its purpose>/Demo<Name>.tsx, with a default export of a component
  *      which fills its parent (the page gives it all the room under the bar). Files only this demo needs
  *      (css, custom rows...) go to the same directory.
- *   2. add it to DEMOS below, with a title which says what it presents: the list is nothing more than
- *      links with these titles. Each demo is loaded only when it is opened (lazy).
+ *   2. add it to its group in GROUPS below (the component as it is / extending it), with a title which says
+ *      what it presents: the list is nothing more than links with these titles. Each demo is loaded only when
+ *      it is opened (lazy).
  *   3. create its page: copy disk/index.html of the root of the repository to <slug>/index.html, change
  *      data-demo and <title>, and add the slug to DEMOS in vite.config.ts (the pages of the build).
  */
@@ -30,23 +31,57 @@ type Demo = {
   component: LazyExoticComponent<ComponentType>;
 };
 
-const DEMOS: Demo[] = [
+// The home page lists the demos in groups, which are levels: first the component used as it is, only then
+// what can be added to it. A demo of the first group adds nothing of its own to the component (no custom
+// row / table, no css, no metadata): the moment it does, it belongs to the second one.
+type Group = {
+  title: string;
+  lead: string;
+  demos: Demo[];
+};
+
+const GROUPS: Group[] = [
   {
-    slug: "disk",
-    title: "Diagram kept in JSON files on the disk (schema, positions, notes), with a live JSON editor",
-    component: lazy(() => import("./disk/DemoDisk.tsx")),
+    title: "The component as it is",
+    lead: "Give it the JSON documents, collect what changed. Nothing is added to the component.",
+    demos: [
+      {
+        slug: "disk",
+        title: "The React component as it is: <DbDiagram />, documents in JSON files on the disk, a live JSON editor",
+        component: lazy(() => import("./disk/DemoDisk.tsx")),
+      },
+      {
+        slug: "wc",
+        title: "The web component as it is: <db-diagram>, properties in, events out (no React, no build step)",
+        component: lazy(() => import("./wc/DemoWc.tsx")),
+      },
+    ],
   },
   {
-    slug: "wc",
-    title: "The web component <db-diagram>: properties in, events out, custom row and css injected (no React inside)",
-    component: lazy(() => import("./wc/DemoWc.tsx")),
-  },
-  {
-    slug: "colors",
-    title: "Web component with an extended type: a color in the metadata of every column, picked in a custom row",
-    component: lazy(() => import("./colors/DemoColors.tsx")),
+    title: "Extending the component",
+    lead: "The next level. These are examples where we extend the component: data of our own in the schema (metadata), rows drawn by our code, css of our own.",
+    demos: [
+      {
+        slug: "stars",
+        title: "The React component extended: a star in the metadata of a column, a row written as a React component",
+        component: lazy(() => import("./stars/DemoStars.tsx")),
+      },
+      {
+        slug: "wc-custom",
+        title: "The web component extended: a custom row and custom css injected, in plain JavaScript",
+        component: lazy(() => import("./wc-custom/DemoWcCustom.tsx")),
+      },
+      {
+        slug: "colors",
+        title:
+          "The web component extended, with TypeScript: a typed color in the metadata of a column, picked in a custom row",
+        component: lazy(() => import("./colors/DemoColors.tsx")),
+      },
+    ],
   },
 ];
+
+const DEMOS = GROUPS.flatMap((group) => group.demos);
 
 // demo: the slug the html of the page gave (data-demo), nothing on the home page
 export default function Demos(props: { demo?: string }) {
@@ -78,13 +113,19 @@ export default function Demos(props: { demo?: string }) {
       <h1>DbDiagram</h1>
       <p className="demos-lead">Demos of the component drawing a relational database from JSON.</p>
       {slug && <p className="demos-missing">There is no demo "{slug}".</p>}
-      <ul>
-        {DEMOS.map((d) => (
-          <li key={d.slug}>
-            <a href={`${home}${d.slug}/`}>{d.title}</a>
-          </li>
-        ))}
-      </ul>
+      {GROUPS.map((group) => (
+        <section key={group.title}>
+          <h2>{group.title}</h2>
+          <p className="demos-group-lead">{group.lead}</p>
+          <ul>
+            {group.demos.map((d) => (
+              <li key={d.slug}>
+                <a href={`${home}${d.slug}/`}>{d.title}</a>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ))}
     </main>
   );
 }

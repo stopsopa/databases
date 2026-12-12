@@ -1,5 +1,6 @@
 /**
- * Demo "colors" of the web component <db-diagram> (src/wc/), listed in ../Demos.tsx: the standard type of
+ * Demo "colors" of the web component <db-diagram> (src/wc/), listed in ../Demos.tsx in the group of demos which EXTEND
+ * the component: the standard type of
  * a column extended with metadata of our own, and the rendering of a row overridden to work with it.
  *
  *   the type       every column can carry  meta: { color: "#rrggbb" }      (ColorTypes below)

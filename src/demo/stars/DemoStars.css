@@ -1,0 +1,23 @@
+/* layout of the demo (DemoStars.tsx): a bar with the description on the top, the rest is <Split>
+   (../split/Split.tsx) */
+
+.demo-stars {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.demo-stars header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-h);
+}
+
+.demo-stars .app-status {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 12px;
+}

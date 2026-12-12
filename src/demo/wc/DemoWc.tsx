@@ -11,14 +11,13 @@
  *
  * The page has two tabs (../page/DemoPage.tsx): the demo, and how to build it from scratch (./HowToWc.tsx).
  *
- * The two checkboxes show the rest of the interface of the element:
- *   "Custom rows"  a function injected as renderRow: the default row + a star kept in the metadata of the column
- *   "Custom css"   css injected into the shadow root through the property `css`
+ * The element is used as it is, nothing is added to it: no custom row, no css. Extending it is another level,
+ * shown by demos of their own (../wc-custom/, ../colors/), see "The demos which exist" in CONTEXT.md.
  */
 
 import { useEffect, useRef, useState } from "react";
-import { defaultRenderRow, h, rowExtra } from "../../wc/index.ts";
-import type { DbDiagramElement, DbNotes, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
+import "../../wc/index.ts";
+import type { DbDiagramElement } from "../../wc/index.ts";
 import { loadDocuments, saveDocument } from "../files.ts";
 import { DemoPage } from "../page/DemoPage.tsx";
 import { JsonTabs, Split } from "../split/Split.tsx";
@@ -26,47 +25,11 @@ import type { Documents } from "../split/Split.tsx";
 import HowToWc from "./HowToWc.tsx";
 import "./DemoWc.css";
 
-// the type parameter of the element: the metadata of a column is the star
-type DemoTypes = {
-  schema: DbSchema<undefined, { starred?: boolean }>;
-  positions: DbPositions;
-  notes: DbNotes;
-};
-
-// The default row + a star. Called on every change with the same element: the star is created once
-const starRow: RowRenderer<DemoTypes> = (props, row) => {
-  defaultRenderRow(props, row);
-  const extra = rowExtra(row);
-  if (!extra) return;
-  const starred = props.meta?.starred === true;
-  const star = extra.querySelector("button") ?? extra.appendChild(h("button", { type: "button", class: "star" }, "★"));
-  star.classList.toggle("on", starred);
-  star.setAttribute("aria-label", starred ? "Remove the star" : "Star the column");
-  // no star: no metadata at all, instead of { starred: false } in every column
-  star.onclick = () => props.onMeta(starred ? undefined : { ...props.meta, starred: true });
-};
-
-// injected into the shadow root: the classes are the ones of src/wc/db-diagram.css
-const CUSTOM_CSS = `
-  .star { padding: 0 2px; border: 0; background: none; color: var(--dbd-line); font-size: 13px; line-height: 1; }
-  .star.on { color: #e0a100; }
-`;
-
-const THEME_CSS = `
-  .dbd-table { border-radius: 0; border-width: 2px; border-color: var(--dbd-text); box-shadow: 4px 4px 0 var(--dbd-text); }
-  .dbd-header { border-radius: 0; text-transform: uppercase; letter-spacing: 0.5px; }
-  .dbd-relation-line { stroke-dasharray: 6 4; }
-`;
-
 /**
  * Everything what is done with the element, in plain DOM. Returns the function undoing it.
  * show(): the documents which changed, to show them next to the diagram.
  */
-function setup(
-  diagram: DbDiagramElement<DemoTypes>,
-  setStatus: (status: string) => void,
-  show: (documents: Documents) => void,
-) {
+function setup(diagram: DbDiagramElement, setStatus: (status: string) => void, show: (documents: Documents) => void) {
   // requests go one after another, so the files end up with what was emitted last
   let queue: Promise<unknown> = Promise.resolve();
   // a job resolves with what it did (../files.ts)
@@ -107,43 +70,16 @@ function setup(
 
 export default function DemoWc() {
   const ref = useRef<DbDiagramElement>(null);
-  // the tag in JSX is the element with the base types, here it is used with the types of this demo
-  const element = () => ref.current as unknown as DbDiagramElement<DemoTypes>;
   const [status, setStatus] = useState("loading...");
-  const [stars, setStars] = useState(false);
-  const [theme, setTheme] = useState(false);
   const [documents, setDocuments] = useState<Documents>({});
 
-  useEffect(() => setup(element(), setStatus, (changed) => setDocuments((all) => ({ ...all, ...changed }))), []);
-
-  useEffect(() => {
-    const diagram = element();
-    diagram.renderRow = stars ? starRow : undefined;
-    diagram.css = theme ? [CUSTOM_CSS, THEME_CSS] : CUSTOM_CSS;
-  }, [stars, theme]);
+  useEffect(() => setup(ref.current!, setStatus, (changed) => setDocuments((all) => ({ ...all, ...changed }))), []);
 
   return (
     <DemoPage howto={<HowToWc />}>
       <div className="demo-wc">
         <header>
-          <label>
-            <input
-              type="checkbox"
-              className="check-stars"
-              checked={stars}
-              onChange={(e) => setStars(e.target.checked)}
-            />
-            Custom rows (renderRow + metadata)
-          </label>
-          <label>
-            <input
-              type="checkbox"
-              className="check-theme"
-              checked={theme}
-              onChange={(e) => setTheme(e.target.checked)}
-            />
-            Custom css (injected into the shadow root)
-          </label>
+          <span>The web component as it is: three documents in, three events out. Nothing is added to it.</span>
           <span className="app-status">{status}</span>
         </header>
         <Split panel={<JsonTabs documents={documents} />}>

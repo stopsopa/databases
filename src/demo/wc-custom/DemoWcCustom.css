@@ -1,0 +1,30 @@
+/* layout of the demo (DemoWcCustom.tsx): a bar with the options on the top, the rest is <Split>
+   (../split/Split.tsx) */
+
+.demo-wc {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.demo-wc header {
+  display: flex;
+  align-items: center;
+  gap: 18px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border);
+  color: var(--text-h);
+}
+
+.demo-wc label {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+}
+
+.demo-wc .app-status {
+  margin-left: auto;
+  color: var(--text);
+  font-size: 12px;
+}

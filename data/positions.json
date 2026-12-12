@@ -10,20 +10,50 @@
       "y": 50
     },
     "products": {
-      "x": 469,
-      "y": 272
+      "x": 455,
+      "y": 384,
+      "bezier": [
+        {
+          "column": "category_id",
+          "to": {
+            "table": "categories",
+            "column": "id"
+          },
+          "points": [
+            {
+              "x": 881,
+              "y": 331
+            }
+          ]
+        }
+      ]
     },
     "orders": {
       "x": 33,
       "y": 228
     },
     "order_items": {
-      "x": 57,
-      "y": 510
+      "x": 896,
+      "y": 654,
+      "bezier": [
+        {
+          "column": "product_id",
+          "to": {
+            "table": "products",
+            "column": "id"
+          },
+          "points": [
+            {
+              "x": 1415,
+              "y": 454
+            }
+          ]
+        }
+      ]
     },
     "profiles": {
       "x": 477,
-      "y": 52
+      "y": 44
     },
     "new_table": {
       "x": 1257,

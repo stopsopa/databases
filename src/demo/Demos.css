@@ -21,6 +21,18 @@
   color: #d43f3f;
 }
 
+.demos h2 {
+  margin: 28px 0 2px;
+  color: var(--text-h);
+  font-size: 17px;
+  font-weight: 600;
+}
+
+.demos-group-lead {
+  margin: 0 0 8px;
+  font-size: 13px;
+}
+
 .demos ul {
   margin: 0;
   padding-left: 20px;

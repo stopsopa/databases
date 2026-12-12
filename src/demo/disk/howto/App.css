@@ -14,10 +14,6 @@ body,
     sans-serif;
 }
 
-.app header {
-  padding: 8px 12px;
-}
-
 .app main {
   display: flex;
   flex: 1;

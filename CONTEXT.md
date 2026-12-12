@@ -35,6 +35,18 @@ Repository: https://github.com/stopsopa/databases
   all demos from then on): the component working in the first tab, the full setup of that example from scratch
   in the second, the JSON documents in tabs on the right behind a draggable bar. How: "Demos" below. A demo
   which changes has its "How to build it" tab updated in the same piece of work.
+- **A demo either uses the component as it is or extends it, never both** (the user asked for it on
+  2026-12-12): the home page lists the demos in two groups which are levels, "The component as it is" first,
+  "Extending the component" second. A demo of the first group adds nothing of its own: no `renderRow` /
+  `renderTable` / `renderNote`, no `css`, no `meta`, no type parameter, not even behind a checkbox which is off.
+  Anything like that is a demo of the second group, and its page and its "How to build it" tab say that it is
+  an extension and name what is the component and what is added. See "The demos which exist".
+- **The lists of downloaded files in the "How to build it" tabs have to match reality** (the user asked for it
+  on 2026-12-12). Under every `npx degit ...` of `src/demo/*/howto/*.sh` a comment lists what the command
+  downloads: every file of `src/wc/` (and of `src/dbdiagram/` in the React ones), with a few words about each.
+  A file added to, removed from or renamed in one of these two directories is changed in all of them in the same
+  piece of work: `disk/howto/install.sh`, `stars/howto/install.sh`, `colors/howto/install.sh`,
+  `wc/howto/bundler.sh`. Check: `git ls-files src/wc src/dbdiagram` against `grep -rn -A22 degit src/demo/*/howto/*.sh`.
 - **The skills in `skills/` describe the public interface and have to stay true.** `dbdiagram-vanilla` (the
   file from `cdn/`) and `dbdiagram-react` (`src/wc/` + `src/dbdiagram/` copied with degit). A change of a
   property / prop / event / field of the JSON documents / export of `src/wc/index.ts`, or of what is in `cdn/`,
@@ -67,15 +79,18 @@ Everything lives in the root of the repository, there are no workspaces or sub-p
 
 ```
 index.html            the home page (list of demos), loads /src/main.tsx
-disk/ wc/ colors/     index.html of each demo: a static page of its own, see "Demos"
+disk/ wc/ stars/ wc-custom/ colors/
+                      index.html of each demo: a static page of its own, see "Demos"
 src/
   main.tsx            mounts <Demos demo={data-demo of #root} /> in #root, in StrictMode
   demo/               demos of the component, see "Demos"
     Demos.tsx         the list of demos (home page) + the frame of the page of one demo
     files.ts          load / save of the JSON documents: api.ts, or the bundled copy on a static host
-    disk/DemoDisk.tsx the first demo: loads/saves the JSON files through api.ts
-    wc/DemoWc.tsx     the web component used directly, with plain DOM
-    colors/           the web component with an extended type and a custom row
+    disk/DemoDisk.tsx the React component as it is: loads/saves the JSON files through api.ts
+    wc/DemoWc.tsx     the web component as it is, used with plain DOM
+    stars/            extending: the React component with metadata and a React custom row
+    wc-custom/        extending: the web component with a custom row and custom css
+    colors/           extending: the web component with an extended type and a custom row
     page/             DemoPage.tsx (the two tabs of every demo page), HowTo.tsx + Code.tsx (the second tab)
     split/            Split.tsx: the layout of every demo (diagram | draggable bar | JSON in tabs)
     tabs/             Tabs.tsx + css of the vanilla-tabs skill, used by page/ and split/
@@ -226,8 +241,9 @@ of any static host with no configuration: GitHub Pages (`https://<user>.github.i
 A demo is `src/demo/<directory named after its purpose>/Demo<Name>.tsx`: a default export of a component which
 fills its parent. Files only that demo needs (css, custom rows) live in the same directory. To add one:
 
-1. create the file and add an entry to `DEMOS` in `Demos.tsx` (slug, title, `lazy(() => import(...))`). The home
-   page is just a list of links, so the title has to say what the demo presents;
+1. create the file and add an entry to its group in `GROUPS` in `Demos.tsx` (slug, title,
+   `lazy(() => import(...))`): as it is or extending, see the rules on the top. The home page is just lists of
+   links, so the title has to say what the demo presents;
 2. create its page: copy `disk/index.html` to `<slug>/index.html`, change `data-demo` and `<title>`;
 3. add the slug to `DEMOS` in `vite.config.ts` (the pages of the build);
 4. build it the way every demo is built, the three parts below: the two tabs, the "How to build it" tab, the
@@ -312,7 +328,7 @@ const [documents, setDocuments] = useState<Documents>({}); // { schema?, positio
   (pointer events on `window`, limits `PANEL_MIN` / `DIAGRAM_MIN`, the width is state of `<Split>`). No panel
   given (`undefined` / `null` / `false`): no bar, the diagram takes all the room.
 - The panel is always `<Tabs>` of the `vanilla-tabs` skill, one tab per file: `schema.json`, `positions.json`,
-  `notes.json`. `<JsonTabs documents />` is the ready one, read only (`wc`, `colors`).
+  `notes.json`. `<JsonTabs documents />` is the ready one, read only (every demo but `disk`).
 - A demo where the JSON is edited gives tabs of its own with the same labels (`disk`: a textarea in each, a dot
   in the label marks a text which is not valid). `pretty.ts` is the JSON to text function they share.
 - `Split.css` makes the tabs fill the panel and the open one scroll. It only sets the height and the second row
@@ -320,11 +336,17 @@ const [documents, setDocuments] = useState<Documents>({}); // { schema?, positio
 
 #### The demos which exist
 
-| Demo     | Directory          | What it shows                                                                                                  |
-| -------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
-| `disk`   | `src/demo/disk/`   | The React component: documents in files on the disk (`api.ts`), editable JSON in the tabs, a React custom row. |
-| `wc`     | `src/demo/wc/`     | The web component used with plain DOM: properties, events, `renderRow`, `css`.                                 |
-| `colors` | `src/demo/colors/` | The web component with an extended type: `meta.color` of a column, a custom row with a color picker.           |
+| Demo        | Group     | Directory             | What it shows                                                                                        |
+| ----------- | --------- | --------------------- | ---------------------------------------------------------------------------------------------------- |
+| `disk`      | as it is  | `src/demo/disk/`      | The React component: documents in files on the disk (`api.ts`), editable JSON in the tabs.           |
+| `wc`        | as it is  | `src/demo/wc/`        | The web component used with plain DOM: properties in, events out.                                    |
+| `stars`     | extending | `src/demo/stars/`     | The React component + `meta.starred` of a column and a React custom row (`StarRow.tsx`), prop `css`. |
+| `wc-custom` | extending | `src/demo/wc-custom/` | The web component + `renderRow` (a star) and `css` (styles of the star, a theme), plain JavaScript.  |
+| `colors`    | extending | `src/demo/colors/`    | The web component with an extended type: `meta.color` of a column, a custom row with a color picker. |
+
+The groups are `GROUPS` in `Demos.tsx`, rendered on the home page as two sections with a title and a lead.
+An extending demo is the "as it is" demo of the same kind plus the extension (`stars` = `disk`, `wc-custom` =
+`wc`), and its "How to build it" tab links back to that one.
 
 `src/demo/tabs/` holds `Tabs.tsx` + `vanilla-tabs.css` of the `vanilla-tabs` skill (React mode, copied with
 a comment on the top, in the ignores of Prettier and ESLint): tabs for demo pages only, never for `src/wc/`.

@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>db-diagram</title>
+    <style>
+      html,
+      body {
+        height: 100%;
+        margin: 0;
+      }
+      body {
+        display: flex;
+        flex-direction: column;
+        font:
+          14px system-ui,
+          sans-serif;
+      }
+      header {
+        display: flex;
+        gap: 18px;
+        padding: 8px 12px;
+      }
+      /* <db-diagram> fills its parent, which has to have a size */
+      main {
+        flex: 1;
+        min-height: 0;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <label><input type="checkbox" id="stars" checked /> Custom rows (renderRow + metadata)</label>
+      <label><input type="checkbox" id="theme" checked /> Custom css (injected into the shadow root)</label>
+    </header>
+
+    <main>
+      <db-diagram></db-diagram>
+    </main>
+
+    <script type="module">
+      // One file, nothing to install and no build step. Importing it registers the <db-diagram> element,
+      // the named imports are only needed for the custom row below
+      import { defaultRenderRow, h, rowExtra } from "https://stopsopa.github.io/databases/cdn/db-diagram.js";
+
+      const diagram = document.querySelector("db-diagram");
+
+      // ---- in: properties. Objects (what JSON.parse() returns), never JSON text
+
+      // here the three documents are kept in localStorage, a real page would fetch() them from its server
+      const stored = (name) => JSON.parse(localStorage.getItem(`db-diagram-${name}`) ?? "null") ?? undefined;
+
+      diagram.schemas = stored("schemas") ?? {
+        version: 1,
+        tables: [
+          {
+            name: "users",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "email", type: "varchar(255)", unique: true },
+            ],
+          },
+          {
+            name: "orders",
+            columns: [
+              { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+              { name: "user_id", type: "int" },
+            ],
+          },
+        ],
+        relations: [{ from: { table: "orders", column: "user_id" }, to: { table: "users", column: "id" } }],
+      };
+      // both optional. No positions: the tables are laid out in a cascade
+      diagram.positions = stored("positions");
+      diagram.notes = stored("notes");
+
+      // ---- out: events. e.detail is the whole document after the change, ready for JSON.stringify()
+
+      for (const name of ["schemas", "positions", "notes"]) {
+        diagram.addEventListener(name, (e) => localStorage.setItem(`db-diagram-${name}`, JSON.stringify(e.detail)));
+      }
+
+      // ---- a custom row: the default one + a star, kept in the metadata (`meta`) of the column in the schema
+
+      // called on every change with the same element of the row, so the star is created once
+      const starRow = (props, row) => {
+        defaultRenderRow(props, row);
+        const extra = rowExtra(row); // the place the default row has for additions
+        if (!extra) return;
+        const starred = props.meta?.starred === true;
+        const star =
+          extra.querySelector("button") ?? extra.appendChild(h("button", { type: "button", class: "star" }, "★"));
+        star.classList.toggle("on", starred);
+        star.setAttribute("aria-label", starred ? "Remove the star" : "Star the column");
+        // onMeta() puts the value in the schema and fires the "schemas" event. No star: no metadata at all
+        star.onclick = () => props.onMeta(starred ? undefined : { ...props.meta, starred: true });
+      };
+
+      // ---- custom css: the diagram is a shadow root, the css of the page doesn't reach its inside.
+      //      What has to get in goes through the property `css`
+
+      const STAR_CSS = `
+        .star { padding: 0 2px; border: 0; background: none; color: var(--dbd-line); font-size: 13px; line-height: 1; }
+        .star.on { color: #e0a100; }
+      `;
+
+      const THEME_CSS = `
+        .dbd-table { border-radius: 0; border-width: 2px; border-color: var(--dbd-text); box-shadow: 4px 4px 0 var(--dbd-text); }
+        .dbd-header { border-radius: 0; text-transform: uppercase; letter-spacing: 0.5px; }
+        .dbd-relation-line { stroke-dasharray: 6 4; }
+      `;
+
+      const stars = document.getElementById("stars");
+      const theme = document.getElementById("theme");
+
+      const apply = () => {
+        diagram.renderRow = stars.checked ? starRow : undefined; // undefined: the default row
+        diagram.css = theme.checked ? [STAR_CSS, THEME_CSS] : STAR_CSS; // a string, a CSSStyleSheet or an array
+      };
+
+      stars.addEventListener("change", apply);
+      theme.addEventListener("change", apply);
+      apply();
+    </script>
+  </body>
+</html>

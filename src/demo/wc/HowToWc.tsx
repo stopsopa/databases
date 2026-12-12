@@ -16,7 +16,9 @@ export default function HowToWc() {
       lead={
         <>
           <code>&lt;db-diagram&gt;</code> is a web component: a custom element with no framework inside. This is the
-          demo of the first tab as one html file, with nothing to install and no build step.
+          demo of the first tab as one html file, with nothing to install and no build step.{" "}
+          <strong>The component is used as it is</strong>, nothing is added to it: a row or css of your own is the next
+          level, the demo <a href="../wc-custom/">The web component extended</a>.
         </>
       }
     >
@@ -24,8 +26,7 @@ export default function HowToWc() {
         <p>
           Save it as <code>index.html</code> and open it in a browser. Everything is in the{" "}
           <code>&lt;script type="module"&gt;</code> at the bottom: the import of <code>db-diagram.js</code> registers
-          the element, the three documents go in through properties, changes come out as events, and a custom row and
-          custom css are two more properties.
+          the element, the three documents go in through properties, changes come out as events.
         </p>
         <Code file="index.html" lang="html" value={page} />
       </Step>

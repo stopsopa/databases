@@ -1,6 +1,6 @@
 /**
  * Demo of a custom row of <DbDiagram /> and of the metadata (not a part of the component, it lives next to
- * DemoDisk.tsx on purpose): the default row with one thing added, a star which is kept in the metadata of the column.
+ * DemoStars.tsx on purpose): the default row with one thing added, a star which is kept in the metadata of the column.
  *
  *   <DbDiagram<DemoTypes> renderRow={StarRow} ... />
  *

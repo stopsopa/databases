@@ -5,7 +5,7 @@ import { createApi } from './api.ts'
 
 // The pages of the build: the home page (index.html) and one static page per demo (<slug>/index.html, the
 // slug is the one in DEMOS of src/demo/Demos.tsx). A new demo has to be added here too
-const DEMOS = ['disk', 'wc', 'colors']
+const DEMOS = ['disk', 'wc', 'stars', 'wc-custom', 'colors']
 
 // the backend of the demo (api.ts) mounted in the dev server and in "vite preview"
 const api = (): Plugin => ({

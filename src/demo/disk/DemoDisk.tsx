@@ -12,8 +12,8 @@
  *
  * The page has two tabs (../page/DemoPage.tsx): the demo, and how to build it from scratch (./HowToDisk.tsx).
  *
- * "Custom rows" swaps the function rendering a row for StarRow.tsx: an example of renderRow and of the metadata
- * (`meta` of a column), which ends up in data/schema.json like everything else.
+ * The component is used as it is, nothing is added to it. Extending it (a row of our own, metadata) is another
+ * level, shown by a demo of its own: ../stars/DemoStars.tsx.
  *
  * The panel on the right shows the documents live, each in its tab, and is editable: the diagram follows the
  * JSON and the JSON follows the diagram. The bar between the diagram and the panel can be dragged left and right
@@ -31,16 +31,7 @@ import { pretty } from "../split/pretty.ts";
 import { Split } from "../split/Split.tsx";
 import { Tab, Tabs } from "../tabs/Tabs.tsx";
 import HowToDisk from "./HowToDisk.tsx";
-import StarRow from "./StarRow.tsx";
-import type { DemoTypes } from "./StarRow.tsx";
 import "./DemoDisk.css";
-
-// The star of StarRow.tsx. It is rendered inside of the diagram, which is a shadow root: the css of this page
-// doesn't reach it, the styles go in through the prop `css`
-const STAR_CSS = `
-  .app-star { padding: 0 2px; border: 0; background: none; color: var(--dbd-line); font-size: 13px; line-height: 1; }
-  .app-star.app-on { color: #e0a100; }
-`;
 
 type Doc = {
   // what the component gets: parsed JSON, undefined = nothing
@@ -61,8 +52,6 @@ function DemoDisk() {
   const [mount, setMount] = useState(0);
   const [status, setStatus] = useState("loading...");
   const [panel, setPanel] = useState(true);
-  // the custom row of the demo (StarRow.tsx) instead of the default one
-  const [stars, setStars] = useState(false);
 
   // requests go one after another, so the files end up with what was emitted last
   const queue = useRef<Promise<unknown>>(Promise.resolve());
@@ -150,10 +139,6 @@ function DemoDisk() {
           <button type="button" onClick={() => setPanel((v) => !v)}>
             {panel ? "Hide" : "Show"} JSON
           </button>
-          <label className="app-check">
-            <input type="checkbox" checked={stars} onChange={(e) => setStars(e.target.checked)} />
-            Custom rows (metadata demo)
-          </label>
           <span className="app-status">{status}</span>
         </header>
 
@@ -176,10 +161,8 @@ function DemoDisk() {
           }
         >
           {schema && (
-            <DbDiagram<DemoTypes>
+            <DbDiagram
               key={mount}
-              renderRow={stars ? StarRow : undefined}
-              css={STAR_CSS}
               schemas={schema.value}
               positions={positions.value}
               onSchemas={(next) => {

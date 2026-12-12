@@ -2,8 +2,6 @@ import { useState } from "react";
 import DbDiagram from "./dbdiagram/DbDiagram.tsx";
 import { formatIssue, validateSchema } from "./wc/schema.ts";
 import type { DbSchema } from "./wc/schema.ts";
-import StarRow from "./StarRow.tsx";
-import type { DemoTypes } from "./StarRow.tsx";
 import "./App.css";
 
 // Where the three documents are kept is up to the application. Here: localStorage. The demo of this page
@@ -32,13 +30,6 @@ const STARTER: DbSchema = {
   relations: [{ from: { table: "orders", column: "user_id" }, to: { table: "users", column: "id" } }],
 };
 
-// The star of StarRow.tsx is rendered inside of the diagram, which is a shadow root: the css of the page
-// doesn't reach it, the styles go in through the prop `css`
-const STAR_CSS = `
-  .star { padding: 0 2px; border: 0; background: none; color: var(--dbd-line); font-size: 13px; line-height: 1; }
-  .star.on { color: #e0a100; }
-`;
-
 const pretty = (value: unknown) => JSON.stringify(value, null, 2);
 
 export default function App() {
@@ -46,7 +37,6 @@ export default function App() {
   const [schema, setSchema] = useState<unknown>(() => stored("schema") ?? STARTER);
   const [positions, setPositions] = useState<unknown>(() => stored("positions"));
   const [notes, setNotes] = useState<unknown>(() => stored("notes"));
-  const [stars, setStars] = useState(false);
 
   // the live JSON editor: what the textarea shows, and why it is not applied
   const [text, setText] = useState(() => pretty(schema));
@@ -70,17 +60,10 @@ export default function App() {
 
   return (
     <div className="app">
-      <header>
-        <label>
-          <input type="checkbox" checked={stars} onChange={(e) => setStars(e.target.checked)} />
-          Custom rows (metadata demo)
-        </label>
-      </header>
-
       <main>
         {/* <DbDiagram /> fills its parent, which has to have a size */}
         <div className="diagram">
-          <DbDiagram<DemoTypes>
+          <DbDiagram
             schemas={schema}
             positions={positions}
             notes={notes}
@@ -100,9 +83,6 @@ export default function App() {
               setNotes(next);
               store("notes", next);
             }}
-            // a React component drawing a row. undefined: the default row
-            renderRow={stars ? StarRow : undefined}
-            css={STAR_CSS}
           />
         </div>
 

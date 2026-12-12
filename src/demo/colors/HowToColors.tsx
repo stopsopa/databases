@@ -14,7 +14,8 @@ export default function HowToColors() {
     <HowTo
       lead={
         <>
-          The web component <code>&lt;db-diagram&gt;</code> with a type of our own: every column can carry{" "}
+          This example <strong>extends</strong> the web component <code>&lt;db-diagram&gt;</code> (the element as it is:
+          the demo <a href="../wc/">The web component as it is</a>) with a type of our own: every column can carry{" "}
           <code>meta: {"{ color }"}</code>, and a custom row lets the user pick it. Built with TypeScript, because the
           point of this demo is the typed metadata; there is no framework.
         </>
@@ -47,8 +48,8 @@ export default function HowToColors() {
         <p>
           The same works with no build step: drop the types and import from{" "}
           <code>https://stopsopa.github.io/databases/cdn/db-diagram.js</code> in a{" "}
-          <code>&lt;script type="module"&gt;</code>, the way the demo "The web component &lt;db-diagram&gt;" shows in
-          its "How to build it" tab.
+          <code>&lt;script type="module"&gt;</code>, the way the demo{" "}
+          <a href="../wc-custom/">The web component extended</a> shows in its "How to build it" tab.
         </p>
       </Step>
     </HowTo>
