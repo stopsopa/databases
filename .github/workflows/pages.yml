@@ -1,0 +1,60 @@
+name: pages
+
+# Builds the site (home page + demos + cdn/) and publishes it to GitHub Pages:
+#   https://stopsopa.github.io/databases/
+#   https://stopsopa.github.io/databases/cdn/db-diagram.js   (the web component in one file)
+#
+# The same steps as "xx build".
+#
+# One time setup: repository Settings -> Pages -> Source: "GitHub Actions"
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+
+      # typecheck + the pages to dist/ + the web component in one file to build/db-diagram.js
+      - run: pnpm build
+
+      # cdn/: every file of it is a hardlink of its original (pairs in hardlinks.md). The directory is not
+      # in git, this step creates it
+      - name: link the files of cdn/ to their originals
+        run: NODE_OPTIONS= node bash/hardlink/hardlink.ts hardlinks.md
+
+      - name: cdn/ to dist/cdn/
+        run: cp -R cdn dist/cdn
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: dist
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

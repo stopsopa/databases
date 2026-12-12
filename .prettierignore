@@ -13,3 +13,6 @@ vite.config.*
 /src/demo/tabs/
 /src/demo/ace/ace-web-component.js
 /src/wc/textarea/
+/cdn/
+/bash/hardlink/
+/__linked.json

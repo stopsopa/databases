@@ -46,8 +46,9 @@ export default function HowToColors() {
       <Step title="Without TypeScript">
         <p>
           The same works with no build step: drop the types and import from{" "}
-          <code>https://stopsopa.github.io/databases/db-diagram.js</code> in a <code>&lt;script type="module"&gt;</code>
-          , the way the demo "The web component &lt;db-diagram&gt;" shows in its "How to build it" tab.
+          <code>https://stopsopa.github.io/databases/cdn/db-diagram.js</code> in a{" "}
+          <code>&lt;script type="module"&gt;</code>, the way the demo "The web component &lt;db-diagram&gt;" shows in
+          its "How to build it" tab.
         </p>
       </Step>
     </HowTo>

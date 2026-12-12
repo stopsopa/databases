@@ -6,10 +6,13 @@ import tseslint from "typescript-eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
-  // files of skills copied as they are, not ours to lint
+  // products of the build + files of skills copied as they are, not ours to lint
   // + the code shown in the "How to build it" tabs: files of other projects, not of this one
   globalIgnores([
     "dist",
+    "build",
+    "cdn",
+    "bash/hardlink",
     "src/wc/popover",
     "src/wc/textarea",
     "src/demo/tabs",

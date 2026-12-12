@@ -35,6 +35,11 @@ Repository: https://github.com/stopsopa/databases
   all demos from then on): the component working in the first tab, the full setup of that example from scratch
   in the second, the JSON documents in tabs on the right behind a draggable bar. How: "Demos" below. A demo
   which changes has its "How to build it" tab updated in the same piece of work.
+- **The skills in `skills/` describe the public interface and have to stay true.** `dbdiagram-vanilla` (the
+  file from `cdn/`) and `dbdiagram-react` (`src/wc/` + `src/dbdiagram/` copied with degit). A change of a
+  property / prop / event / field of the JSON documents / export of `src/wc/index.ts`, or of what is in `cdn/`,
+  is made in both `SKILL.md` files in the same piece of work (also the "How to build it" tabs, see "Demos").
+  Their `description` in the frontmatter stays one short sentence (the user asked for it on 2026-12-12).
 - **Components of the user's skills are used, not rewritten.** In `src/wc/`: tooltips = `popover-vanilla-tooltip`,
   the modal dialog = `popover-vanilla-modal-dialog`, the growing textarea = `textarea-resize`, dropdown menus =
   native `popovertarget` + `popover.css`. Never write an own replacement of one of them (the user rejected that
@@ -81,11 +86,18 @@ src/
 data/                 JSON files of the demo, read and written by api.ts, bundled into the build too
 public/               files copied to dist as they are (favicon.svg, icons.svg, .nojekyll for GitHub Pages)
 dist/                 output of the build, ignored by git: static pages, served by server.ts or any static host
+build/                output of vite.wc.config.ts, ignored by git: db-diagram.js, the original of cdn/db-diagram.js
+cdn/                  files a page loads straight from GitHub Pages: hardlinks of their originals (hardlinks.md),
+                      ignored by git, copied to dist/cdn/ by the build. See "Release"
+skills/               dbdiagram-vanilla/, dbdiagram-react/: SKILL.md of each, how to use the component elsewhere
+bash/hardlink/        hardlink.ts of the hardlink skill, copied as it is
+hardlinks.md          config of it: the pairs original, copy of everything in cdn/
+.github/workflows/    pages.yml: build and publish to GitHub Pages on every push to main
 
 server.ts             static server of ./dist for production + api.ts
 api.ts                /api/* middleware of the demo, mounted in server.ts and in vite.config.ts
 vite.config.ts        Vite config: base "./", the list of pages of the build (DEMOS), api.ts in the dev server
-vite.wc.config.ts     the second build: src/wc/ alone as one file, dist/db-diagram.js
+vite.wc.config.ts     the second build: src/wc/ alone as one file, build/db-diagram.js
 xx.ts                 menu of project commands (xx tool)
 prettier.config.ts    Prettier config
 .prettierignore       what Prettier skips
@@ -201,6 +213,9 @@ Every page is a static html file (multi page build of Vite), there is no router 
 | `/`        | `index.html`        | `<div id="root">`: the list of demos                       |
 | `/<slug>/` | `<slug>/index.html` | `<div id="root" data-demo="<slug>">`: the page of one demo |
 
+The home page alone has the "Fork me on GitHub" ribbon: `<github-ribbon>` in `index.html` itself (script from
+jsdelivr in its `<head>`, hidden in print), not in React.
+
 All of them load `src/main.tsx`, which gives `data-demo` to `<Demos />` (`src/demo/Demos.tsx`): it renders the
 list, or the demo under a bar with a link back. Links between pages are relative (`<slug>/`, `../`) and
 `base: "./"` in `vite.config.ts` makes every address in the build relative, so `./dist` works from any directory
@@ -253,7 +268,7 @@ and `<Code file lang value />` (`page/Code.tsx`). The rules:
   (not fragments). What to install or load, then the code.
 - **The way of getting the component matches the demo:**
   - a demo of the web component with no build step: `<script type="module">` importing from
-    `https://stopsopa.github.io/databases/db-diagram.js` (what `vite.wc.config.ts` builds), or
+    `https://stopsopa.github.io/databases/cdn/db-diagram.js` (what `vite.wc.config.ts` builds), or
     `<script type="module" src>` when nothing is imported, with the note about the order of scripts;
   - a demo using TypeScript: a new Vite project, `npx degit stopsopa/databases/src/wc src/wc`,
     `npm install interestfor`, `import ... from "./wc/index.ts"`;
@@ -268,7 +283,7 @@ and `<Code file lang value />` (`page/Code.tsx`). The rules:
 - **The code is shown with `<Code>`**, never `<pre>`: it renders `<ace-editor readonly>` of the
   `ace-editor-web-component` skill (`src/demo/ace/`, see "Files of skills"). `lang` is a mode of Ace (`html`,
   `typescript`, `tsx`, `css`, `sh`, `json`), `file` the name shown above the code.
-- **Check it**: a page with no build step can be run as it is against `dist/db-diagram.js` (replace the address
+- **Check it**: a page with no build step can be run as it is against `dist/cdn/db-diagram.js` (replace the address
   with a local one). When the interface of the component changes, the files in `howto/` change with it.
 
 #### The JSON documents: tabs on the right, behind a draggable bar (required)
@@ -388,30 +403,57 @@ XX="${XX_BIN/#\~/$HOME}"
 FILE="$("$XX" "<name>" < /dev/null)" && /bin/bash "$FILE"
 ```
 
-| Command       | What it runs                                                    | Notes                                                                                 |
-| ------------- | --------------------------------------------------------------- | ------------------------------------------------------------------------------------- |
-| `help`        | prints link to GitHub and local urls                            |                                                                                       |
-| `dev`         | `vite`                                                          | dev server with HMR, http://localhost:5173                                            |
-| `build`       | `tsc -b`, `vite build`, `vite build --config vite.wc.config.ts` | typecheck, static pages in `./dist` + `dist/db-diagram.js`, ready for any static host |
-| `typecheck`   | `tsc -b`                                                        | typecheck only (both tsconfigs, `noEmit`), extra arguments go to tsc (`--watch`)      |
-| `prod`        | `node server.ts`                                                | serves `./dist` + the api, doesn't build: run `build` first                           |
-| `style:check` | `prettier --config prettier.config.ts --check .`                |                                                                                       |
-| `style:fix`   | `prettier --config prettier.config.ts --write .`                |                                                                                       |
-| `style:list`  | `prettier --config prettier.config.ts --list-different .`       |                                                                                       |
+| Command       | What it runs                                                                                      | Notes                                                                                                                  |
+| ------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `help`        | prints link to GitHub and local urls                                                              |                                                                                                                        |
+| `dev`         | `vite`                                                                                            | dev server with HMR, http://localhost:5173                                                                             |
+| `build`       | `tsc -b`, `vite build`, `vite build --config vite.wc.config.ts`, `hardlink`, `cp -R cdn dist/cdn` | typecheck, static pages in `./dist` + `dist/cdn/db-diagram.js`, ready for any static host. What the pipeline publishes |
+| `hardlink`    | `node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore`                 | the files of `cdn/` linked to their originals again, see "Release"                                                     |
+| `type`        | `tsc -b`                                                                                          | typecheck only (both tsconfigs, `noEmit`), extra arguments go to tsc (`--watch`)                                       |
+| `prod`        | `node server.ts`                                                                                  | serves `./dist` + the api, doesn't build: run `build` first                                                            |
+| `style:check` | `prettier --config prettier.config.ts --check .`                                                  |                                                                                                                        |
+| `style:fix`   | `prettier --config prettier.config.ts --write .`                                                  |                                                                                                                        |
+| `style:list`  | `prettier --config prettier.config.ts --list-different .`                                         |                                                                                                                        |
 
 `dev` and `build` pass extra arguments to Vite (`xx dev --port 4000`).
 
-`dist/db-diagram.js` is the web component alone (`src/wc/index.ts`) as one ES module with everything inside:
-what a page with no build step loads (`<script type="module" src>` or `import` from it). Published with the
-pages, its address is `https://stopsopa.github.io/databases/db-diagram.js`, the one the "How to" tabs show. It
-doesn't exist in `xx dev`.
-
-`package.json` scripts (`dev`, `build`, `lint`, `preview`) are what the scaffold came with. `xx` is the primary
-interface; ESLint is reachable only as `pnpm lint`, it is not registered in `xx`.
+`package.json` scripts (`dev`, `build`, `lint`, `preview`) are what the scaffold came with (`build` = the
+typecheck and the two Vite builds, without `cdn/`: the pipeline runs it and then the remaining two steps itself).
+`xx` is the primary interface; ESLint is reachable only as `pnpm lint`, it is not registered in `xx`.
 
 When adding a new way of doing something in the project (test, deploy, generate...), register it in `xx.ts`.
 Rules of that file are in the `xx` skill, the important ones: leave everything above `export default` as it is,
 keep the list of commands a flat literal object, escape bash variables as `\${x}`.
+
+## Release (GitHub Pages, `cdn/`)
+
+Every push to `main` is published by `.github/workflows/pages.yml` (Settings, Pages, Source: "GitHub Actions",
+already set) to https://stopsopa.github.io/databases/: the home page, the demos and `cdn/`. The pipeline runs
+the steps of `xx build` one by one: `pnpm install --frozen-lockfile`, `pnpm build`, the hardlinks, `cp -R cdn
+dist/cdn`, upload of `dist/`. Node 24, pnpm from `packageManager` of `package.json`. There are no tests to run
+before it yet.
+
+`cdn/` is what a page with no build step loads: `https://stopsopa.github.io/databases/cdn/<file>`. Now one file:
+
+| File                | Original              | What                                                                   |
+| ------------------- | --------------------- | ---------------------------------------------------------------------- |
+| `cdn/db-diagram.js` | `build/db-diagram.js` | the web component alone (`src/wc/index.ts`): one ES module, all inside |
+
+- A file of `cdn/` is never written directly: it is a hardlink of its original, the pairs are in `hardlinks.md`
+  (rules of that file: the `hardlink` skill, and its own top). `xx hardlink` links them again, `xx build` does
+  it at its end, the pipeline right after `pnpm build`.
+- The originals are products of the build, so `cdn/` is not in git: `--gitignore .gitignore` keeps every copy
+  listed between the `# hardlink.ts` delimiters of `.gitignore`. It exists only after `xx build`, not in `xx dev`.
+- To publish another file: build it (or have it) outside of `dist/`, add the pair to `hardlinks.md`, describe
+  how to load it in `skills/dbdiagram-vanilla/SKILL.md` (section "Load it") and in the table above.
+- That address is the one the "How to" tabs and `skills/dbdiagram-vanilla/SKILL.md` show. Don't move the file.
+
+`skills/` holds the two skills for other projects (`npx skills add stopsopa/databases`): `dbdiagram-vanilla`
+loads `cdn/db-diagram.js`, `dbdiagram-react` copies `src/wc/` and `src/dbdiagram/` with degit. They carry no
+files besides `SKILL.md`.
+
+`bash/hardlink/hardlink.ts` is a file of the `hardlink` skill, as it is: in `.prettierignore` and in the ignores
+of ESLint, like `build/` and `cdn/`.
 
 ## Production server (`server.ts`)
 

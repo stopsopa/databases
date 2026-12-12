@@ -5,10 +5,25 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>DbDiagram: demos</title>
+    <!-- the "Fork me on GitHub" ribbon in the corner, only on this page -->
+    <script
+      src="https://cdn.jsdelivr.net/gh/MarketingPipeline/GitHub-Ribbon-Web-Component/dist/github-ribbon-wc.min.js"
+      defer
+    ></script>
+    <style>
+      @media print {
+        github-ribbon {
+          display: none;
+        }
+      }
+    </style>
   </head>
   <body>
     <!-- the home page: the list of demos. Each demo has a page of its own: <slug>/index.html -->
     <div id="root"></div>
+    <github-ribbon link="https://github.com/stopsopa/databases" type="right" color="#679d2c"
+      >Fork me on GitHub</github-ribbon
+    >
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

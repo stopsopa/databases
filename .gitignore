@@ -23,3 +23,11 @@ dist-ssr
 *.sln
 *.sw?
 /__linked/
+
+# products of vite.wc.config.ts, originals of the files in cdn/
+/build/
+
+# copies listed in hardlinks.md, added by "xx hardlink"
+# hardlink.ts vvv
+cdn/db-diagram.js
+# hardlink.ts ^^^

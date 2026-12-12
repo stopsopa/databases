@@ -79,6 +79,13 @@ cat <<EEE
   dev  (vite dev server)        : http://localhost:5173
   prod (node server.ts, ./dist) : http://localhost:\${PORT:-3000}
 
+  published (GitHub Pages)      : https://stopsopa.github.io/databases/
+    the web component, one file : https://stopsopa.github.io/databases/cdn/db-diagram.js
+    pipeline                    : .github/workflows/pages.yml (every push to main)
+
+  skills:                         skills/dbdiagram-vanilla/  skills/dbdiagram-react/
+    xx hardlink   link the files of cdn/ to their originals again (pairs: hardlinks.md)
+
 EEE
 
       `,
@@ -96,11 +103,48 @@ set -e
     [`build`]: {
       command: `
 set -e
+export NODE_OPTIONS=""
+
+# typecheck
 ./node_modules/.bin/tsc -b
+
+# the static pages: dist/
 ./node_modules/.bin/vite build "\${@}"
+
+# the web component in one file: build/db-diagram.js
 ./node_modules/.bin/vite build --config vite.wc.config.ts
+
+# cdn/: its files = their originals again (the build above replaced them), = xx hardlink
+node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore
+
+# cdn/ is published with the pages: https://stopsopa.github.io/databases/cdn/
+rm -rf dist/cdn
+cp -R cdn dist/cdn
+
+cat <<EEE
+
+  ${GREEN}dist/ is ready${RESET} - serve it with: xx prod
+
+EEE
 `,
-      description: `typecheck (tsc -b) and build to ./dist: the static pages + db-diagram.js (the web component in one file). Extra arguments are passed to the first vite build`,
+      description: `typecheck (tsc -b) and build to ./dist: the static pages + cdn/db-diagram.js (the web component in one file: built to build/, linked to cdn/ (hardlinks.md), copied to dist/cdn/). What GitHub Actions publish. Extra arguments are passed to the first vite build`,
+    },
+    [`hardlink`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+cd "${ctx.configDir}"
+
+# hardlinks.md: pairs "original -> copy". The copies are the files of cdn/, what a page loads straight from
+# GitHub Pages (https://stopsopa.github.io/databases/cdn/, described in skills/dbdiagram-vanilla/SKILL.md).
+# The originals are products of the build (build/): run "xx build" first, which also runs this at its end.
+# Run it after adding a pair to hardlinks.md.
+# --aggressive: a stale copy is replaced with the link (the original always wins); without it such copy is an error.
+# --gitignore: the copies are products of the build too, every one of them is kept listed in .gitignore
+# node runs the .ts directly: nothing to transpile. Extra arguments go to it (--help lists them)
+node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore "\${@}"
+`,
+      description: `make the files of cdn/ hardlinks of their originals in build/ again, stale copies replaced. Pairs in hardlinks.md  [bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore]`,
     },
     [`type`]: {
       command: `
