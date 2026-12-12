@@ -5,8 +5,9 @@
  * the browser, and everything this file does with it is plain DOM, the way any page without a framework would
  * (see setup() below): properties to give it the documents, events to collect what changed.
  *
- * The documents are the same files as in the demo "disk" (api.ts: data/schema.json, data/positions.json,
- * data/notes.json), each event is written to its file.
+ * The documents are the same files as in the demo "disk" (../files.ts: data/schema.json, data/positions.json,
+ * data/notes.json through api.ts), each event is written to its file. On the right they are shown live, each in its tab, behind
+ * a bar which can be dragged left and right: the layout all demos share, ../split/Split.tsx.
  *
  * The two checkboxes show the rest of the interface of the element:
  *   "Custom rows"  a function injected as renderRow: the default row + a star kept in the metadata of the column
@@ -16,9 +17,10 @@
 import { useEffect, useRef, useState } from "react";
 import { defaultRenderRow, h, rowExtra } from "../../wc/index.ts";
 import type { DbDiagramElement, DbNotes, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
+import { loadDocuments, saveDocument } from "../files.ts";
+import { JsonTabs, Split } from "../split/Split.tsx";
+import type { Documents } from "../split/Split.tsx";
 import "./DemoWc.css";
-
-const th = (msg: string) => new Error(`src/demo/wc/DemoWc.tsx error: ${msg}`);
 
 // the type parameter of the element: the metadata of a column is the star
 type DemoTypes = {
@@ -26,17 +28,6 @@ type DemoTypes = {
   positions: DbPositions;
   notes: DbNotes;
 };
-
-async function request(method: string, url: string, body?: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json = await res.json().catch(() => undefined);
-  if (!res.ok) throw th(`${method} ${url} responded with ${res.status}: ${JSON.stringify(json)}`);
-  return json;
-}
 
 // The default row + a star. Called on every change with the same element: the star is created once
 const starRow: RowRenderer<DemoTypes> = (props, row) => {
@@ -65,32 +56,47 @@ const THEME_CSS = `
 
 /**
  * Everything what is done with the element, in plain DOM. Returns the function undoing it.
+ * show(): the documents which changed, to show them next to the diagram.
  */
-function setup(diagram: DbDiagramElement<DemoTypes>, setStatus: (status: string) => void) {
+function setup(
+  diagram: DbDiagramElement<DemoTypes>,
+  setStatus: (status: string) => void,
+  show: (documents: Documents) => void,
+) {
   // requests go one after another, so the files end up with what was emitted last
   let queue: Promise<unknown> = Promise.resolve();
-  const enqueue = (label: string, job: () => Promise<unknown>) => {
+  // a job resolves with what it did (../files.ts)
+  const enqueue = (job: () => Promise<string>) => {
     queue = queue
       .then(job)
-      .then(() => setStatus(`${label} at ${new Date().toLocaleTimeString()}`))
+      .then((done) => setStatus(`${done} at ${new Date().toLocaleTimeString()}`))
       .catch((e: unknown) => setStatus(e instanceof Error ? e.message : String(e)));
   };
 
   // in: properties, objects straight from JSON
-  enqueue("loaded from the disk", async () => {
-    const data = await request("GET", "/api/diagram");
+  enqueue(async () => {
+    const { status, ...data } = await loadDocuments();
     diagram.schemas = data.schema;
-    diagram.positions = data.positions ?? undefined;
-    diagram.notes = data.notes ?? undefined;
+    diagram.positions = data.positions;
+    diagram.notes = data.notes;
+    show(data);
+    return status;
   });
 
   // out: events, objects ready to be dumped to JSON
   const off = [
-    diagram.on("schemas", (schema) => enqueue("saved data/schema.json", () => request("PUT", "/api/schema", schema))),
-    diagram.on("positions", (positions) =>
-      enqueue("saved data/positions.json", () => request("PUT", "/api/positions", positions)),
-    ),
-    diagram.on("notes", (notes) => enqueue("saved data/notes.json", () => request("PUT", "/api/notes", notes))),
+    diagram.on("schemas", (schema) => {
+      show({ schema });
+      enqueue(() => saveDocument("schema", schema));
+    }),
+    diagram.on("positions", (positions) => {
+      show({ positions });
+      enqueue(() => saveDocument("positions", positions));
+    }),
+    diagram.on("notes", (notes) => {
+      show({ notes });
+      enqueue(() => saveDocument("notes", notes));
+    }),
   ];
   return () => off.forEach((unsubscribe) => unsubscribe());
 }
@@ -102,8 +108,9 @@ export default function DemoWc() {
   const [status, setStatus] = useState("loading...");
   const [stars, setStars] = useState(false);
   const [theme, setTheme] = useState(false);
+  const [documents, setDocuments] = useState<Documents>({});
 
-  useEffect(() => setup(element(), setStatus), []);
+  useEffect(() => setup(element(), setStatus, (changed) => setDocuments((all) => ({ ...all, ...changed }))), []);
 
   useEffect(() => {
     const diagram = element();
@@ -124,9 +131,9 @@ export default function DemoWc() {
         </label>
         <span className="app-status">{status}</span>
       </header>
-      <div className="demo-wc-frame">
+      <Split panel={<JsonTabs documents={documents} />}>
         <db-diagram ref={ref} />
-      </div>
+      </Split>
     </div>
   );
 }

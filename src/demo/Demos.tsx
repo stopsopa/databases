@@ -1,11 +1,12 @@
 /**
- * The home page of the application: the list of demos of <DbDiagram /> (src/dbdiagram/), and the page of the
- * demo which was picked.
+ * The pages of the application: the list of demos of <DbDiagram /> (src/dbdiagram/) on the home page, and
+ * the page of one demo. Every page is a static html file of its own (no router, no hash in the address):
  *
- *   #/           the list
- *   #/<slug>     one demo, with a bar on the top to go back
+ *   index.html           <div id="root">                    the list
+ *   <slug>/index.html    <div id="root" data-demo="<slug>">   one demo, with a bar on the top to go back
  *
- * The address is in the hash, so it works wherever the build is served from, with no setup of the server.
+ * All of them load src/main.tsx, which gives the value of data-demo here. The links between the pages are
+ * relative (<slug>/ and ../), so the build works from any directory of any static host.
  *
  * Adding a demo:
  *   1. create src/demo/<directory named after its purpose>/Demo<Name>.tsx, with a default export of a component
@@ -13,14 +14,16 @@
  *      (css, custom rows...) go to the same directory.
  *   2. add it to DEMOS below, with a title which says what it presents: the list is nothing more than
  *      links with these titles. Each demo is loaded only when it is opened (lazy).
+ *   3. create its page: copy disk/index.html of the root of the repository to <slug>/index.html, change
+ *      data-demo and <title>, and add the slug to DEMOS in vite.config.ts (the pages of the build).
  */
 
-import { lazy, Suspense, useEffect, useState } from "react";
+import { lazy, Suspense } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
 import "./Demos.css";
 
 type Demo = {
-  // the address: #/<slug>
+  // the address: <slug>/, and the value of data-demo in <slug>/index.html
   slug: string;
   // the text of the link on the list: says what the demo presents
   title: string;
@@ -45,17 +48,9 @@ const DEMOS: Demo[] = [
   },
 ];
 
-const read = () => window.location.hash.replace(/^#\/?/, "");
-
-export default function Demos() {
-  const [slug, setSlug] = useState(read);
-
-  useEffect(() => {
-    const onChange = () => setSlug(read());
-    window.addEventListener("hashchange", onChange);
-    return () => window.removeEventListener("hashchange", onChange);
-  }, []);
-
+// demo: the slug the html of the page gave (data-demo), nothing on the home page
+export default function Demos(props: { demo?: string }) {
+  const slug = props.demo;
   const demo = DEMOS.find((d) => d.slug === slug);
 
   if (demo) {
@@ -63,7 +58,7 @@ export default function Demos() {
     return (
       <div className="demos-page">
         <nav className="demos-bar">
-          <a href="#/">← Demos</a>
+          <a href="../">← Demos</a>
           <span>{demo.title}</span>
         </nav>
         <div className="demos-body">
@@ -75,6 +70,9 @@ export default function Demos() {
     );
   }
 
+  // a page of a demo which is not in DEMOS is one level deeper than the home page
+  const home = slug ? "../" : "";
+
   return (
     <main className="demos">
       <h1>DbDiagram</h1>
@@ -83,7 +81,7 @@ export default function Demos() {
       <ul>
         {DEMOS.map((d) => (
           <li key={d.slug}>
-            <a href={`#/${d.slug}`}>{d.title}</a>
+            <a href={`${home}${d.slug}/`}>{d.title}</a>
           </li>
         ))}
       </ul>

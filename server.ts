@@ -23,9 +23,9 @@ app.use(createApi());
 
 app.use(express.static(dist));
 
-// SPA fallback: every other GET gets index.html
-app.get("/{*path}", (_req, res) => {
-  res.sendFile(index);
+// the build is static pages (index.html, <demo>/index.html), there is no client side routing to fall back to
+app.use((_req, res) => {
+  res.status(404).type("text/plain").send("404: not found\n");
 });
 
 app.listen(port, host, () => {

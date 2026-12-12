@@ -12,23 +12,21 @@
  *
  *   { "name": "email", "type": "varchar(255)", "meta": { "color": "#ff8800" } }
  *
- * On the right the three documents are shown live, each in its tab (the vanilla-tabs skill, ../tabs/). The bar
- * between the diagram and the documents can be dragged left and right to give either of them more room.
+ * On the right the three documents are shown live, each in its tab, behind a bar which can be dragged left and
+ * right: the layout all demos share, ../split/Split.tsx.
  *
  * The page is React only because all demos are: the diagram is the custom element and everything done with it
- * is plain DOM. The documents are the same files as in the other demos (api.ts), each event is written to
- * its file.
+ * is plain DOM. The documents are the same files as in the other demos (../files.ts), each event is written
+ * to its file.
  */
 
 import { useEffect, useRef, useState } from "react";
-import type { PointerEvent as ReactPointerEvent } from "react";
 import { defaultRenderRow, h, rowExtra, setTip } from "../../wc/index.ts";
 import type { DbDiagramElement, DbNotes, DbPositions, DbSchema, RowRenderer } from "../../wc/index.ts";
-import { Tab, Tabs } from "../tabs/Tabs.tsx";
-import "../tabs/vanilla-tabs.css";
+import { loadDocuments, saveDocument } from "../files.ts";
+import { JsonTabs, Split } from "../split/Split.tsx";
+import type { Documents } from "../split/Split.tsx";
 import "./DemoColors.css";
-
-const th = (msg: string) => new Error(`src/demo/colors/DemoColors.tsx error: ${msg}`);
 
 // what this demo keeps with every column
 type ColumnMeta = { color?: string };
@@ -114,23 +112,10 @@ const CSS = `
   }
 `;
 
-async function request(method: string, url: string, body?: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json = await res.json().catch(() => undefined);
-  if (!res.ok) throw th(`${method} ${url} responded with ${res.status}: ${JSON.stringify(json)}`);
-  return json;
-}
-
 /**
  * Everything what is done with the element, in plain DOM. Returns the function undoing it.
+ * show(): the documents which changed, to show them next to the diagram.
  */
-// the three documents as they are now, to show them next to the diagram
-type Documents = { schema?: unknown; positions?: unknown; notes?: unknown };
-
 function setup(
   diagram: DbDiagramElement<ColorTypes>,
   setStatus: (status: string) => void,
@@ -141,81 +126,51 @@ function setup(
 
   // requests go one after another, so the files end up with what was emitted last
   let queue: Promise<unknown> = Promise.resolve();
-  const enqueue = (label: string, job: () => Promise<unknown>) => {
+  // a job resolves with what it did (../files.ts)
+  const enqueue = (job: () => Promise<string>) => {
     queue = queue
       .then(job)
-      .then(() => setStatus(`${label} at ${new Date().toLocaleTimeString()}`))
+      .then((done) => setStatus(`${done} at ${new Date().toLocaleTimeString()}`))
       .catch((e: unknown) => setStatus(e instanceof Error ? e.message : String(e)));
   };
 
-  enqueue("loaded from the disk", async () => {
-    const data = await request("GET", "/api/diagram");
+  enqueue(async () => {
+    const { status, ...data } = await loadDocuments();
     diagram.schemas = data.schema;
-    diagram.positions = data.positions ?? undefined;
-    diagram.notes = data.notes ?? undefined;
-    show({ schema: data.schema, positions: data.positions ?? undefined, notes: data.notes ?? undefined });
+    diagram.positions = data.positions;
+    diagram.notes = data.notes;
+    show(data);
+    return status;
   });
 
   const off = [
     // schema is typed: schema.tables[0].columns[0].meta?.color is string | undefined
     diagram.on("schemas", (schema) => {
       show({ schema });
-      enqueue("saved data/schema.json", () => request("PUT", "/api/schema", schema));
+      enqueue(() => saveDocument("schema", schema));
     }),
     diagram.on("positions", (positions) => {
       show({ positions });
-      enqueue("saved data/positions.json", () => request("PUT", "/api/positions", positions));
+      enqueue(() => saveDocument("positions", positions));
     }),
     diagram.on("notes", (notes) => {
       show({ notes });
-      enqueue("saved data/notes.json", () => request("PUT", "/api/notes", notes));
+      enqueue(() => saveDocument("notes", notes));
     }),
   ];
   return () => off.forEach((unsubscribe) => unsubscribe());
 }
 
-const pretty = (value: unknown) => (value === undefined ? "" : JSON.stringify(value, null, 2));
-
-// the width of the panel with the documents: what it starts with and how far the bar can be dragged
-const PANEL_START = 420;
-const PANEL_MIN = 180;
-// what has to stay for the diagram
-const DIAGRAM_MIN = 240;
-
 export default function DemoColors() {
   const ref = useRef<DbDiagramElement>(null);
-  const mainRef = useRef<HTMLDivElement>(null);
   const [status, setStatus] = useState("loading...");
   const [documents, setDocuments] = useState<Documents>({});
-  const [panel, setPanel] = useState(PANEL_START);
-  const [resizing, setResizing] = useState(false);
 
   useEffect(() => {
     // the tag in JSX is the element with the base types, here it is used with the types of this demo
     const diagram = ref.current as unknown as DbDiagramElement<ColorTypes>;
     return setup(diagram, setStatus, (changed) => setDocuments((all) => ({ ...all, ...changed })));
   }, []);
-
-  // dragging the bar between the diagram and the documents: left gives the documents more room, right less
-  const startResize = (e: ReactPointerEvent) => {
-    e.preventDefault();
-    const start = panel;
-    const sx = e.clientX;
-    const room = (mainRef.current?.clientWidth ?? 0) - DIAGRAM_MIN;
-    setResizing(true);
-    const move = (ev: PointerEvent) => {
-      setPanel(Math.max(PANEL_MIN, Math.min(Math.max(PANEL_MIN, room), start - (ev.clientX - sx))));
-    };
-    const up = () => {
-      setResizing(false);
-      window.removeEventListener("pointermove", move);
-      window.removeEventListener("pointerup", up);
-      window.removeEventListener("pointercancel", up);
-    };
-    window.addEventListener("pointermove", move);
-    window.addEventListener("pointerup", up);
-    window.addEventListener("pointercancel", up);
-  };
 
   return (
     <div className="demo-colors">
@@ -226,31 +181,9 @@ export default function DemoColors() {
         </span>
         <span className="app-status">{status}</span>
       </header>
-      <div ref={mainRef} className={`demo-colors-main${resizing ? " resizing" : ""}`}>
-        <div className="demo-colors-frame">
-          <db-diagram ref={ref} />
-        </div>
-        <div
-          className="demo-colors-bar"
-          role="separator"
-          aria-orientation="vertical"
-          aria-label="Drag to resize the panel with the documents"
-          onPointerDown={startResize}
-        />
-        <aside className="demo-colors-json" style={{ width: panel }}>
-          <Tabs>
-            <Tab label="schema.json">
-              <pre>{pretty(documents.schema)}</pre>
-            </Tab>
-            <Tab label="positions.json">
-              <pre>{pretty(documents.positions) || "no file yet: cascade layout"}</pre>
-            </Tab>
-            <Tab label="notes.json">
-              <pre>{pretty(documents.notes) || "no file yet: no notes"}</pre>
-            </Tab>
-          </Tabs>
-        </aside>
-      </div>
+      <Split panel={<JsonTabs documents={documents} />}>
+        <db-diagram ref={ref} />
+      </Split>
     </div>
   );
 }

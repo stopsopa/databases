@@ -1,4 +1,5 @@
-/* layout of the demo (DemoColors.tsx): a bar with the explanation on the top, the element filling the rest */
+/* layout of the demo (DemoColors.tsx): a bar with the explanation on the top, the rest is <Split>
+   (../split/Split.tsx) */
 
 .demo-colors {
   display: flex;
@@ -24,84 +25,4 @@
   margin-left: auto;
   color: var(--text);
   font-size: 12px;
-}
-
-/* the diagram, the bar to drag and the documents, side by side */
-.demo-colors-main {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-/* while the bar is dragged nothing gets selected and the pointer keeps its look everywhere */
-.demo-colors-main.resizing {
-  cursor: col-resize;
-  user-select: none;
-}
-
-.demo-colors-main.resizing .demo-colors-frame,
-.demo-colors-main.resizing .demo-colors-json {
-  pointer-events: none;
-}
-
-/* the frame shows where the element starts and ends, it belongs to the demo */
-.demo-colors-frame {
-  flex: 1;
-  min-width: 0;
-  margin: 12px 0 12px 12px;
-  border: 2px solid var(--accent);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-/* the bar between them: wider than it looks, so it is easy to grab */
-.demo-colors-bar {
-  position: relative;
-  flex: none;
-  width: 12px;
-  cursor: col-resize;
-  touch-action: none;
-}
-
-.demo-colors-bar::after {
-  content: "";
-  position: absolute;
-  top: 12px;
-  bottom: 12px;
-  left: 5px;
-  width: 2px;
-  border-radius: 1px;
-  background: var(--border);
-}
-
-.demo-colors-bar:hover::after,
-.demo-colors-main.resizing .demo-colors-bar::after {
-  background: var(--accent);
-}
-
-.demo-colors-json {
-  flex: none;
-  box-sizing: border-box;
-  min-width: 0;
-  padding: 12px 12px 12px 0;
-}
-
-/* The tabs fill the panel and the open document scrolls inside of it. The layout of the tabs themselves
-   (vanilla-tabs.css) is not touched: only the height and the second row of its grid */
-.demo-colors-json [data-vanilla-tabs] {
-  --vanilla-tabs-lines-color: var(--text);
-  height: 100%;
-  grid-template-rows: auto minmax(0, 1fr);
-}
-
-.demo-colors-json [data-tabs] > div {
-  box-sizing: border-box;
-  height: 100%;
-  overflow: auto;
-}
-
-.demo-colors-json pre {
-  margin: 0;
-  color: var(--text-h);
-  font: 12px/1.5 var(--mono);
 }

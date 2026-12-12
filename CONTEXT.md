@@ -57,25 +57,28 @@ Repository: https://github.com/stopsopa/databases
 Everything lives in the root of the repository, there are no workspaces or sub-packages.
 
 ```
-index.html            entry of Vite, loads /src/main.tsx
+index.html            the home page (list of demos), loads /src/main.tsx
+disk/ wc/ colors/     index.html of each demo: a static page of its own, see "Demos"
 src/
-  main.tsx            mounts <Demos /> in #root, in StrictMode
+  main.tsx            mounts <Demos demo={data-demo of #root} /> in #root, in StrictMode
   demo/               demos of the component, see "Demos"
-    Demos.tsx         the home page: list of demos + the page of the opened one (#/<slug>)
+    Demos.tsx         the list of demos (home page) + the frame of the page of one demo
+    files.ts          load / save of the JSON documents: api.ts, or the bundled copy on a static host
     disk/DemoDisk.tsx the first demo: loads/saves the JSON files through api.ts
     wc/DemoWc.tsx     the web component used directly, with plain DOM
     colors/           the web component with an extended type and a custom row
-    tabs/             Tabs.tsx + css of the vanilla-tabs skill, for demo pages
+    split/            Split.tsx: the layout of every demo (diagram | draggable bar | JSON in tabs)
+    tabs/             Tabs.tsx + css of the vanilla-tabs skill, used by split/
   wc/                 the web component <db-diagram>: the whole diagram, see "Application"
                       popover/ inside: files of skills, copied as they are
   dbdiagram/          the React component <DbDiagram />: a thin wrapper of src/wc/
-data/                 JSON files of the demo, read and written by api.ts
-public/               files copied to dist as they are (favicon.svg, icons.svg)
-dist/                 output of the build, ignored by git, served by server.ts
+data/                 JSON files of the demo, read and written by api.ts, bundled into the build too
+public/               files copied to dist as they are (favicon.svg, icons.svg, .nojekyll for GitHub Pages)
+dist/                 output of the build, ignored by git: static pages, served by server.ts or any static host
 
 server.ts             static server of ./dist for production + api.ts
 api.ts                /api/* middleware of the demo, mounted in server.ts and in vite.config.ts
-vite.config.ts        Vite config
+vite.config.ts        Vite config: base "./", the list of pages of the build (DEMOS), api.ts in the dev server
 xx.ts                 menu of project commands (xx tool)
 prettier.config.ts    Prettier config
 .prettierignore       what Prettier skips
@@ -184,23 +187,47 @@ positions: DbPositions; notes: DbNotes }`. `DbSchema<TableMeta, ColumnMeta>` typ
 
 ### Demos
 
-The home page (`src/demo/Demos.tsx`, rendered by `main.tsx`) lists the demos, a click opens one under a bar with
-a link back. The address is in the hash (`#/`, `#/<slug>`), no router and no setup of the server.
+Every page is a static html file (multi page build of Vite), there is no router and nothing in the hash:
+
+| Address    | File                | What                                                       |
+| ---------- | ------------------- | ---------------------------------------------------------- |
+| `/`        | `index.html`        | `<div id="root">`: the list of demos                       |
+| `/<slug>/` | `<slug>/index.html` | `<div id="root" data-demo="<slug>">`: the page of one demo |
+
+All of them load `src/main.tsx`, which gives `data-demo` to `<Demos />` (`src/demo/Demos.tsx`): it renders the
+list, or the demo under a bar with a link back. Links between pages are relative (`<slug>/`, `../`) and
+`base: "./"` in `vite.config.ts` makes every address in the build relative, so `./dist` works from any directory
+of any static host with no configuration: GitHub Pages (`https://<user>.github.io/<repository>/`) included,
+`public/.nojekyll` is there for it. Never write an absolute address (`/something`) of a page or an asset in `src/`.
 
 A demo is `src/demo/<directory named after its purpose>/Demo<Name>.tsx`: a default export of a component which
-fills its parent. Files only that demo needs (css, custom rows) live in the same directory. To add one: create
-the file and add an entry to `DEMOS` in `Demos.tsx` (slug, title, `lazy(() => import(...))`). The home page is
-just a list of links, so the title has to say what the demo presents.
+fills its parent. Files only that demo needs (css, custom rows) live in the same directory. To add one:
+
+1. create the file and add an entry to `DEMOS` in `Demos.tsx` (slug, title, `lazy(() => import(...))`). The home
+   page is just a list of links, so the title has to say what the demo presents;
+2. create its page: copy `disk/index.html` to `<slug>/index.html`, change `data-demo` and `<title>`;
+3. add the slug to `DEMOS` in `vite.config.ts` (the pages of the build).
+
+Every demo presents the diagram and its JSON documents the same way, with `src/demo/split/` (below), and keeps
+the documents through `src/demo/files.ts` (below): a new one does too.
 Demos import from `src/dbdiagram/` and `src/wc/`, never the other way round.
 
-| Demo     | Directory          | What it shows                                                                                                                                      |
-| -------- | ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `disk`   | `src/demo/disk/`   | The React component: documents in files on the disk (`api.ts`), live JSON panel, a React custom row + `meta`.                                      |
-| `wc`     | `src/demo/wc/`     | The web component used with plain DOM: properties, events, `renderRow`, `css`.                                                                     |
-| `colors` | `src/demo/colors/` | The web component with an extended type: `meta.color` of a column, a custom row with a color picker, the documents in tabs behind a draggable bar. |
+| Demo     | Directory          | What it shows                                                                                                  |
+| -------- | ------------------ | -------------------------------------------------------------------------------------------------------------- |
+| `disk`   | `src/demo/disk/`   | The React component: documents in files on the disk (`api.ts`), editable JSON in the tabs, a React custom row. |
+| `wc`     | `src/demo/wc/`     | The web component used with plain DOM: properties, events, `renderRow`, `css`.                                 |
+| `colors` | `src/demo/colors/` | The web component with an extended type: `meta.color` of a column, a custom row with a color picker.           |
+
+`src/demo/split/` is the layout all of them share: `<Split panel={...}>diagram</Split>` (`Split.tsx`, `Split.css`)
+puts the diagram in a frame on the left, the panel on the right and a vertical bar between them, dragged left and
+right to resize the panel (no panel given: the diagram takes all the room). The panel is `<Tabs>`:
+`<JsonTabs documents={...} />` of the same file shows the three documents read only, each in its tab (`wc`,
+`colors`), `disk` gives its own tabs with a textarea in each (a dot in the label marks a text which is not valid).
+`pretty.ts` is the JSON to text function they share.
 
 `src/demo/tabs/` holds `Tabs.tsx` + `vanilla-tabs.css` of the `vanilla-tabs` skill (React mode, copied with
 a comment on the top, in the ignores of Prettier and ESLint): tabs for demo pages only, never for `src/wc/`.
+They are rendered inside of the panel of `<Split>`, which also imports the css.
 
 ### Files of skills
 
@@ -243,11 +270,17 @@ Never the `title` attribute. In `src/wc/` tooltips are the ones of the `popover-
 - Styles of a tooltip: `.dbd-tip` in `db-diagram.css`. Never set `display` on it (a closed popover would show).
 - The Save / Load menus are a `<button popovertarget>` + `<ul popover="auto">` in the same shadow root: native.
 
-The demo "disk" (`src/demo/disk/DemoDisk.tsx`) keeps the three documents in three files, `data/schema.json`, `data/positions.json`
-and `data/notes.json` (the last two don't exist until a table was moved / a note was written), through `api.ts`:
+The demos keep the three documents in three files, `data/schema.json`, `data/positions.json` and
+`data/notes.json` (the last two don't have to exist: no table was moved / no note was written), through
+`src/demo/files.ts` (`loadDocuments()`, `saveDocument(name, value)`, `removePositions()`), which talks to `api.ts`:
 `GET /api/diagram`, `PUT /api/schema`, `PUT /api/positions`, `PUT /api/notes`, `DELETE /api/positions` (env var
 `DATA_DIR` moves the directory). `schema.ts` is imported by node too (`api.ts` validates what it
 writes), so it has to stay free of DOM and of not erasable syntax.
+
+On a static host there is no `/api` (GitHub Pages answers 404): `loadDocuments()` then returns the copy of
+`data/*.json` bundled when building (`import.meta.glob`, chunks loaded only in that case) and nothing is saved,
+changes live as long as the page. The status line of the demo says which of the two it is. So what is in `data/`
+when `xx build` runs is what the published demos show.
 
 ## Commands (xx)
 
@@ -261,15 +294,15 @@ XX="${XX_BIN/#\~/$HOME}"
 FILE="$("$XX" "<name>" < /dev/null)" && /bin/bash "$FILE"
 ```
 
-| Command       | What it runs                                              | Notes                                             |
-| ------------- | --------------------------------------------------------- | ------------------------------------------------- |
-| `help`        | prints link to GitHub and local urls                      |                                                   |
-| `dev`         | `vite`                                                    | dev server with HMR, http://localhost:5173        |
-| `build`       | `tsc -b` then `vite build`                                | typecheck of both tsconfigs, output in `./dist`   |
-| `prod`        | `node server.ts`                                          | serves `./dist`, doesn't build: run `build` first |
-| `style:check` | `prettier --config prettier.config.ts --check .`          |                                                   |
-| `style:fix`   | `prettier --config prettier.config.ts --write .`          |                                                   |
-| `style:list`  | `prettier --config prettier.config.ts --list-different .` |                                                   |
+| Command       | What it runs                                              | Notes                                                                            |
+| ------------- | --------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| `help`        | prints link to GitHub and local urls                      |                                                                                  |
+| `dev`         | `vite`                                                    | dev server with HMR, http://localhost:5173                                       |
+| `build`       | `tsc -b` then `vite build`                                | typecheck of both tsconfigs, static pages in `./dist`, ready for any static host |
+| `prod`        | `node server.ts`                                          | serves `./dist` + the api, doesn't build: run `build` first                      |
+| `style:check` | `prettier --config prettier.config.ts --check .`          |                                                                                  |
+| `style:fix`   | `prettier --config prettier.config.ts --write .`          |                                                                                  |
+| `style:list`  | `prettier --config prettier.config.ts --list-different .` |                                                                                  |
 
 `dev` and `build` pass extra arguments to Vite (`xx dev --port 4000`).
 
@@ -284,7 +317,8 @@ keep the list of commands a flat literal object, escape bash variables as `\${x}
 
 - `node server.ts`, no build step and no flags: only erasable TypeScript syntax is allowed in it
   (`erasableSyntaxOnly` in `tsconfig.node.json` guards that, so no `enum`, `namespace`, parameter properties).
-- Serves `./dist` with `express.static`, every other GET gets `dist/index.html` (fallback for client side routing).
+- Serves `./dist` with `express.static` (`/<slug>/` is `dist/<slug>/index.html`), anything else is 404: the
+  build is static pages, there is no client side routing to fall back to.
 - Env vars: `PORT` (default `3000`), `HOST` (default `0.0.0.0`).
 - Exits with code 1 when `dist/index.html` doesn't exist.
 - It is typechecked by `tsc -b` (so by `xx build`), because it is listed in `include` of `tsconfig.node.json`.

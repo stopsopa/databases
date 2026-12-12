@@ -2,8 +2,8 @@
  * Demo "disk" of <DbDiagram /> (src/dbdiagram/DbDiagram.tsx), listed in ../Demos.tsx: the documents of the diagram
  * kept in files on the disk.
  *
- * Loads the three JSON documents from the disk through api.ts (data/schema.json, data/positions.json,
- * data/notes.json), gives them to
+ * Loads the three JSON documents from the disk through ../files.ts and api.ts (data/schema.json,
+ * data/positions.json, data/notes.json; on a static host: the copy bundled in the build, nothing is saved), gives them to
  * the component and writes back what the component emits, each event to its own file:
  *
  *   onSchemas   -> PUT /api/schema     -> data/schema.json
@@ -13,8 +13,9 @@
  * "Custom rows" swaps the function rendering a row for StarRow.tsx: an example of renderRow and of the metadata
  * (`meta` of a column), which ends up in data/schema.json like everything else.
  *
- * The panel on the right shows the documents live and is editable: the diagram follows the JSON and the JSON
- * follows the diagram. "Reset positions" removes data/positions.json, the component then gets nothing in
+ * The panel on the right shows the documents live, each in its tab, and is editable: the diagram follows the
+ * JSON and the JSON follows the diagram. The bar between the diagram and the panel can be dragged left and right
+ * (the layout all demos share, ../split/Split.tsx). A tab whose text is not valid is marked with a dot. "Reset positions" removes data/positions.json, the component then gets nothing in
  * `positions` and falls back to the cascade layout.
  */
 
@@ -22,11 +23,13 @@ import { useEffect, useRef, useState } from "react";
 import DbDiagram from "../../dbdiagram/DbDiagram.tsx";
 import { formatIssue, validateNotes, validatePositions, validateSchema } from "../../wc/schema.ts";
 import type { DbNotes, DbPositions, DbSchema, Result } from "../../wc/schema.ts";
+import { loadDocuments, removePositions, saveDocument } from "../files.ts";
+import { pretty } from "../split/pretty.ts";
+import { Split } from "../split/Split.tsx";
+import { Tab, Tabs } from "../tabs/Tabs.tsx";
 import StarRow from "./StarRow.tsx";
 import type { DemoTypes } from "./StarRow.tsx";
 import "./DemoDisk.css";
-
-const th = (msg: string) => new Error(`src/demo/disk/DemoDisk.tsx error: ${msg}`);
 
 // The star of StarRow.tsx. It is rendered inside of the diagram, which is a shadow root: the css of this page
 // doesn't reach it, the styles go in through the prop `css`
@@ -34,19 +37,6 @@ const STAR_CSS = `
   .app-star { padding: 0 2px; border: 0; background: none; color: var(--dbd-line); font-size: 13px; line-height: 1; }
   .app-star.app-on { color: #e0a100; }
 `;
-
-const pretty = (value: unknown) => (value === undefined ? "" : JSON.stringify(value, null, 2));
-
-async function request(method: string, url: string, body?: unknown) {
-  const res = await fetch(url, {
-    method,
-    headers: body === undefined ? undefined : { "Content-Type": "application/json" },
-    body: body === undefined ? undefined : JSON.stringify(body),
-  });
-  const json = await res.json().catch(() => undefined);
-  if (!res.ok) throw th(`${method} ${url} responded with ${res.status}: ${JSON.stringify(json)}`);
-  return json;
-}
 
 type Doc = {
   // what the component gets: parsed JSON, undefined = nothing
@@ -73,21 +63,23 @@ function DemoDisk() {
   // requests go one after another, so the files end up with what was emitted last
   const queue = useRef<Promise<unknown>>(Promise.resolve());
 
-  const enqueue = (label: string, job: () => Promise<unknown>) => {
+  // a job resolves with what it did (../files.ts)
+  const enqueue = (job: () => Promise<string>) => {
     queue.current = queue.current
       .then(job)
-      .then(() => setStatus(`${label} at ${new Date().toLocaleTimeString()}`))
+      .then((done) => setStatus(`${done} at ${new Date().toLocaleTimeString()}`))
       .catch((e: unknown) => setStatus(e instanceof Error ? e.message : String(e)));
     return queue.current;
   };
 
   const load = () =>
-    enqueue("loaded from the disk", async () => {
-      const data = await request("GET", "/api/diagram");
+    enqueue(async () => {
+      const data = await loadDocuments();
       setSchema(doc(data.schema));
-      setPositions(doc(data.positions ?? undefined));
-      setNotes(doc(data.notes ?? undefined));
+      setPositions(doc(data.positions));
+      setNotes(doc(data.notes));
       setMount((n) => n + 1);
+      return data.status;
     });
 
   const loadRef = useRef(load);
@@ -96,17 +88,16 @@ function DemoDisk() {
     loadRef.current();
   }, []);
 
-  const saveSchema = (next: DbSchema) => enqueue("saved data/schema.json", () => request("PUT", "/api/schema", next));
+  const saveSchema = (next: DbSchema) => enqueue(() => saveDocument("schema", next));
 
-  const savePositions = (next: DbPositions) =>
-    enqueue("saved data/positions.json", () => request("PUT", "/api/positions", next));
+  const savePositions = (next: DbPositions) => enqueue(() => saveDocument("positions", next));
 
-  const saveNotes = (next: DbNotes) => enqueue("saved data/notes.json", () => request("PUT", "/api/notes", next));
+  const saveNotes = (next: DbNotes) => enqueue(() => saveDocument("notes", next));
 
   const resetPositions = () => {
     setPositions(doc(undefined));
     setMount((n) => n + 1);
-    enqueue("removed data/positions.json", () => request("DELETE", "/api/positions"));
+    enqueue(removePositions);
   };
 
   // text typed in the panel: applied (and saved) only when it is a valid document
@@ -161,54 +152,66 @@ function DemoDisk() {
         <span className="app-status">{status}</span>
       </header>
 
-      <main className="app-main">
-        <div className="app-diagram">
-          {schema && (
-            <DbDiagram<DemoTypes>
-              key={mount}
-              renderRow={stars ? StarRow : undefined}
-              css={STAR_CSS}
-              schemas={schema.value}
-              positions={positions.value}
-              onSchemas={(next) => {
-                setSchema(doc(next));
-                saveSchema(next);
-              }}
-              onPositions={(next) => {
-                setPositions(doc(next));
-                savePositions(next);
-              }}
-              notes={notes.value}
-              onNotes={(next) => {
-                setNotes(doc(next));
-                saveNotes(next);
-              }}
-            />
-          )}
-        </div>
-
-        {panel && schema && (
-          <aside className="app-panel">
-            <Editor title="data/schema.json" doc={schema} onChange={editSchema} />
-            <Editor
-              title="data/positions.json"
-              doc={positions}
-              onChange={editPositions}
-              placeholder="no file yet: cascade layout"
-            />
-            <Editor title="data/notes.json" doc={notes} onChange={editNotes} placeholder="no file yet: no notes" />
-          </aside>
+      <Split
+        panel={
+          panel &&
+          schema && (
+            <Tabs>
+              <Tab label={<Label name="schema.json" doc={schema} />}>
+                <Editor doc={schema} onChange={editSchema} />
+              </Tab>
+              <Tab label={<Label name="positions.json" doc={positions} />}>
+                <Editor doc={positions} onChange={editPositions} placeholder="no file yet: cascade layout" />
+              </Tab>
+              <Tab label={<Label name="notes.json" doc={notes} />}>
+                <Editor doc={notes} onChange={editNotes} placeholder="no file yet: no notes" />
+              </Tab>
+            </Tabs>
+          )
+        }
+      >
+        {schema && (
+          <DbDiagram<DemoTypes>
+            key={mount}
+            renderRow={stars ? StarRow : undefined}
+            css={STAR_CSS}
+            schemas={schema.value}
+            positions={positions.value}
+            onSchemas={(next) => {
+              setSchema(doc(next));
+              saveSchema(next);
+            }}
+            onPositions={(next) => {
+              setPositions(doc(next));
+              savePositions(next);
+            }}
+            notes={notes.value}
+            onNotes={(next) => {
+              setNotes(doc(next));
+              saveNotes(next);
+            }}
+          />
         )}
-      </main>
+      </Split>
     </div>
   );
 }
 
-function Editor(props: { title: string; doc: Doc; onChange: (text: string) => void; placeholder?: string }) {
-  const { title, doc, onChange, placeholder } = props;
+// the label of a tab: the name of the file, with a dot when what is typed in it is not applied
+function Label(props: { name: string; doc: Doc }) {
+  const { name, doc } = props;
+  return (
+    <>
+      {name}
+      {doc.error && <span className="app-invalid" role="img" aria-label="not valid, not applied" />}
+    </>
+  );
+}
+
+function Editor(props: { doc: Doc; onChange: (text: string) => void; placeholder?: string }) {
+  const { doc, onChange, placeholder } = props;
   return (
     <section className="app-editor">
-      <h2>{title}</h2>
       <textarea
         spellCheck={false}
         value={doc.text}

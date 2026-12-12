@@ -2,9 +2,10 @@
  * COPY of Tabs.tsx from the vanilla-tabs skill (https://github.com/stopsopa/tabs), unchanged below this
  * comment.
  *
- * Where it is imported: src/demo/colors/DemoColors.tsx (import { Tabs, Tab } from "../tabs/Tabs.tsx").
- * How it is used here: React mode of the skill, the stylesheet is ./vanilla-tabs.css next to this file and has
- *   to be imported by the page too. Only demo pages use it, never src/wc/ or src/dbdiagram/. The vanilla
+ * Where it is imported: src/demo/split/Split.tsx (<JsonTabs>, the panel of every demo) and
+ *   src/demo/disk/DemoDisk.tsx (import { Tabs, Tab } from "../tabs/Tabs.tsx").
+ * How it is used here: React mode of the skill, the stylesheet is ./vanilla-tabs.css next to this file,
+ *   imported by src/demo/split/Split.tsx. Only demo pages use it, never src/wc/ or src/dbdiagram/. The vanilla
  *   script of the skill (vanilla-tabs.js) is not in the project and must not be loaded on a page rendering
  *   <Tabs>.
  * How to find the places using it: search for "tabs/Tabs".

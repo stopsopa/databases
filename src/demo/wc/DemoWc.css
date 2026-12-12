@@ -1,4 +1,5 @@
-/* layout of the demo (DemoWc.tsx): a bar with the options on the top, the element filling the rest */
+/* layout of the demo (DemoWc.tsx): a bar with the options on the top, the rest is <Split>
+   (../split/Split.tsx) */
 
 .demo-wc {
   display: flex;
@@ -26,14 +27,4 @@
   margin-left: auto;
   color: var(--text);
   font-size: 12px;
-}
-
-/* the frame shows where the element starts and ends, it belongs to the demo */
-.demo-wc-frame {
-  flex: 1;
-  min-height: 0;
-  margin: 12px;
-  border: 2px solid var(--accent);
-  border-radius: 8px;
-  overflow: hidden;
 }

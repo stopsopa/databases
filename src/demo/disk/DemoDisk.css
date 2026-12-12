@@ -1,4 +1,5 @@
-/* layout of the demo (DemoDisk.tsx): bar on the top, the diagram filling the rest, JSON panel on the right */
+/* layout of the demo (DemoDisk.tsx): bar on the top, the rest is <Split> (../split/Split.tsx) with
+   the editors of the JSON documents in its tabs */
 
 .app {
   display: flex;
@@ -44,55 +45,18 @@
   white-space: nowrap;
 }
 
-.app-main {
-  display: flex;
-  flex: 1;
-  min-height: 0;
-}
-
-/* the div <DbDiagram /> is rendered in. The frame belongs to the demo, not to the component:
-   it shows where the component starts and ends on the page */
-.app-diagram {
-  flex: 1;
-  min-width: 0;
-  margin: 12px;
-  border: 2px solid var(--accent);
-  border-radius: 8px;
-  overflow: hidden;
-}
-
-.app-panel {
-  display: flex;
-  flex-direction: column;
-  width: 380px;
-  border-left: 1px solid var(--border);
-}
-
+/* The editor fills its tab (the panel of <Split>, ../split/Split.tsx). The tab keeps its padding and its
+   scrolling, here the textarea scrolls, so the error under it stays visible */
 .app-editor {
   display: flex;
-  flex: 1;
   flex-direction: column;
-  min-height: 0;
-}
-
-.app-editor + .app-editor {
-  border-top: 1px solid var(--border);
-}
-
-.app-editor h2 {
-  margin: 0;
-  padding: 6px 12px;
-  border-bottom: 1px solid var(--border);
-  color: var(--text);
-  font-family: var(--mono);
-  font-size: 12px;
-  font-weight: 500;
+  height: 100%;
 }
 
 .app-editor textarea {
   flex: 1;
   min-height: 0;
-  padding: 10px 12px;
+  padding: 0;
   border: 0;
   outline: none;
   resize: none;
@@ -120,4 +84,14 @@
   margin-left: 8px;
   color: var(--text-h);
   cursor: pointer;
+}
+
+/* the dot in the label of a tab whose text is not valid */
+.app-invalid {
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin-left: 6px;
+  border-radius: 50%;
+  background: #d43f3f;
 }
