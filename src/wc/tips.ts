@@ -46,7 +46,8 @@ export const TIPS = {
   link: "Drag onto the column this one references",
   grip: "Drag up or down to change the order of columns",
   note: "Write a note",
-  point: "Drag to move. Ctrl / cmd / alt + click or double click to remove",
+  point:
+    "Drag to move (straight lines snap to vertical / horizontal, shift: freely). Ctrl / cmd / alt + click or double click to remove",
   straighten: "Remove all points of the line",
   removeRelation: "Remove the relation (Delete)",
   relation: "Drag the line to lead it through a point",

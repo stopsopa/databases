@@ -283,6 +283,30 @@ export function routeSegments(from: Anchor, to: Anchor, points: Point[] = [], m:
   return segments;
 }
 
+/**
+ * Straight lines only: a point of a route being moved snaps to where one of its lines gets vertical or
+ * horizontal. `neighbours` are the two points its lines lead to (a point of the route or the end of a stub).
+ * Closer than `threshold` to the x of a neighbour: it takes that x (the line to that neighbour is vertical),
+ * the same with y (horizontal). The two axes are independent, on each the nearest neighbour wins, so a point
+ * can snap to one neighbour vertically and to the other one horizontally: a right angle.
+ */
+export function snapPoint(point: Point, neighbours: Point[], threshold: number): Point {
+  const nearest = (value: number, candidates: number[]) => {
+    let best = value;
+    let distance = threshold;
+    for (const candidate of candidates) {
+      if (Math.abs(candidate - value) <= distance) {
+        best = candidate;
+        distance = Math.abs(candidate - value);
+      }
+    }
+    return best;
+  };
+  const xs = neighbours.map((n) => n.x);
+  const ys = neighbours.map((n) => n.y);
+  return { x: nearest(point.x, xs), y: nearest(point.y, ys) };
+}
+
 export function segmentsPath(segments: Segment[]): string {
   const [start] = segments[0];
   const curves = segments.map(([, c1, c2, end]) => `C ${c1.x} ${c1.y}, ${c2.x} ${c2.y}, ${end.x} ${end.y}`);

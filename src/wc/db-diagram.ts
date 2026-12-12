@@ -61,7 +61,9 @@
  * In the UI: drag a header to move a table, drag the background (or scroll) to move the canvas, ctrl/cmd +
  * scroll to zoom, double click a name, a type or a default value to edit it, drag the dot on the right of
  * a column onto another column to create a relation, click a line to select it (Delete removes it), drag
- * a line to lead it through a point (ctrl / cmd / alt + click a point removes it), drag the grip of a column
+ * a line to lead it through a point (ctrl / cmd / alt + click a point removes it; with straight lines, variant
+ * "compact", a point being moved snaps to where one of its lines is vertical or horizontal, shift moves it
+ * freely), drag the grip of a column
  * to reorder, the pencil writes a note, the dot in a header picks the color. Every operation can be undone
  * (ctrl/cmd + Z, ctrl/cmd + shift + Z). "Save" / "Load" download the documents and load them back.
  *
@@ -77,7 +79,7 @@ import type { Format } from "./io.ts";
 import { FALLBACK_W, METRICS, VARIANTS } from "./layout.ts";
 import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from "./layout.ts";
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes } from "./layout.ts";
-import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath } from "./layout.ts";
+import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath, snapPoint, tip } from "./layout.ts";
 import type { Anchor, Metrics, PositionMap, Route, Segment, Variant } from "./layout.ts";
 import { createNoteDialog } from "./note.ts";
 import {
@@ -119,6 +121,9 @@ const HISTORY_LIMIT = 200;
 const GRID = 24;
 // a table starts to move only after the pointer moved that far, so a click or a double click changes nothing
 const DRAG_THRESHOLD = 3;
+// straight lines: a point being moved snaps when it is that many pixels of the screen from where one of its
+// lines is vertical or horizontal
+const SNAP_DISTANCE = 8;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -712,13 +717,27 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     );
   }
 
-  // follows the pointer with the points `make` builds for where the pointer is, keeps them on release
-  private dragPoints(e: PointerEvent, relation: Relation, make: (pointer: Point) => Point[]) {
+  /**
+   * Follows the pointer with the points `make` builds for where the pointer is, keeps them on release.
+   * index: which of these points is the one being moved. With straight lines (variant "compact") it snaps to
+   * where the line to one of its neighbours gets vertical or horizontal (snapPoint of ./layout.ts), holding
+   * shift moves it freely.
+   */
+  private dragPoints(e: PointerEvent, relation: Relation, index: number, make: (pointer: Point) => Point[]) {
     const view = this.view;
     const sx = e.clientX;
     const sy = e.clientY;
     let moved = false;
-    const points = (ev: PointerEvent) => make(this.toWorld(view, ev.clientX, ev.clientY));
+    const points = (ev: PointerEvent) => {
+      const pointer = this.toWorld(view, ev.clientX, ev.clientY);
+      const m = this.metrics;
+      // the ends of the line as they were drawn the last time: they follow the point being moved
+      const line = this.lines.find((l) => l.relation === relation);
+      if (!m.straight || ev.shiftKey || !line) return make(pointer);
+      const all = make(pointer);
+      const neighbours = [all[index - 1] ?? tip(line.from, m), all[index + 1] ?? tip(line.to, m)];
+      return make(snapPoint(pointer, neighbours, SNAP_DISTANCE / view.zoom));
+    };
     track(
       (ev) => {
         if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_THRESHOLD) return;
@@ -743,7 +762,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     if (e.button !== 0 || !line) return;
     const points = findRoute(this.routes, line.relation.from, line.relation.to)?.points ?? [];
     const index = nearestSegment(line.segments, this.toWorld(this.view, e.clientX, e.clientY));
-    this.dragPoints(e, line.relation, (pointer) => [...points.slice(0, index), pointer, ...points.slice(index)]);
+    this.dragPoints(e, line.relation, index, (pointer) => [...points.slice(0, index), pointer, ...points.slice(index)]);
   }
 
   private startPointDrag(e: PointerEvent, i: number, index: number) {
@@ -755,7 +774,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     if (e.ctrlKey || e.metaKey || e.altKey) return this.removePoint(relation, index);
     if (e.button !== 0) return;
     const points = findRoute(this.routes, relation.from, relation.to)?.points ?? [];
-    this.dragPoints(e, relation, (pointer) => points.map((point, j) => (j === index ? pointer : point)));
+    this.dragPoints(e, relation, index, (pointer) => points.map((point, j) => (j === index ? pointer : point)));
   }
 
   // dragging the grip of a column: it takes the place of the column the pointer is over, on release it stays there

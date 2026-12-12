@@ -257,6 +257,10 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
     must not change on hover (lines would jump): nothing hover-only may take room in a row.
   - Straight lines are still `Segment`s (cubic beziers with the control points on the line), so points of
     a route, hit testing and the middle of a line work unchanged. `bezier` stays the name in `DbPositions`.
+  - With straight lines a point of a route being dragged (a new one too) snaps to the x / y of its two
+    neighbours, so a line gets vertical / horizontal (the user asked for it on 2026-12-12): on by default, shift
+    held = free movement, shift is reserved for that. `snapPoint()` in `layout.ts`, `dragPoints()` in
+    `db-diagram.ts`, `SNAP_DISTANCE` pixels of the screen. Ctrl / cmd / alt + click removes a point, never shift.
   - The documents know nothing about the variant. A new variant: `VARIANTS` + `METRICS` in `layout.ts`, a css
     section, the type in `react.d.ts`, the tables of properties in both `SKILL.md`.
 

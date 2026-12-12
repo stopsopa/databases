@@ -43,6 +43,8 @@ export default function HowToCompactWc() {
           </li>
           <li>
             <strong>Lines</strong>: relations are straight lines, also between the points a line is led through by hand.
+            A point being dragged snaps to where one of its two lines gets vertical or horizontal, so right angles are
+            easy. Hold shift to move it freely. Ctrl / cmd / alt + click (or a double click) removes a point.
           </li>
           <li>
             <strong>The icon of a column</strong> is its primary key button: a key when it is one, click it to switch.

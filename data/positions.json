@@ -2,32 +2,77 @@
   "version": 1,
   "tables": {
     "users": {
-      "x": 33,
-      "y": 25
+      "x": 383,
+      "y": 56
     },
     "categories": {
-      "x": 562,
-      "y": 239
+      "x": 538,
+      "y": 247
     },
     "products": {
-      "x": 258,
-      "y": 415
+      "x": 123,
+      "y": 417,
+      "bezier": [
+        {
+          "column": "category_id",
+          "to": {
+            "table": "categories",
+            "column": "id"
+          },
+          "points": [
+            {
+              "x": 431,
+              "y": 326
+            }
+          ]
+        }
+      ]
     },
     "orders": {
-      "x": 33,
-      "y": 228
+      "x": 64,
+      "y": 215,
+      "bezier": [
+        {
+          "column": "user_id",
+          "to": {
+            "table": "users",
+            "column": "id"
+          },
+          "points": [
+            {
+              "x": 313,
+              "y": 90
+            }
+          ]
+        }
+      ]
     },
     "order_items": {
-      "x": 683,
-      "y": 637
+      "x": 581,
+      "y": 636,
+      "bezier": [
+        {
+          "column": "product_id",
+          "to": {
+            "table": "products",
+            "column": "id"
+          },
+          "points": [
+            {
+              "x": 571,
+              "y": 450
+            }
+          ]
+        }
+      ]
     },
     "profiles": {
-      "x": 471,
-      "y": 43
+      "x": 681,
+      "y": 48
     },
     "new_table": {
-      "x": 1257,
-      "y": 206
+      "x": 717,
+      "y": 423
     }
   }
 }
