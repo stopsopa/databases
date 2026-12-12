@@ -113,6 +113,8 @@ hardlinks.md          config of it: the pairs original, copy of everything in cd
 server.ts             static server of ./dist for production + api.ts
 api.ts                /api/* middleware of the demo, mounted in server.ts and in vite.config.ts
 vite.config.ts        Vite config: base "./", the list of pages of the build (DEMOS), api.ts in the dev server
+                      `server.watch.ignored`: `__linked/` (symlinks to other repositories, the watcher would
+                      crawl them all and make the dev server slow), `build/`, `cdn/`. Keep it
 vite.wc.config.ts     the second build: src/wc/ alone as one file, build/db-diagram.js
 xx.ts                 menu of project commands (xx tool)
 prettier.config.ts    Prettier config
@@ -343,6 +345,10 @@ const [documents, setDocuments] = useState<Documents>({}); // { schema?, positio
 | `stars`     | extending | `src/demo/stars/`     | The React component + `meta.starred` of a column and a React custom row (`StarRow.tsx`), prop `css`. |
 | `wc-custom` | extending | `src/demo/wc-custom/` | The web component + `renderRow` (a star) and `css` (styles of the star, a theme), plain JavaScript.  |
 | `colors`    | extending | `src/demo/colors/`    | The web component with an extended type: `meta.color` of a column, a custom row with a color picker. |
+
+Inside of a group the demos of the web component come first and the React ones after them (the user asked for
+it on 2026-12-12): `<DbDiagram />` is a wrapper, the web component is the thing itself. So the home page lists
+`wc`, `disk`, then `wc-custom`, `colors`, `stars`.
 
 The groups are `GROUPS` in `Demos.tsx`, rendered on the home page as two sections with a title and a lead.
 An extending demo is the "as it is" demo of the same kind plus the extension (`stars` = `disk`, `wc-custom` =

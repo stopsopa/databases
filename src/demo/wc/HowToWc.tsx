@@ -34,7 +34,7 @@ export default function HowToWc() {
         <p>
           When nothing has to be imported from it, the file can be loaded with a script tag. It has to be{" "}
           <code>type="module"</code>, so it runs after the page was parsed: mind the order when other scripts use the
-          element.
+          element, and write them as modules too.
         </p>
         <Code lang="html" value={tagOnly} />
       </Step>

@@ -46,8 +46,10 @@ Loading it registers the `<db-diagram>` element. Two ways:
 - It is an ES module: the script has to be `type="module"`, a classic `<script src>` doesn't work.
 - Module scripts run in the order of the document, after it was parsed: a module script below b) finds the
   element defined.
-- A classic script runs BEFORE module scripts. A property set on a not yet defined element is lost, so wait:
-  `customElements.whenDefined("db-diagram").then(() => { ... })`.
+- A classic script runs BEFORE module scripts, and a property set on a not yet defined element is lost. So
+  write `<script type="module">` always, and when it is not sure that the element is defined yet, wait on its
+  top level: `await customElements.whenDefined("db-diagram");` (not `.then()`, and not a classic script: a top
+  level `await` is a syntax error there).
 - To not depend on that address, download the file and serve your own copy: it imports nothing.
 
 The exports: `DbDiagramElement`, `TAG`, `defaultRenderRow`, `rowExtra`, `editable`, `defaultRenderTable`,
@@ -337,7 +339,8 @@ for an import ending with `?inline` (Vite does). The validators (`validateSchema
 
 - JSON text given to a property: it takes objects, `JSON.parse()` first.
 - A parent with no height: nothing is visible.
-- A classic `<script>` touching the element before it is defined: use a module script or `whenDefined()`.
+- A classic `<script>` touching the element before it is defined: use a module script, with
+  `await customElements.whenDefined("db-diagram")` when the order is not sure.
 - Styling the inside from the css of the page: use the variables, `::part()` or the `css` property.
 - A `renderRow` creating its content again on every call: an input in it loses the focus on every change.
 - A file of the component needs a change (a bug, a missing option): tell the user what and why, it belongs

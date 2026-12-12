@@ -34,6 +34,8 @@ type Demo = {
 // The home page lists the demos in groups, which are levels: first the component used as it is, only then
 // what can be added to it. A demo of the first group adds nothing of its own to the component (no custom
 // row / table, no css, no metadata): the moment it does, it belongs to the second one.
+// Inside of a group: the web component first, the React component after it, because <DbDiagram /> is
+// a wrapper of <db-diagram>, the web component is the thing itself.
 type Group = {
   title: string;
   lead: string;
@@ -46,14 +48,14 @@ const GROUPS: Group[] = [
     lead: "Give it the JSON documents, collect what changed. Nothing is added to the component.",
     demos: [
       {
-        slug: "disk",
-        title: "The React component as it is: <DbDiagram />, documents in JSON files on the disk, a live JSON editor",
-        component: lazy(() => import("./disk/DemoDisk.tsx")),
-      },
-      {
         slug: "wc",
         title: "The web component as it is: <db-diagram>, properties in, events out (no React, no build step)",
         component: lazy(() => import("./wc/DemoWc.tsx")),
+      },
+      {
+        slug: "disk",
+        title: "The React component as it is: <DbDiagram />, documents in JSON files on the disk, a live JSON editor",
+        component: lazy(() => import("./disk/DemoDisk.tsx")),
       },
     ],
   },
@@ -61,11 +63,6 @@ const GROUPS: Group[] = [
     title: "Extending the component",
     lead: "The next level. These are examples where we extend the component: data of our own in the schema (metadata), rows drawn by our code, css of our own.",
     demos: [
-      {
-        slug: "stars",
-        title: "The React component extended: a star in the metadata of a column, a row written as a React component",
-        component: lazy(() => import("./stars/DemoStars.tsx")),
-      },
       {
         slug: "wc-custom",
         title: "The web component extended: a custom row and custom css injected, in plain JavaScript",
@@ -76,6 +73,11 @@ const GROUPS: Group[] = [
         title:
           "The web component extended, with TypeScript: a typed color in the metadata of a column, picked in a custom row",
         component: lazy(() => import("./colors/DemoColors.tsx")),
+      },
+      {
+        slug: "stars",
+        title: "The React component extended: a star in the metadata of a column, a row written as a React component",
+        component: lazy(() => import("./stars/DemoStars.tsx")),
       },
     ],
   },

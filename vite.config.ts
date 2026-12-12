@@ -24,6 +24,14 @@ export default defineConfig({
   // (https://<user>.github.io/<repository>/ of GitHub Pages too), with no configuration
   base: './',
   plugins: [react(), api()],
+  server: {
+    watch: {
+      // __linked/ holds symlinks to other repositories (linkrepo, ignored by git), which link further ones:
+      // the watcher follows symlinks, so without this it crawls all of them (node at 140% of cpu, gigabytes
+      // of memory, every request waiting hundreds of ms). build/ and cdn/ are products of the build
+      ignored: ['**/__linked/**', '**/build/**', '**/cdn/**'],
+    },
+  },
   build: {
     rollupOptions: {
       input: ['index.html', ...DEMOS.map((slug) => `${slug}/index.html`)],

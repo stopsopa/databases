@@ -12,10 +12,11 @@
   diagram.addEventListener("schemas", (e) => console.log(e.detail));
 </script>
 
-<!-- a classic script runs BEFORE module scripts: wait for the element, a property set earlier is lost -->
-<script>
-  customElements.whenDefined("db-diagram").then(() => {
-    const diagram = document.getElementById("diagram");
-    diagram.fit();
-  });
+<!-- Not sure the element is already defined (a script placed above the one loading it, code loaded later)?
+     Wait for it: a property set on a not yet defined element is lost.
+     Keep it type="module": a classic script runs BEFORE module scripts and has no `await` on its top level -->
+<script type="module">
+  await customElements.whenDefined("db-diagram");
+  const diagram = document.getElementById("diagram");
+  diagram.fit();
 </script>
