@@ -40,12 +40,23 @@ npm install interestfor
 
 ## Skills for AI agents
 
-```sh
-npx skills add stopsopa/databases
-```
+Two skills teaching an agent how to use the component in another project:
 
 - [dbdiagram-vanilla](skills/dbdiagram-vanilla/SKILL.md): the web component in a plain html page
 - [dbdiagram-react](skills/dbdiagram-react/SKILL.md): `<DbDiagram />` in a React project
+
+Install one of them:
+
+```sh
+npx skills add stopsopa/databases --skill dbdiagram-vanilla -a claude-code universal -y
+npx skills add stopsopa/databases --skill dbdiagram-react -a claude-code universal -y
+```
+
+Install them all in one go:
+
+```sh
+npx skills add stopsopa/databases -a claude-code universal --all -y
+```
 
 ## Working on this repository
 
