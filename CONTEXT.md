@@ -255,7 +255,8 @@ of any static host with no configuration: GitHub Pages (`https://<user>.github.i
 A demo is `src/demo/<directory named after its purpose>/Demo<Name>.tsx`: a default export of a component which
 fills its parent. Files only that demo needs (css, custom rows) live in the same directory. To add one:
 
-1. create the file and add an entry to its group in `GROUPS` in `Demos.tsx` (slug, title,
+1. create the file and add an entry to its group in `GROUPS` in `Demos.tsx` (slug, `icon`: `"react"` for a demo
+   of the React component, `"js"` for the web component used with plain JavaScript, shown before the link, title,
    `lazy(() => import(...))`): as it is or extending, see the rules on the top. The home page is just lists of
    links, so the title has to say what the demo presents;
 2. create its page: copy `disk/index.html` to `<slug>/index.html`, change `data-demo` and `<title>`;

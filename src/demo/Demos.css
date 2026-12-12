@@ -84,6 +84,20 @@
   padding: 24px;
 }
 
+/* ---- the icon before a link (<Icon> in Demos.tsx): React or plain JavaScript */
+
+.demos-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-right: 8px;
+  vertical-align: -3px;
+}
+
+.demos-bar .demos-icon {
+  margin-right: 0;
+}
+
 /* ---- the tags of a demo (<Tags> in Demos.tsx): after its link on the list and in the bar of its page.
    One color for each category */
 
@@ -138,6 +152,11 @@
 /* on the list the tags are under their link: a bit of room before the next link */
 .demos li .demos-tag {
   margin-bottom: 8px;
+}
+
+/* under the text of the link, not under the icon: its width + its margin */
+.demos li br + .demos-tag {
+  margin-left: 26px;
 }
 
 .demos-bar .demos-tag {

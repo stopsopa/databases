@@ -26,6 +26,9 @@ import "./Demos.css";
 type Demo = {
   // the address: <slug>/, and the value of data-demo in <slug>/index.html
   slug: string;
+  // What the demo is written with, shown as an icon before its link: "js" is the web component used with
+  // plain JavaScript (no framework), "react" the React component
+  icon: "js" | "react";
   // the text of the link on the list: says what the demo presents
   title: string;
   // Short facts about the demo shown after the link, each in the color of its category (Demos.css):
@@ -39,6 +42,31 @@ type Demo = {
   tags?: Tag[];
   component: LazyExoticComponent<ComponentType>;
 };
+
+// The icon before a link. No `title` (CONTEXT.md): the label is for screen readers, the text of the link says
+// the same
+function Icon(props: { icon: Demo["icon"] }) {
+  if (props.icon === "react") {
+    return (
+      <svg className="demos-icon" viewBox="-11.5 -10.3 23 20.6" role="img" aria-label="React">
+        <circle r="2.05" fill="#149eca" />
+        <g fill="none" stroke="#149eca" strokeWidth="1">
+          <ellipse rx="11" ry="4.2" />
+          <ellipse rx="11" ry="4.2" transform="rotate(60)" />
+          <ellipse rx="11" ry="4.2" transform="rotate(120)" />
+        </g>
+      </svg>
+    );
+  }
+  return (
+    <svg className="demos-icon" viewBox="0 0 24 24" role="img" aria-label="JavaScript, no framework">
+      <rect width="24" height="24" rx="2" fill="#f7df1e" />
+      <text x="21.5" y="20.5" textAnchor="end" fontSize="12" fontWeight="700" fontFamily="system-ui, sans-serif">
+        JS
+      </text>
+    </svg>
+  );
+}
 
 type Tag = { kind: "note" | "limit" | "scope" | "group" | "lang"; text: string };
 
@@ -69,11 +97,13 @@ const GROUPS: Group[] = [
     demos: [
       {
         slug: "wc",
+        icon: "js",
         title: "The web component as it is: <db-diagram>, properties in, events out (no React, no build step)",
         component: lazy(() => import("./wc/DemoWc.tsx")),
       },
       {
         slug: "disk",
+        icon: "react",
         title: "The React component as it is: <DbDiagram />, documents in JSON files on the disk, a live JSON editor",
         component: lazy(() => import("./disk/DemoDisk.tsx")),
       },
@@ -85,18 +115,21 @@ const GROUPS: Group[] = [
     demos: [
       {
         slug: "wc-custom",
+        icon: "js",
         title:
           "The web component extended: a star in schema.json (extra of a column), a custom row and custom css, in plain JavaScript",
         component: lazy(() => import("./wc-custom/DemoWcCustom.tsx")),
       },
       {
         slug: "colors",
+        icon: "js",
         title:
           "The web component extended, with TypeScript: a typed color in meta.json (data of a column), picked in a custom row",
         component: lazy(() => import("./colors/DemoColors.tsx")),
       },
       {
         slug: "stars",
+        icon: "react",
         title:
           "The React component extended: a star in schema.json (extra of a column), a row written as a React component",
         component: lazy(() => import("./stars/DemoStars.tsx")),
@@ -113,6 +146,7 @@ const GROUPS: Group[] = [
       // Ties: the web component before React
       {
         slug: "css-wc-page",
+        icon: "js",
         title: "Web component: the css of the page, --dbd-* variables and ::part()",
         tags: [
           { kind: "note", text: "nothing is injected" },
@@ -124,6 +158,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-react-page",
+        icon: "react",
         title: "React: the css of the page, --dbd-* variables and ::part()",
         tags: [
           { kind: "note", text: "nothing is injected" },
@@ -135,6 +170,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-wc-sheet",
+        icon: "js",
         title: "Web component: one CSSStyleSheet created once, shared by every diagram",
         tags: [
           { kind: "scope", text: "once for all instances" },
@@ -145,6 +181,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-wc-inline",
+        icon: "js",
         title: "Web component: a css file bundled as text (?inline), one stylesheet made of it",
         tags: [
           { kind: "scope", text: "once for all instances" },
@@ -155,6 +192,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-wc-fetch",
+        icon: "js",
         title: "Web component: a css file fetched once, one stylesheet made of it",
         tags: [
           { kind: "scope", text: "once for all instances" },
@@ -165,6 +203,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-wc-module",
+        icon: "js",
         title: "Web component: a css file imported as a CSS module script",
         tags: [
           { kind: "limit", text: "not in every browser" },
@@ -176,6 +215,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-react-sheet",
+        icon: "react",
         title: "React: one CSSStyleSheet created once, shared by every diagram",
         tags: [
           { kind: "scope", text: "once for all instances" },
@@ -186,6 +226,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-react-inline",
+        icon: "react",
         title: "React: a css file bundled as text (?inline), one stylesheet made of it",
         tags: [
           { kind: "scope", text: "once for all instances" },
@@ -196,6 +237,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-react-fetch",
+        icon: "react",
         title: "React: a css file fetched once, one stylesheet made of it",
         tags: [
           { kind: "scope", text: "once for all instances" },
@@ -206,6 +248,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-react-module",
+        icon: "react",
         title: "React: a css file imported as a CSS module script",
         tags: [
           { kind: "limit", text: "not in every browser" },
@@ -217,6 +260,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-wc-string",
+        icon: "js",
         title: "Web component: css injected as a string",
         tags: [
           { kind: "scope", text: "for each instance separately" },
@@ -226,6 +270,7 @@ const GROUPS: Group[] = [
       },
       {
         slug: "css-react-string",
+        icon: "react",
         title: "React: css injected as a string",
         tags: [
           { kind: "scope", text: "for each instance separately" },
@@ -250,6 +295,7 @@ export default function Demos(props: { demo?: string }) {
       <div className="demos-page">
         <nav className="demos-bar">
           <a href="../">← Demos</a>
+          <Icon icon={demo.icon} />
           <span>{demo.title}</span>
           <Tags tags={demo.tags} />
         </nav>
@@ -277,6 +323,7 @@ export default function Demos(props: { demo?: string }) {
           <ul>
             {group.demos.map((d) => (
               <li key={d.slug}>
+                <Icon icon={d.icon} />
                 <a href={`${home}${d.slug}/`}>{d.title}</a>
                 {/* the tags go under the link, on a line of their own */}
                 {d.tags && <br />}
