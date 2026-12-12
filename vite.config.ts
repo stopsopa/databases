@@ -37,10 +37,12 @@ export default defineConfig({
   plugins: [react(), api()],
   server: {
     watch: {
+      // __linked/ holds symlinks to other repositories (ai linkrepo): the watcher follows symlinks, without this it crawls all of them. build/ and cdn/ are products of the build
+      ignored: ['**/__linked/**', '**/build/**', '**/cdn/**'],
       // __linked/ holds symlinks to other repositories (linkrepo, ignored by git), which link further ones:
       // the watcher follows symlinks, so without this it crawls all of them (node at 140% of cpu, gigabytes
       // of memory, every request waiting hundreds of ms). build/ and cdn/ are products of the build
-      ignored: ['**/__linked/**', '**/build/**', '**/cdn/**'],
+      
     },
   },
   build: {
