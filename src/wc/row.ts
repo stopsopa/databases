@@ -93,7 +93,9 @@ export function noteButton(onClick: () => void) {
 
 export function updateNoteButton(el: HTMLElement, note: RowProps["note"]) {
   el.classList.toggle("dbd-on", !!note);
-  setTip(el, note ? { note } : TIPS.note);
+  // a note opens on the right of the icon (it can be big, above it would cover the table), the hint stays above
+  if (note) setTip(el, { note }, { where: "right" });
+  else setTip(el, TIPS.note);
 }
 
 type Parts = {

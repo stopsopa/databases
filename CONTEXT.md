@@ -377,6 +377,8 @@ Never the `title` attribute. In `src/wc/` tooltips are the ones of the `popover-
 - Texts used in many places are in `TIPS`: one tooltip element of each per diagram (`sharedTips()`, ids
   `tip-<key>`; ids are per shadow root, no prefix needed). Any other content (a comment, a note, a color) gets
   a tooltip of its own, kept inside of the element it belongs to.
+- Placement is a class of `popover.css` given as `{ where }` (default `top`): the comment of a table `top-left`,
+  of a column `left`, a note `right` of its icon (the hint "Write a note" on the same icon stays `top`).
 - An icon-only button also gets `aria-label`.
 - A tooltip can't be anchored to an svg element. That is why the points of a line and the bar of the selected
   line are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.

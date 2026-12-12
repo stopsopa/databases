@@ -2,7 +2,7 @@
  * Tooltips of <db-diagram>: the texts used in many places, and how an element gets one.
  *
  *   setTip(button, TIPS.undo);                       a text
- *   setTip(pencil, { note });                        a note, rendered by renderNote of the diagram
+ *   setTip(pencil, { note }, { where: "right" });    a note, rendered by renderNote of the diagram
  *   setTip(row, column.comment, { where: "left" });  undefined / null / "": no tooltip
  *
  * Never the title attribute. The tooltips are the ones of the popover-vanilla-tooltip skill, used the way the
