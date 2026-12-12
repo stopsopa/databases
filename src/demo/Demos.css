@@ -14,7 +14,26 @@
 }
 
 .demos-lead {
-  margin: 0 0 28px;
+  margin: 0 0 16px;
+}
+
+/* The filter on the top of the list: two checkboxes of the gcp-css skill (./gcp/gcp-css.css) side by side.
+   Only the layout and the variables of the skill are set here, the look of a checkbox is its own */
+.demos-filter {
+  --gcp-css-text: var(--text-h);
+  --gcp-css-font-size: 14px;
+  --gcp-css-field-gap: 0;
+  display: flex;
+  gap: 28px;
+  margin: 0 0 20px;
+}
+
+.demos-filter label {
+  cursor: pointer;
+}
+
+.demos-filter .demos-icon {
+  margin-right: 6px;
 }
 
 .demos-missing {

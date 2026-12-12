@@ -19,8 +19,10 @@
  *      data-demo and <title>, and add the slug to DEMOS in vite.config.ts (the pages of the build).
  */
 
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
+// the gcp-css skill: the look of the checkboxes of the filter. Imported here and nowhere else
+import "./gcp/gcp-css.css";
 import "./Demos.css";
 
 type Demo = {
@@ -311,25 +313,68 @@ export default function Demos(props: { demo?: string }) {
   // a page of a demo which is not in DEMOS is one level deeper than the home page
   const home = slug ? "../" : "";
 
+  return <List home={home} missing={slug} />;
+}
+
+// the two kinds of demos, by their icon: what the filter on the top of the list shows and hides
+const KINDS: { icon: Demo["icon"]; label: string }[] = [
+  { icon: "js", label: "vanilla" },
+  { icon: "react", label: "react" },
+];
+
+// the home page: the filter and the groups of links. missing: the slug of a demo which doesn't exist
+function List(props: { home: string; missing?: string }) {
+  const { home, missing: slug } = props;
+  // which kinds of demos are listed: both at the start
+  const [shown, setShown] = useState<Record<Demo["icon"], boolean>>({ react: true, js: true });
+
+  // Hiding both would leave an empty page: unticking the only one ticked ticks the other one instead
+  const toggle = (icon: Demo["icon"]) => {
+    setShown((now) => {
+      const next = { ...now, [icon]: !now[icon] };
+      if (next.react || next.js) return next;
+      return { react: icon !== "react", js: icon !== "js" };
+    });
+  };
+
   return (
     <main className="demos">
       <h1>DbDiagram</h1>
       <p className="demos-lead">Demos of the component drawing a relational database from JSON.</p>
+      {/* the markup of the gcp-css skill: one wrapper for one checkbox, the label right after the input */}
+      <div className="demos-filter gcp-css">
+        {KINDS.map((kind) => (
+          <div key={kind.icon} className="checkbox-wrapper">
+            <input
+              type="checkbox"
+              id={`demos-show-${kind.icon}`}
+              checked={shown[kind.icon]}
+              onChange={() => toggle(kind.icon)}
+            />
+            <label htmlFor={`demos-show-${kind.icon}`}>
+              <Icon icon={kind.icon} />
+              {kind.label}
+            </label>
+          </div>
+        ))}
+      </div>
       {slug && <p className="demos-missing">There is no demo "{slug}".</p>}
       {GROUPS.map((group) => (
         <section key={group.title}>
           <h2>{group.title}</h2>
           <p className="demos-group-lead">{group.lead}</p>
           <ul>
-            {group.demos.map((d) => (
-              <li key={d.slug}>
-                <Icon icon={d.icon} />
-                <a href={`${home}${d.slug}/`}>{d.title}</a>
-                {/* the tags go under the link, on a line of their own */}
-                {d.tags && <br />}
-                <Tags tags={d.tags} />
-              </li>
-            ))}
+            {group.demos
+              .filter((d) => shown[d.icon])
+              .map((d) => (
+                <li key={d.slug}>
+                  <Icon icon={d.icon} />
+                  <a href={`${home}${d.slug}/`}>{d.title}</a>
+                  {/* the tags go under the link, on a line of their own */}
+                  {d.tags && <br />}
+                  <Tags tags={d.tags} />
+                </li>
+              ))}
           </ul>
         </section>
       ))}

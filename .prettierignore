@@ -16,3 +16,4 @@ vite.config.*
 /cdn/
 /bash/hardlink/
 /__linked.json
+/src/demo/gcp/

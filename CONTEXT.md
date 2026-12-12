@@ -96,6 +96,7 @@ src/
     split/            Split.tsx: the layout of every demo (diagram | draggable bar | JSON in tabs)
     tabs/             Tabs.tsx + css of the vanilla-tabs skill, used by page/ and split/
     ace/              ace-web-component.js of the ace-editor-web-component skill, used by page/Code.tsx
+    gcp/              gcp-css.css of the gcp-css skill: form controls of demo pages, imported by Demos.tsx
   wc/                 the web component <db-diagram>: the whole diagram, see "Application"
                       popover/ inside: files of skills, copied as they are
   dbdiagram/          the React component <DbDiagram />: a thin wrapper of src/wc/
@@ -242,6 +243,12 @@ Every page is a static html file (multi page build of Vite), there is no router 
 | ---------- | ------------------- | ---------------------------------------------------------- |
 | `/`        | `index.html`        | `<div id="root">`: the list of demos                       |
 | `/<slug>/` | `<slug>/index.html` | `<div id="root" data-demo="<slug>">`: the page of one demo |
+
+On the top of the home page are two checkboxes, "vanilla" on the left and "react" on the right (the order the demos are listed in), both ticked: unticking one hides the
+links of that kind (`icon` of a demo: `"react"` / `"js"`). Hiding both makes no sense, so unticking the only
+one ticked ticks the other one instead. It is state of `<List>` in `Demos.tsx`, nothing is kept. The checkboxes
+are styled by the `gcp-css` skill: `src/demo/gcp/gcp-css.css`, imported once in `Demos.tsx`, read the comment on
+its top before using it for another control of a demo page.
 
 The home page alone has the "Fork me on GitHub" ribbon: `<github-ribbon>` in `index.html` itself (script from
 jsdelivr in its `<head>`, hidden in print), not in React.
@@ -447,6 +454,7 @@ Outside of `src/wc/`, for demo pages only:
 | -------------------------- | --------------------------------------------------- | ----------------------------------------- | ----- |
 | `vanilla-tabs`             | `src/demo/tabs/Tabs.tsx`, `vanilla-tabs.css`        | every `<Tabs>` of the demo pages          | as is |
 | `ace-editor-web-component` | `src/demo/ace/ace-web-component.js` (+ own `.d.ts`) | `<ace-editor>`: the code in "How to" tabs | as is |
+| `gcp-css`                  | `src/demo/gcp/gcp-css.css`                          | form controls of demo pages (the filter)  | as is |
 
 `ace-web-component.js` is bundled, so `page/Code.tsx` calls `setDataMainAce(url)` instead of a script tag with
 `data-main-ace`. Ace itself comes from cdnjs when the first editor gets layout (the tab is opened). The file is
