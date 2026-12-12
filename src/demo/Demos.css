@@ -1,7 +1,7 @@
 /* styles of Demos.tsx: the list of demos and the bar over the opened one. Colors: variables of src/index.css */
 
 .demos {
-  max-width: 760px;
+  max-width: 860px;
   margin: 0 auto;
   padding: 48px 24px;
 }
@@ -180,4 +180,14 @@
 
 .demos-bar .demos-tag {
   margin-right: 0;
+}
+
+/* ---- the two tabs of the home page (<Tabs> of ./tabs/): only the room around what is in them */
+
+.demos-tabs {
+  --vanilla-tabs-lines-color: var(--text);
+}
+
+.demos-tabs > [data-tabs] > div {
+  padding: 18px 20px;
 }

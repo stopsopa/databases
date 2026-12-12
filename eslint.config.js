@@ -17,6 +17,7 @@ export default defineConfig([
     "src/wc/textarea",
     "src/demo/tabs",
     "src/demo/ace/ace-web-component.js",
+    "src/demo/queryparams",
     "src/demo/*/howto",
   ]),
   {

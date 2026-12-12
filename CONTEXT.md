@@ -51,7 +51,10 @@ Repository: https://github.com/stopsopa/databases
   file from `cdn/`) and `dbdiagram-react` (`src/wc/` + `src/dbdiagram/` copied with degit). A change of a
   property / prop / event / field of the JSON documents / export of `src/wc/index.ts`, or of what is in `cdn/`,
   is made in both `SKILL.md` files in the same piece of work (also the "How to build it" tabs, see "Demos").
-  Their `description` in the frontmatter stays one short sentence (the user asked for it on 2026-12-12).
+  Their `description` in the frontmatter stays one short sentence, and the files stay compact (the user asked for
+  both on 2026-12-12): nothing is left out, but no repeated examples, short starter schemas, tables and
+  bullets instead of prose. A skill added to or removed from `skills/`: also `SKILLS` in
+  `src/demo/install/Install.tsx` and the README.
 - **Components of the user's skills are used, not rewritten.** In `src/wc/`: tooltips = `popover-vanilla-tooltip`,
   the modal dialog = `popover-vanilla-modal-dialog`, the growing textarea = `textarea-resize`, dropdown menus =
   native `popovertarget` + `popover.css`. Never write an own replacement of one of them (the user rejected that
@@ -97,6 +100,10 @@ src/
     tabs/             Tabs.tsx + css of the vanilla-tabs skill, used by page/ and split/
     ace/              ace-web-component.js of the ace-editor-web-component skill, used by page/Code.tsx
     gcp/              gcp-css.css of the gcp-css skill: form controls of demo pages, imported by Demos.tsx
+    install/          Install.tsx: the tab "Install the skill" of the home page
+    popover/          popover-react.d.ts of the popover-react-tooltip skill (types of interestfor)
+    queryparams/      the queryparams-react skill: state of the home page in the address
+    Icon.tsx          the React / JS icon before links, in the filter and before the names of skills
   wc/                 the web component <db-diagram>: the whole diagram, see "Application"
                       popover/ inside: files of skills, copied as they are
   dbdiagram/          the React component <DbDiagram />: a thin wrapper of src/wc/
@@ -244,11 +251,24 @@ Every page is a static html file (multi page build of Vite), there is no router 
 | `/`        | `index.html`        | `<div id="root">`: the list of demos                       |
 | `/<slug>/` | `<slug>/index.html` | `<div id="root" data-demo="<slug>">`: the page of one demo |
 
-On the top of the home page are two checkboxes, "vanilla" on the left and "react" on the right (the order the demos are listed in), both ticked: unticking one hides the
-links of that kind (`icon` of a demo: `"react"` / `"js"`). Hiding both makes no sense, so unticking the only
-one ticked ticks the other one instead. It is state of `<List>` in `Demos.tsx`, nothing is kept. The checkboxes
-are styled by the `gcp-css` skill: `src/demo/gcp/gcp-css.css`, imported once in `Demos.tsx`, read the comment on
-its top before using it for another control of a demo page.
+The home page (`<List>` in `Demos.tsx`), from the top:
+
+- **The filter**: two checkboxes, "vanilla" on the left and "react" on the right (the order the demos are
+  listed in), both ticked. Unticking one hides everything of that kind (`icon` of a demo / of a skill: `"js"` /
+  `"react"`) in BOTH tabs. Hiding both makes no sense, so unticking the only one ticked ticks the other one
+  instead. Styled by the `gcp-css` skill: `src/demo/gcp/gcp-css.css`, imported once in `Demos.tsx`, read the
+  comment on its top before using it for another control of a demo page.
+- **Two tabs** of the `vanilla-tabs` skill: "Demos" (`<DemoList>`: the groups of links) and "Install the skill"
+  (`src/demo/install/Install.tsx`).
+- **The install tab**: the checkbox "Install globally (-g)" adds `-g` to the end of every command, then one box
+  for each skill of `skills/` (icon, name, what it is, its name and its two `npx skills add` commands, links to
+  GitHub) and one for both at once. Everything to copy has a button copying it to the clipboard, with a tooltip
+  of the `popover-react-tooltip` skill (`interestfor` + `popover="hint" data-popover`, look: `gcp-tooltip`)
+  which says "Copied" for a moment. A new skill: add it to `SKILLS` in `Install.tsx`.
+- **The state is in the address** (the `queryparams-react` skill, `src/demo/queryparams/`, the config is in
+  `Demos.tsx`): `t` the open tab (`install`, the back button returns), `v` / `r` the two checkboxes of the
+  filter (`0` when unticked), `g` "Install globally" (`1`). A value equal to its default is not in the address.
+  New state of the home page goes there too, never into `useState`.
 
 The home page alone has the "Fork me on GitHub" ribbon: `<github-ribbon>` in `index.html` itself (script from
 jsdelivr in its `<head>`, hidden in print), not in React.
@@ -450,11 +470,13 @@ of `eslint.config.js`: don't format them, and don't edit them beyond the patches
 
 Outside of `src/wc/`, for demo pages only:
 
-| Skill                      | Files in the project                                | Used for                                  | State |
-| -------------------------- | --------------------------------------------------- | ----------------------------------------- | ----- |
-| `vanilla-tabs`             | `src/demo/tabs/Tabs.tsx`, `vanilla-tabs.css`        | every `<Tabs>` of the demo pages          | as is |
-| `ace-editor-web-component` | `src/demo/ace/ace-web-component.js` (+ own `.d.ts`) | `<ace-editor>`: the code in "How to" tabs | as is |
-| `gcp-css`                  | `src/demo/gcp/gcp-css.css`                          | form controls of demo pages (the filter)  | as is |
+| Skill                      | Files in the project                                                                      | Used for                                          | State |
+| -------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- | ----- |
+| `vanilla-tabs`             | `src/demo/tabs/Tabs.tsx`, `vanilla-tabs.css`                                              | every `<Tabs>` of the demo pages                  | as is |
+| `ace-editor-web-component` | `src/demo/ace/ace-web-component.js` (+ own `.d.ts`)                                       | `<ace-editor>`: the code in "How to" tabs         | as is |
+| `gcp-css`                  | `src/demo/gcp/gcp-css.css`                                                                | checkboxes of the home page, look of its tooltips | as is |
+| `popover-react-tooltip`    | `src/demo/popover/popover-react.d.ts` (+ `src/wc/popover/popover.css`, npm `interestfor`) | tooltips of the demo pages (copy buttons)         | as is |
+| `queryparams-react`        | `src/demo/queryparams/` (`core/`, `react/`)                                               | state of the home page in the address             | as is |
 
 `ace-web-component.js` is bundled, so `page/Code.tsx` calls `setDataMainAce(url)` instead of a script tag with
 `data-main-ace`. Ace itself comes from cdnjs when the first editor gets layout (the tab is opened). The file is

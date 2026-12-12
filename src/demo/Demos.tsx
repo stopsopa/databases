@@ -19,10 +19,20 @@
  *      data-demo and <title>, and add the slug to DEMOS in vite.config.ts (the pages of the build).
  */
 
-import { lazy, Suspense, useState } from "react";
+import { lazy, Suspense } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
 // the gcp-css skill: the look of the checkboxes of the filter. Imported here and nowhere else
 import "./gcp/gcp-css.css";
+// the popover-react-tooltip skill (./popover/popover-react.d.ts): placement of the tooltips of the demo pages,
+// the same file the diagram has in its shadow root, and the polyfill of interestfor
+import "../wc/popover/popover.css";
+import "interestfor";
+import { Icon } from "./Icon.tsx";
+import type { IconName, Shown } from "./Icon.tsx";
+import Install from "./install/Install.tsx";
+import { createUseQueryParams } from "./queryparams/react/useQueryParams.ts";
+import { Tab, Tabs } from "./tabs/Tabs.tsx";
+import "./tabs/vanilla-tabs.css";
 import "./Demos.css";
 
 type Demo = {
@@ -30,7 +40,7 @@ type Demo = {
   slug: string;
   // What the demo is written with, shown as an icon before its link: "js" is the web component used with
   // plain JavaScript (no framework), "react" the React component
-  icon: "js" | "react";
+  icon: IconName;
   // the text of the link on the list: says what the demo presents
   title: string;
   // Short facts about the demo shown after the link, each in the color of its category (Demos.css):
@@ -44,31 +54,6 @@ type Demo = {
   tags?: Tag[];
   component: LazyExoticComponent<ComponentType>;
 };
-
-// The icon before a link. No `title` (CONTEXT.md): the label is for screen readers, the text of the link says
-// the same
-function Icon(props: { icon: Demo["icon"] }) {
-  if (props.icon === "react") {
-    return (
-      <svg className="demos-icon" viewBox="-11.5 -10.3 23 20.6" role="img" aria-label="React">
-        <circle r="2.05" fill="#149eca" />
-        <g fill="none" stroke="#149eca" strokeWidth="1">
-          <ellipse rx="11" ry="4.2" />
-          <ellipse rx="11" ry="4.2" transform="rotate(60)" />
-          <ellipse rx="11" ry="4.2" transform="rotate(120)" />
-        </g>
-      </svg>
-    );
-  }
-  return (
-    <svg className="demos-icon" viewBox="0 0 24 24" role="img" aria-label="JavaScript, no framework">
-      <rect width="24" height="24" rx="2" fill="#f7df1e" />
-      <text x="21.5" y="20.5" textAnchor="end" fontSize="12" fontWeight="700" fontFamily="system-ui, sans-serif">
-        JS
-      </text>
-    </svg>
-  );
-}
 
 type Tag = { kind: "note" | "limit" | "scope" | "group" | "lang"; text: string };
 
@@ -316,25 +301,49 @@ export default function Demos(props: { demo?: string }) {
   return <List home={home} missing={slug} />;
 }
 
-// the two kinds of demos, by their icon: what the filter on the top of the list shows and hides
-const KINDS: { icon: Demo["icon"]; label: string }[] = [
+// the two kinds of demos and of skills, by their icon: what the filter on the top of the page shows and hides
+const KINDS: { icon: IconName; label: string }[] = [
   { icon: "js", label: "vanilla" },
   { icon: "react", label: "react" },
 ];
 
-// the home page: the filter and the groups of links. missing: the slug of a demo which doesn't exist
+// What the home page keeps in the address (the queryparams-react skill, ./queryparams/): the open tab, the two
+// checkboxes of the filter and "Install globally". A link to the page opens it in the same state, a value equal
+// to its default is not in the address at all. Short keys: ?t=install&v=0&g=1
+const TABS = ["demos", "install"] as const;
+
+const flag = (fallback: boolean) => ({
+  default: fallback,
+  encode: (value: boolean) => (value ? "1" : "0"),
+  decode: (value: string) => (value === "1" ? true : value === "0" ? false : fallback),
+});
+
+const { useQueryParams } = createUseQueryParams({
+  // the back button of the browser returns to the previous tab
+  tab: {
+    default: "demos" as (typeof TABS)[number],
+    key: "t",
+    history: "push",
+    encode: (value) => value,
+    decode: (value) => (value === "install" ? "install" : "demos"),
+  },
+  vanilla: { ...flag(true), key: "v" },
+  react: { ...flag(true), key: "r" },
+  global: { ...flag(false), key: "g" },
+});
+
+// the home page: the filter and two tabs. missing: the slug of a demo which doesn't exist
 function List(props: { home: string; missing?: string }) {
   const { home, missing: slug } = props;
-  // which kinds of demos are listed: both at the start
-  const [shown, setShown] = useState<Record<Demo["icon"], boolean>>({ react: true, js: true });
+  const { params, setParam, setParams } = useQueryParams();
+  // which kinds are listed, in both tabs: demos in the first, skills in the second
+  const shown: Shown = { js: params.vanilla, react: params.react };
 
-  // Hiding both would leave an empty page: unticking the only one ticked ticks the other one instead
-  const toggle = (icon: Demo["icon"]) => {
-    setShown((now) => {
-      const next = { ...now, [icon]: !now[icon] };
-      if (next.react || next.js) return next;
-      return { react: icon !== "react", js: icon !== "js" };
-    });
+  // Hiding both would leave empty tabs: unticking the only one ticked ticks the other one instead
+  const toggle = (icon: IconName) => {
+    const next = { ...shown, [icon]: !shown[icon] };
+    if (!next.react && !next.js) setParams({ vanilla: icon !== "js", react: icon !== "react" });
+    else setParams({ vanilla: next.js, react: next.react });
   };
 
   return (
@@ -358,6 +367,29 @@ function List(props: { home: string; missing?: string }) {
           </div>
         ))}
       </div>
+      {/* the tabs of the vanilla-tabs skill (./tabs/): the demos, and how to install the skills */}
+      <Tabs
+        className="demos-tabs"
+        index={TABS.indexOf(params.tab)}
+        onChange={(index) => setParam("tab", TABS[index] ?? null)}
+      >
+        <Tab label="Demos">
+          <DemoList home={home} missing={slug} shown={shown} />
+        </Tab>
+        <Tab label="Install the skill">
+          <Install shown={shown} global={params.global} onGlobal={(value) => setParam("global", value)} />
+        </Tab>
+      </Tabs>
+    </main>
+  );
+}
+
+// the first tab of the home page: the groups of links, of the kinds ticked in the filter
+function DemoList(props: { home: string; missing?: string; shown: Shown }) {
+  const { home, missing: slug, shown } = props;
+
+  return (
+    <>
       {slug && <p className="demos-missing">There is no demo "{slug}".</p>}
       {GROUPS.map((group) => (
         <section key={group.title}>
@@ -378,6 +410,6 @@ function List(props: { home: string; missing?: string }) {
           </ul>
         </section>
       ))}
-    </main>
+    </>
   );
 }

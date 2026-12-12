@@ -17,3 +17,5 @@ vite.config.*
 /bash/hardlink/
 /__linked.json
 /src/demo/gcp/
+/src/demo/popover/
+/src/demo/queryparams/

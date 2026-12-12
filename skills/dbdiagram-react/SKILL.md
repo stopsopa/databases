@@ -4,7 +4,7 @@ description: <DbDiagram /> React component (database diagram from JSON).
 license: GPL-2.0-only
 metadata:
   author: stopsopa
-  version: "1.0.0"
+  version: "1.1.0"
   website: https://github.com/stopsopa/databases
   created: "2026-12-12 00:27:57"
 ---
@@ -12,15 +12,13 @@ metadata:
 # `<DbDiagram />` in a React project
 
 A component drawing a relational database: tables and relations between columns on an infinite canvas, editable
-(drag, rename, add, relate, undo, save / load). Driven by three JSON documents: they go in through props, every
-change comes out through a callback. It is a thin wrapper of the web component `<db-diagram>`, which does all
-the work in its own shadow root.
+(drag, rename, add, relate, notes, undo, save / load). Three JSON documents go in through props, every change
+comes out through a callback. A thin wrapper of the web component `<db-diagram>`, which does all the work in
+its own shadow root.
 
-Live demos, each with the full code in its "How to build it" tab: https://stopsopa.github.io/databases/
-Source (every file starts with a comment explaining it): https://github.com/stopsopa/databases/tree/main/src
-If this file and the code disagree, the code wins.
-
-Without React (a plain html page, the file from the CDN) use the skill `dbdiagram-vanilla` instead.
+- Demos, each with the full code in its "How to build it" tab: https://stopsopa.github.io/databases/
+- Source (every file starts with a comment): https://github.com/stopsopa/databases/tree/main/src
+- If this file and the code disagree, the code wins. Without React: the skill `dbdiagram-vanilla`.
 
 ## 1. Get it
 
@@ -32,15 +30,11 @@ npx degit stopsopa/databases/src/dbdiagram src/dbdiagram   # <DbDiagram />, the 
 npm install interestfor                                    # the one package the web component needs
 ```
 
-| Needs                                                  | Why                                                 |
-| ------------------------------------------------------ | --------------------------------------------------- |
-| `src/wc/` and `src/dbdiagram/` in the same directory   | the wrapper imports `../wc/`                        |
-| TypeScript with `"allowImportingTsExtensions": true`   | the imports carry the `.ts` / `.tsx` extension      |
-| a bundler giving the text of css for `?inline` imports | how the styles get into the shadow root (Vite does) |
-| `react`, `react-dom` (developed on 19)                 |                                                     |
-
+Needs: the two directories in the same directory (any, the wrapper imports `../wc/`), TypeScript with
+`"allowImportingTsExtensions": true` (the imports carry `.ts` / `.tsx`), a bundler giving the text of css for
+`?inline` imports (how the styles get into the shadow root, Vite does), `react` + `react-dom` (developed on 19).
 A project from `npm create vite@latest -- --template react-ts` has all of it. Nothing to set up in the entry
-file, no global css. Other place than `src/`: any, as long as the two directories stay next to each other.
+file, no global css.
 
 ## 2. Use it
 
@@ -52,20 +46,8 @@ import type { DbMeta, DbPositions, DbSchema } from "./wc/schema.ts";
 const STARTER: DbSchema = {
   version: 1,
   tables: [
-    {
-      name: "users",
-      columns: [
-        { name: "id", type: "int", primaryKey: true, autoIncrement: true },
-        { name: "email", type: "varchar(255)", unique: true },
-      ],
-    },
-    {
-      name: "orders",
-      columns: [
-        { name: "id", type: "int", primaryKey: true, autoIncrement: true },
-        { name: "user_id", type: "int" },
-      ],
-    },
+    { name: "users", columns: [{ name: "id", type: "int", primaryKey: true }] },
+    { name: "orders", columns: [{ name: "user_id", type: "int" }] },
   ],
   relations: [{ from: { table: "orders", column: "user_id" }, to: { table: "users", column: "id" } }],
 };
@@ -97,7 +79,7 @@ How the data flows, the part which differs from a usual controlled component:
 
 - The diagram keeps the documents itself. A change made in the UI is drawn at once and reported by a callback.
 - A prop is given to the diagram only when it changed **by identity**. Passing back what a callback gave
-  changes nothing. Passing another object replaces that document.
+  changes nothing, passing another object replaces that document.
 - A prop which stays `undefined` never resets what the user did, so the callbacks are optional.
 - To load a different diagram from scratch (new undo history, new view) give the component a new `key`.
 
@@ -106,28 +88,29 @@ in a parent with no height.
 
 ## 3. Props
 
-| Prop                                 | What                                                                        |
-| ------------------------------------ | --------------------------------------------------------------------------- |
-| `schemas` (required)                 | `DbSchema`: tables, columns, relations                                      |
-| `positions`                          | `DbPositions`: where each table is. `undefined`: cascade layout             |
-| `meta`                               | `DbMeta`: metadata of each table and column (notes, data of your own)       |
-| `onSchemas`, `onPositions`, `onMeta` | `(document) => void`: the whole document after a change made in the UI      |
-| `renderRow`, `renderTable`           | React components drawing a row / a table, see "Custom rows and tables"      |
-| `renderNote`                         | `(note, box: HTMLElement) => void`: fills the tooltip of a note, plain DOM  |
-| `css`                                | css for the inside of the diagram: a string, a `CSSStyleSheet` or an array  |
-| `generateName`                       | `() => string`: names what "Save" saves                                     |
-| `viewPadding`                        | default 24: the corner of the tables at the start                           |
-| `noteMaxWidth`, `noteMaxHeight`      | default `"50vw"`, `"none"` (no limit): number = px, string = any css length |
-| `className`                          | of the element                                                              |
+| Prop                                 | What                                                                           |
+| ------------------------------------ | ------------------------------------------------------------------------------ |
+| `schemas` (required)                 | `DbSchema`: tables, columns, relations                                         |
+| `positions`                          | `DbPositions`: where each table is. `undefined`: cascade layout                |
+| `meta`                               | `DbMeta`: metadata of each table and column (notes, data of your own)          |
+| `onSchemas`, `onPositions`, `onMeta` | `(document) => void`: the whole document after a change made in the UI         |
+| `renderRow`, `renderTable`           | React components drawing a row / a table, see 6.                               |
+| `renderNote`                         | `(note, box: HTMLElement) => void`: fills the tooltip of a note, plain DOM     |
+| `css`                                | css for the inside of the diagram: a string, a `CSSStyleSheet` or an array, 5. |
+| `generateName`                       | `() => string`: names what "Save" saves                                        |
+| `viewPadding`                        | default 24: the corner of the tables at the start                              |
+| `noteMaxWidth`, `noteMaxHeight`      | biggest size of the tooltip of a note (a longer one is scrolled). Default      |
+|                                      | `"50vw"`, `"none"`. Number = px, string = any css length                       |
+| `className`                          | of the element                                                                 |
 
 The methods of the element (`undo()`, `redo()`, `fit()`, `save()`, `load()`) are not exposed by the wrapper.
 
 ## 4. The three documents
 
-Separate on purpose: the structure is worth versioning, positions change on every drag, and the metadata is
-everything else somebody wants to remember about a table or a column (a note first of all).
-Tables are identified by name, columns by name inside of a table, there are no ids. The types with a comment on
-every field: `src/wc/schema.ts`.
+Three channels, separate on purpose: `schemas` is the structure (worth versioning), `positions` the layout
+(changes on every drag), `meta` the metadata: everything else kept about a table or a column, a note first of
+all. Tables are identified by name, columns by name inside of a table, there are no ids. The types with a
+comment on every field: `src/wc/schema.ts`.
 
 ```ts
 // DbSchema
@@ -138,18 +121,16 @@ every field: `src/wc/schema.ts`.
       name: "users",                       // unique in the schema
       comment: "...",                      // optional
       color: "#2f6fed",                    // optional: any css color, accent of the header
-      extra: { anything: true },           // optional: data of your application, see "Data of your own"
+      extra: { anything: true },           // optional: data of your application, see 6.
       columns: [
         {
           name: "id",                      // unique in the table
           type: "int",                     // free text, as in SQL: "varchar(255)", "decimal(10,2)"
-          primaryKey: true,                // all flags optional, default false
-          nullable: false,
-          unique: false,
-          autoIncrement: true,
+          primaryKey: true,                // flags, all optional, default false:
+          nullable: false,                 //   primaryKey, nullable, unique, autoIncrement
           default: 0,                      // optional: string | number | boolean | null (null = DEFAULT NULL)
-          comment: "...",
-          extra: { anything: true },
+          comment: "...",                  // optional
+          extra: { anything: true },       // optional
         },
       ],
     },
@@ -160,9 +141,8 @@ every field: `src/wc/schema.ts`.
       to: { table: "users", column: "id" },           // the column it references
       name: "fk_orders_user",                         // optional
       kind: "many-to-one",                            // optional: "many-to-one" (default) | "one-to-one"
-      onDelete: "cascade",                            // optional: "cascade" | "restrict" | "set null" | "no action"
-      onUpdate: "cascade",
-    },
+      onDelete: "cascade",                            // optional, also onUpdate:
+    },                                                //   "cascade" | "restrict" | "set null" | "no action"
   ],
 }
 
@@ -180,16 +160,14 @@ every field: `src/wc/schema.ts`.
   },
 }
 
-// DbMeta: the metadata of tables and columns, their notes and data of your application
+// DbMeta. For a table and for each of its columns the same two keys, both optional
 {
   version: 1,
   tables: {
     users: {
-      // of the table itself. Both keys optional
-      note: { type: "markdown", note: "text of the note" },   // written in the diagram. type: "markdown" | "text"
-      data: { anything: true },                               // data of your application, see "Data of your own"
-      // of its columns: the same two keys
-      columns: { email: { note: { type: "text", note: "text of the note" }, data: { anything: true } } },
+      note: { type: "markdown", note: "text" },   // the note written in the diagram. type: "markdown" | "text"
+      data: { anything: true },                   // data of your application, see 6.
+      columns: { email: { note: { type: "text", note: "text" }, data: { anything: true } } },
     },
   },
 }
@@ -197,8 +175,9 @@ every field: `src/wc/schema.ts`.
 
 - Everything is validated: an invalid document shows the list of problems (with paths) instead of the diagram,
   a change made in the UI which would break the schema is refused with a message.
-- Unknown keys are errors (catches typos). The places for data of your own are `extra` (schema) and `data`
-  (meta).
+- Unknown keys are errors (catches typos). Data of your own goes to `extra` (schema) and `data` (meta) only.
+- Names of not existing tables / columns in positions and meta are ignored. Renaming a table or a column in
+  the UI keeps its positions and its metadata, removing it drops them.
 - To validate yourself (JSON typed by the user, read from a file):
 
   ```ts
@@ -212,59 +191,62 @@ every field: `src/wc/schema.ts`.
 ## 5. Styling
 
 The diagram is a shadow root: the css of the page (and css modules, Tailwind classes...) doesn't reach its
-inside. What gets in:
+inside. Every way in, each one a demo of its own (group "Styling" of https://stopsopa.github.io/databases/):
+
+| Technique                              | Written in | Set up                       | Only a group of diagrams      |
+| -------------------------------------- | ---------- | ---------------------------- | ----------------------------- |
+| css of the page: `--dbd-*`, `::part()` | html, css  | once for all instances       | `className` + a selector      |
+| one `CSSStyleSheet` given to `css`     | js         | once (given to each diagram) | `className` + `:host(.class)` |
+| a css file as one `CSSStyleSheet` (4.) | css, js    | once (given to each diagram) | the same                      |
+| a string given to `css`                | js         | for each instance separately | give it only to those         |
 
 ```css
-/* 1. variables, set on the element or any parent (a dark theme follows prefers-color-scheme) */
-db-diagram {
+/* 1. css of the page: <DbDiagram className="themed" />. Variables (a dark theme follows prefers-color-scheme) */
+.themed {
   --dbd-bg: #f6f7f9; /* also: --dbd-dot --dbd-surface --dbd-surface-2 --dbd-line --dbd-text */
   --dbd-accent: crimson; /*      --dbd-muted --dbd-danger --dbd-relation --dbd-shadow */
 }
 
-/* 2. parts: table | header | row | toolbar */
-db-diagram::part(header) {
+/* 2. css of the page. Parts: table | header | row | toolbar */
+.themed::part(header) {
   text-transform: uppercase;
 }
 ```
 
 ```tsx
-// 3. any css, injected into the shadow root after the styles of the diagram (so it wins).
-//    An array or a CSSStyleSheet has to be a constant (or memoized): a new one on every render is applied again
-const CSS = `
-  .dbd-table { border-radius: 0; }
-  .dbd-relation-line { stroke-dasharray: 6 4; }
-`;
+// 3. any css as a string, injected after the styles of the diagram (so it wins). Parsed by every diagram given it
+const CSS = `.dbd-table { border-radius: 0; } .dbd-relation-line { stroke-dasharray: 6 4; }`;
 
-<DbDiagram schemas={schema} css={CSS} />;
-
-// 4. the css in a file of its own and many diagrams on a page: give them all ONE CSSStyleSheet, made outside
-//    of the component. A string is parsed by every diagram it is given to, a stylesheet once
+// 4. ONE CSSStyleSheet: parsed once, shared by every diagram given the same object. From a css file:
 import text from "./theme.css?inline"; // "?inline": the text of the file, not added to the page
 
 const theme = new CSSStyleSheet();
 theme.replaceSync(text);
+// one stylesheet, different groups: inside of it  :host(.themed) .dbd-table { ... }
 
-<DbDiagram schemas={schema} css={theme} />;
+<DbDiagram schemas={a} css={CSS} />;
+<DbDiagram schemas={b} css={theme} className="themed" />;
 ```
 
-`className` lands on the element, for 1. and 2. Every one of these as a page of its own (also a css file
-fetched or imported as a CSS module script): the "Styling" demos of https://stopsopa.github.io/databases/.
-
-Class names: `src/wc/db-diagram.css`. Don't override `--dbd-header-h`, `--dbd-row-h`, `--dbd-footer-h`,
-`--dbd-border` nor the heights of rows and headers: the lines of relations are calculated from them.
+- A string, an array or a `CSSStyleSheet` has to be a constant outside of the component (or memoized): a new
+  one on every render is applied again.
+- A css file which has to stay a separate file (not bundled): `fetch()` it once and keep the
+  `new CSSStyleSheet().replace(text)` in state, or `import(url, { with: { type: "css" } })` (a CSS module script,
+  not in every browser; the address has to be a full one, Vite rewrites relative dynamic imports).
+- `css="@import ..."` doesn't work: constructed stylesheets ignore `@import`.
+- Class names: `src/wc/db-diagram.css`. Don't override `--dbd-header-h`, `--dbd-row-h`, `--dbd-footer-h`,
+  `--dbd-border` nor the heights of rows and headers: the lines of relations are calculated from them.
 
 ## 6. Data of your own + custom rows and tables
 
-The diagram can carry data of your application with every table and every column, in two places. It never reads
-or validates it, it carries it through every change, renaming, undo, save and load, and gives it to the component
-drawing the table / the row:
+The diagram carries data of your application with every table and column, in two places. It never reads or
+validates it: it keeps it through every change, renaming, undo, save and load, and gives it to the component
+drawing the table / the row. The types come from the one type parameter of the component.
 
 | Where                                       | In `props`    | Changed with      | Use it for                                    |
 | ------------------------------------------- | ------------- | ----------------- | --------------------------------------------- |
 | `extra` of a table / a column, in `schemas` | `props.extra` | `props.onExtra()` | what belongs to the structure of the database |
 | `data` of a table / a column, in `meta`     | `props.data`  | `props.onData()`  | everything else (next to the note)            |
-
-Their types come from the one type parameter of the component:
 
 ```tsx
 import DbDiagram from "./dbdiagram/DbDiagram.tsx";
@@ -276,10 +258,10 @@ import type { DbMeta, DbPositions, DbSchema } from "./wc/schema.ts";
 type Mine = {
   schema: DbSchema<undefined, { starred?: boolean }>;
   positions: DbPositions;
-  meta: DbMeta; // DbMeta<undefined, { color?: string }> types props.data of a row the same way
+  meta: DbMeta<undefined, { color?: string }>;
 };
 
-// The default row (<RowView />) + a star. In the schema: { name: "email", ..., extra: { starred: true } }
+// The default row (<RowView />) + a star kept in the schema: { name: "email", ..., extra: { starred: true } }
 function StarRow(props: RowProps<Mine>) {
   const starred = props.extra?.starred === true;
   return (
@@ -289,7 +271,7 @@ function StarRow(props: RowProps<Mine>) {
         className={`star${starred ? " on" : ""}`}
         aria-label={starred ? "Remove the star" : "Star the column"}
         // puts the value in the schema, it comes back through onSchemas. undefined removes it.
-        // The same in the metadata: props.data, props.onData(), comes back through onMeta
+        // In the metadata instead: props.data, props.onData(), comes back through onMeta
         onClick={() => props.onExtra(starred ? undefined : { ...props.extra, starred: true })}
       >
         ★
@@ -312,24 +294,22 @@ const STAR_CSS = `.star { border: 0; background: none; color: var(--dbd-line); }
   after the name in the header.
 - Without them what the component returns is all there is in the row / the table. A table of your own has to put
   `props.rows` (an element, not a React node) somewhere inside of `props.element`, in an effect.
+- Every `on...()` is one operation of the diagram: validated, undoable, reported through the callback.
 
-| `RowProps`                         | What                                                             |
-| ---------------------------------- | ---------------------------------------------------------------- |
-| `table`, `column`, `index`         | the table, the column, its position in the table                 |
-| `extra`                            | `column.extra` (schema)                                          |
-| `note`, `data`                     | the note of the column and its `data` (meta)                     |
-| `sorting`                          | true while the column is being dragged                           |
-| `onUpdate(patch)`                  | changes the column, keys set to `undefined` are removed          |
-| `onExtra(extra)`, `onData(data)`   | set `extra` / `data`, `undefined` removes it                     |
-| `onRemove()`, `onNote()`           | remove the column, open the dialog of the note                   |
-| `onStartLink(e)`, `onStartSort(e)` | for `onPointerDown` of handles of your own: relate / reorder     |
-| `element`, `children`              | the element of the row, what `<RowView>` adds to the default row |
+| `RowProps`                         | What                                                                  |
+| ---------------------------------- | --------------------------------------------------------------------- |
+| `table`, `column`, `index`         | the table, the column, its position in the table                      |
+| `extra`, `note`, `data`            | `column.extra` (schema); the note and the `data` of the column (meta) |
+| `sorting`                          | true while the column is being dragged                                |
+| `onUpdate(patch)`                  | changes the column, keys set to `undefined` are removed               |
+| `onExtra(extra)`, `onData(data)`   | set `extra` / `data`, `undefined` removes it                          |
+| `onRemove()`, `onNote()`           | remove the column, open the dialog of the note                        |
+| `onStartLink(e)`, `onStartSort(e)` | for `onPointerDown` of handles of your own: relate / reorder          |
+| `element`, `children`              | the element of the row, what `<RowView>` adds to the default row      |
 
 `TableProps`: `table`, `extra`, `note`, `data`, `at`, `dragging`, `palette`, `rows`, `onRename(name)`,
 `onColor(color)`, `onExtra(extra)`, `onData(data)`, `onRemove()`, `onAddColumn()`, `onNote()`, `element`,
 `children`.
-
-Every `on...()` is one operation of the diagram: validated, undoable, reported through the callback.
 
 ## 7. Mistakes to avoid
 
@@ -337,8 +317,11 @@ Every `on...()` is one operation of the diagram: validated, undoable, reported t
 - A parent with no height: nothing is visible.
 - Expecting a controlled component: not passing back what `onSchemas` gave is fine, the diagram already has it.
   Resetting is done with a new object (one document) or a new `key` (everything).
-- Styling the inside with the css of the page, css modules or Tailwind: use the variables, `::part()` or `css`.
-- A row / table component defined inside of the component rendering the diagram.
+- Styling the inside with the css of the page, css modules or Tailwind: only the variables, `::part()` and `css`
+  get in.
+- A row / table component, or the value of `css`, created inside of the component rendering the diagram.
+- Old names: the third document was `notes` (`DbNotes`, `onNotes`) and `extra` was `meta` (`props.meta`,
+  `props.onMeta()`). Not any more: `onMeta` is now the callback of the `meta` document.
 - Editing `src/wc/` or `src/dbdiagram/` to add logic: they are copies. When a file needs a change (a bug, a
   missing option), patch minimally and tell the user what and why: it belongs upstream, in
   https://github.com/stopsopa/databases.

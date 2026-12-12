@@ -1,0 +1,109 @@
+/* the tab "Install the skill" of the home page (Install.tsx). Colors: variables of src/index.css */
+
+.install {
+  line-height: 1.55;
+}
+
+.install h2 {
+  margin: 4px 0 12px;
+}
+
+.install p {
+  margin: 10px 0;
+}
+
+.install code {
+  padding: 1px 4px;
+  border-radius: 4px;
+  background: color-mix(in srgb, var(--text) 14%, transparent);
+  font: 12.5px var(--mono);
+}
+
+/* the checkbox of the gcp-css skill: only its variables are set */
+.install .gcp-css {
+  --gcp-css-text: var(--text-h);
+  --gcp-css-gray-text: var(--text);
+  --gcp-css-font-size: 14px;
+  --gcp-css-field-gap: 12px;
+}
+
+.install-skill {
+  margin: 18px 0;
+  padding: 12px 16px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+}
+
+.install-skill h3 {
+  display: flex;
+  align-items: center;
+  margin: 0 0 6px;
+  color: var(--text-h);
+  font: 600 15px var(--mono);
+}
+
+/* ".install" in front: the list of demos has rules for every ul of the page (Demos.css) */
+.install .install-skill ul {
+  margin: 0;
+  padding: 0;
+  line-height: 1.55;
+  list-style: none;
+}
+
+.install-label {
+  margin-top: 8px;
+  font-size: 12px;
+}
+
+/* the command and its copy button on the right of it */
+.install-line {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.install-line input {
+  box-sizing: content-box;
+  min-width: 0;
+  max-width: 100%;
+  padding: 5px 8px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--text) 8%, transparent);
+  color: var(--text-h);
+  font: 12.5px var(--mono);
+}
+
+.install-copy {
+  display: inline-flex;
+  flex: none;
+  padding: 6px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+}
+
+.install-copy:hover {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+/* the tooltip: the look is gcp-tooltip of gcp-css.css, the placement popover.css. Only the distance is set */
+.install-line .gcp-tooltip {
+  --popover-offset: 6px;
+}
+
+.install-github {
+  margin-top: 10px;
+  font-size: 13px;
+}
+
+.install a {
+  color: var(--accent);
+}
+
+.install-note {
+  font-size: 13px;
+}
