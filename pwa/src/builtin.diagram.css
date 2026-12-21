@@ -148,6 +148,23 @@
 
 /* ---- the tooltip of a note, rendered as markdown by builtin.ts (<zero-md> brings the look of the text itself) */
 
+/* white, with room around the text (the user asked for it on 2026-12-21): the one of the component is dark,
+   made for a line of plain text */
+.dbd-tip.dbd-tip-note {
+  padding: 10px 14px;
+  border: 1px solid var(--dbd-line);
+  background: #fff;
+  color: #202124;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+}
+
+/* everything of the rendered text at half of its size (asked for the same day): the css of <zero-md> is in its
+   own shadow root and in px, so it is scaled as a whole */
+.note-markdown zero-md {
+  display: block;
+  zoom: 0.5;
+}
+
 .note-markdown {
   min-width: 260px;
   /* a tooltip of the diagram centers its text and keeps its line breaks. Both are inherited, also into

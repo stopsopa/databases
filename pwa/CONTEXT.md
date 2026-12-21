@@ -191,6 +191,10 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   (of the page), not `builtin.diagram.css` (a text, `?raw`, for the property `css`). `<zero-md>` and the tabs
   (css + esm js) come from CDNs (`import()` of a full address, not a chunk of the app), loaded on first use,
   with fallbacks when there is no network (plain tooltip, the built-in dialog).
+  The tooltip of a note is white with padding (`.dbd-tip.dbd-tip-note` in `builtin.diagram.css`) and its
+  markdown is at half of its size (`zoom: 0.5` of `<zero-md>`: its css is in its own shadow root, in px), both
+  asked for on 2026-12-21. `MARKDOWN_LOOK` (a `<template>` in `<zero-md>`) gives the light theme always: the
+  default one follows the system, and would be dark on our white.
 - **The extension of `example-extension/`** is small on purpose (the user asked for something simple showing
   how to extend, 2026-12-21): a mark "PII" of a column, a button in `rowExtra()` kept in `extra.pii` of the
   column in the schema, styled by `theme.css` (it always takes its place in the row, `opacity` hides it: a table

@@ -244,11 +244,23 @@ const loadMarkdown = () =>
     () => false,
   ));
 
+/*
+  The look <zero-md> gives to the text, in place of its default one: that one follows the system (dark letters on
+  white, or the opposite), and a note is always shown on white here (the tooltip, the dialog). A <template>
+  inside of <zero-md> replaces its default stylesheets.
+*/
+const MARKDOWN_LOOK = `
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown-light.min.css" />
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/styles/github.min.css" />
+`;
+
 // a text rendered as markdown
 function markdown(text: string): HTMLElement {
   const source = h("script", { type: "text/markdown" });
   source.textContent = text;
-  return h("zero-md" as "div", null, source);
+  const look = document.createElement("template");
+  look.innerHTML = MARKDOWN_LOOK;
+  return h("zero-md" as "div", null, look, source);
 }
 
 // ---- the tooltip of a note

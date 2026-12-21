@@ -11,6 +11,7 @@
  *   SHOT=/path/shot.png      also saves a screenshot of the open project, the palette of a row open
  *   SHOT_NOTE=/path/n.png    and one of the dialog of a note
  *   SHOT_HEADER=/path/h.png  and one of the menu of a hovered header of a table
+ *   SHOT_TIP=/path/t.png     and one of the tooltip of a note
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- messages of the DevTools protocol */
 import { spawn } from "node:child_process";
@@ -413,6 +414,14 @@ try {
       15000,
     );
   });
+
+  if (process.env.SHOT_TIP) {
+    await page(`${HELPERS} diagram().shadowRoot.querySelector(".dbd-tip-note").showPopover();`);
+    await sleep(1500);
+    const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+    fs.writeFileSync(process.env.SHOT_TIP, Buffer.from(data, "base64"));
+    await page(`${HELPERS} diagram().shadowRoot.querySelector(".dbd-tip-note").hidePopover();`);
+  }
 
   await check("a click in the tooltip of a note doesn't open the dialog: only the pencil does", async () => {
     await page(`${HELPERS} diagram().shadowRoot.querySelector(".dbd-tip-note .note-markdown").click();`);
