@@ -7,16 +7,41 @@
           "note": {
             "type": "text",
             "note": "Personal data: never show it in logs"
+          },
+          "data": {
+            "color": "#67d5ba"
+          }
+        },
+        "name": {
+          "data": {
+            "color": "#969fb0"
           }
         }
       }
     },
     "orders": {
       "columns": {
+        "user_id": {
+          "note": {
+            "type": "markdown",
+            "note": "# jkfldsajf\n\n[goolge](https://google.com)\n\ntets"
+          },
+          "data": {
+            "color": "#e5b348"
+          }
+        },
+        "total": {
+          "data": {
+            "color": "#969fb0"
+          }
+        },
         "created_at": {
           "note": {
             "type": "markdown",
             "note": "fdasfdsa"
+          },
+          "data": {
+            "color": "#67d5ba"
           }
         }
       }

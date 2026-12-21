@@ -5,36 +5,107 @@
       "name": "users",
       "comment": "People who can log in",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "email", "type": "varchar(255)", "unique": true },
-        { "name": "name", "type": "varchar(120)" }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "unique": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)"
+        }
       ]
     },
     {
       "name": "posts",
       "color": "#2e7d32",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "author_id", "type": "int" },
-        { "name": "title", "type": "varchar(200)" },
-        { "name": "body", "type": "text" },
-        { "name": "published_at", "type": "datetime", "nullable": true }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "author_id",
+          "type": "int"
+        },
+        {
+          "name": "title",
+          "type": "varchar(200)"
+        },
+        {
+          "name": "body",
+          "type": "text"
+        },
+        {
+          "name": "published_at",
+          "type": "datetime",
+          "nullable": true
+        }
       ]
     },
     {
       "name": "comments",
-      "color": "#e08a00",
+      "color": "#2e7d32",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "post_id", "type": "int" },
-        { "name": "author_id", "type": "int" },
-        { "name": "body", "type": "text" }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "post_id",
+          "type": "int"
+        },
+        {
+          "name": "author_id",
+          "type": "int"
+        },
+        {
+          "name": "body",
+          "type": "text"
+        }
       ]
     }
   ],
   "relations": [
-    { "from": { "table": "posts", "column": "author_id" }, "to": { "table": "users", "column": "id" } },
-    { "from": { "table": "comments", "column": "post_id" }, "to": { "table": "posts", "column": "id" } },
-    { "from": { "table": "comments", "column": "author_id" }, "to": { "table": "users", "column": "id" } }
+    {
+      "from": {
+        "table": "posts",
+        "column": "author_id"
+      },
+      "to": {
+        "table": "users",
+        "column": "id"
+      }
+    },
+    {
+      "from": {
+        "table": "comments",
+        "column": "post_id"
+      },
+      "to": {
+        "table": "posts",
+        "column": "id"
+      }
+    },
+    {
+      "from": {
+        "table": "comments",
+        "column": "author_id"
+      },
+      "to": {
+        "table": "users",
+        "column": "id"
+      }
+    }
   ]
 }

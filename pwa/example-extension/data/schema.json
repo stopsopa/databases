@@ -20,11 +20,12 @@
           "name": "name",
           "type": "varchar(120)"
         }
-      ]
+      ],
+      "color": "#e5b348"
     },
     {
       "name": "orders",
-      "color": "#e08a00",
+      "color": "#969fb0",
       "columns": [
         {
           "name": "id",
