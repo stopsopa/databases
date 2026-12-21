@@ -88,8 +88,7 @@ directories are the same ones, add them again (one click, `project.json` brings 
 Only to check what installing itself gives: the own window, the icon, starting with no network.
 
 ```sh
-xx pwa_build
-xx pwa_preview    # http://localhost:4174, Chrome offers "Install" in the address bar
+xx pwa_preview    # builds everything, then http://localhost:4174: Chrome offers "Install" in the address bar
 ```
 
 An installed app is a window showing that address, not a copy of the code. So:

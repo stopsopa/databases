@@ -184,7 +184,7 @@ test/smoke.ts          the smoke test in headless Chrome
 | ---------------- | --------------------------------------------------------------------------- |
 | `xx pwa_dev`     | dev server, http://localhost:5174                                           |
 | `xx pwa_build`   | typecheck + build to `dist/pwa/` (`xx build` does it too)                   |
-| `xx pwa_preview` | serves `dist/pwa/`, http://localhost:4174: the one Chrome offers to install |
+| `xx pwa_preview` | every build (as `xx build`), then serves `dist/pwa/`, http://localhost:4174 |
 | `xx pwa_test`    | the smoke test in headless Chrome                                           |
 
 After cloning run `xx build` once: the hardlinks need `build/db-diagram.js` to exist.

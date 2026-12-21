@@ -161,7 +161,7 @@ cat <<EEE
   The PWA (pwa/), how to work on it: pwa/DEV.md
 
   xx pwa_dev      dev server, a normal tab is enough  : http://localhost:5174
-  xx pwa_preview  the built one, the one to install   : http://localhost:4174   (xx pwa_build first)
+  xx pwa_preview  the built one, the one to install   : http://localhost:4174   (builds everything first)
   published (every push to main), installed from here : https://stopsopa.github.io/databases/pwa/
 
   xx pwa_build    typecheck + build to ./dist/pwa
@@ -211,9 +211,32 @@ EEE
       command: `
 set -e
 export NODE_OPTIONS=""
+
+# Every build first, each time (the user asked for it on 2026-12-21): what is served is what the sources are
+# now, never a build somebody forgot to repeat. The same steps as "build", in the same order
+
+# the web component in one file: build/db-diagram.js
+./node_modules/.bin/vite build --config vite.wc.config.ts
+
+# = xx hardlink: cdn/ and what pwa/src/ takes from the rest of the repository
+node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore
+
+# typecheck
+./node_modules/.bin/tsc -b
+
+# the static pages: dist/
+./node_modules/.bin/vite build
+
+# the PWA: dist/pwa/ (after the pages: their build empties dist/)
+./node_modules/.bin/vite build --config pwa/vite.config.ts
+
+# cdn/ is published with the pages
+rm -rf dist/cdn
+cp -R cdn dist/cdn
+
 ./node_modules/.bin/vite preview --config pwa/vite.config.ts "\${@}"
 `,
-      description: `serves the built PWA (./dist/pwa, run "pwa_build" first), http://localhost:4174: the one Chrome offers to install, with the service worker`,
+      description: `runs every build (the same as "build"), then serves the built PWA (./dist/pwa), http://localhost:4174: the one Chrome offers to install, with the service worker. Extra arguments are passed to vite preview`,
     },
     [`pwa_stop`]: {
       command: `
