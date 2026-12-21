@@ -73,6 +73,16 @@
         "table": "users",
         "column": "id"
       }
+    },
+    {
+      "from": {
+        "table": "new_table",
+        "column": "id"
+      },
+      "to": {
+        "table": "orders",
+        "column": "created_at"
+      }
     }
   ]
 }
