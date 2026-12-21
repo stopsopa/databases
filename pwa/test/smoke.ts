@@ -416,6 +416,39 @@ try {
     );
   });
 
+  await check("the tooltip of a long note is at most half of the window wide", async () => {
+    await page(`${HELPERS}
+      const before = diagram().meta;
+      const users = before.tables.users;
+      const note = { type: "markdown", note: "# Long\\n\\n" + "a note which goes on and on ".repeat(60) };
+      window.__metaBefore = before;
+      diagram().meta = {
+        ...before,
+        tables: { ...before.tables, users: { ...users, columns: { ...users.columns, email: { ...users.columns.email, note } } } },
+      };
+    `);
+    await until(
+      "the long note rendered",
+      `${HELPERS} return diagram().shadowRoot.querySelector(".dbd-tip-note zero-md")?.shadowRoot?.textContent.includes("goes on and on")`,
+    );
+    const size = await page(`${HELPERS}
+      const tip = diagram().shadowRoot.querySelector(".dbd-tip-note");
+      tip.showPopover();
+      await new Promise((done) => setTimeout(done, 300));
+      const width = tip.getBoundingClientRect().width;
+      tip.hidePopover();
+      diagram().meta = window.__metaBefore;
+      return { width, window: innerWidth };
+    `);
+    if (size.width > size.window / 2 + 1 || size.width < size.window / 4) {
+      throw new Error(`the tooltip is ${size.width}px wide in a window of ${size.window}px`);
+    }
+    await until(
+      "the note of the test back",
+      `${HELPERS} return diagram().shadowRoot.querySelector(".dbd-tip-note zero-md")?.shadowRoot?.textContent.includes("bold")`,
+    );
+  });
+
   if (process.env.SHOT_TIP) {
     await page(`${HELPERS} diagram().shadowRoot.querySelector(".dbd-tip-note").showPopover();`);
     await sleep(1500);
