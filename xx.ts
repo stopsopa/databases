@@ -166,6 +166,7 @@ cat <<EEE
 
   xx pwa_build    typecheck + build to ./dist/pwa
   xx pwa_test     smoke test in headless Chrome
+  xx pwa_stop     stops the dev and preview servers of the PWA (when one was left behind)
 
   Each of the three addresses keeps its own list of projects.
 
@@ -213,6 +214,33 @@ export NODE_OPTIONS=""
 ./node_modules/.bin/vite preview --config pwa/vite.config.ts "\${@}"
 `,
       description: `serves the built PWA (./dist/pwa, run "pwa_build" first), http://localhost:4174: the one Chrome offers to install, with the service worker`,
+    },
+    [`pwa_stop`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+cd "${ctx.configDir}"
+
+# Stops every vite of the PWA of THIS repository (pwa_dev, pwa_preview, also ones started with other ports and
+# left behind): a second "vite preview" of one project refuses to start while the first one lives.
+# Found by the command line, kept only when the process works in this directory (another clone is left alone)
+ROOT="$(pwd -P)"
+FOUND="0"
+for PID in $(pgrep -f "vite.*--config pwa/vite.config.ts" || true); do
+  CWD="$(lsof -a -p "\${PID}" -d cwd -Fn 2>/dev/null | sed -n 's/^n//p')"
+  if [ "\${CWD}" = "\${ROOT}" ]; then
+    echo "stopping PID \${PID}: $(ps -p "\${PID}" -o command= | cut -c1-140)"
+    kill "\${PID}"
+    FOUND="1"
+  fi
+done
+
+if [ "\${FOUND}" = "0" ]; then
+  echo "no vite of the PWA is running"
+fi
+`,
+      description: `stops the dev and preview servers of the PWA of this repository (all of them, whatever the port)`,
+      confirm: false,
     },
     [`pwa_test`]: {
       command: `

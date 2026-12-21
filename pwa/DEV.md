@@ -100,6 +100,9 @@ An installed app is a window showing that address, not a copy of the code. So:
 - name and icon (`public/manifest.webmanifest`) are the exception: Chrome picks them up later by itself, or
   uninstall and install again to see them at once.
 
+"Found another Vite preview process for this project": a server of the app was left running. `xx pwa_stop` stops
+all of them (dev and preview, whatever the port).
+
 To remove it: the menu ⋮ of its window, "Uninstall", or `chrome://apps`.
 
 ## Release

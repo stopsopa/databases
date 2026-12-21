@@ -79,6 +79,7 @@ Every file of `src/` starts with a comment explaining it: read that before the c
 | `xx pwa_dev`     | hardlinks, then the dev server, http://localhost:5174. A tab is enough, no installing |
 | `xx pwa_build`   | hardlinks, `tsc -p pwa/tsconfig.json`, build to `dist/pwa/`                           |
 | `xx pwa_preview` | serves `dist/pwa/`, http://localhost:4174: the one Chrome offers to install           |
+| `xx pwa_stop`    | stops every vite of the PWA of this repository (dev, preview, any port)               |
 | `xx pwa_test`    | `node pwa/test/smoke.ts`. Env vars: `CHROME`, `CHROME_ARGS`, `SHOT`                   |
 
 How an agent calls `xx`: "Commands (xx)" of `../CONTEXT.md`. Checks before finishing: `tsc -b`, `eslint pwa`,
