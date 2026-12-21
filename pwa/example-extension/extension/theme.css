@@ -4,103 +4,31 @@
   of the component, https://github.com/stopsopa/databases/blob/main/src/wc/db-diagram.css
 */
 
-/* ---- what view.ts adds to a row: the button of its color, and the palette it opens (.dbd-colors, the one of
-        the component, with its look) */
-
-.color-holder {
-  position: relative;
-  display: flex;
+/*
+  What view.ts adds to a row: the mark "PII". It always takes its place in the row (so a table doesn't change its
+  width under the mouse), and is seen only when it is set, or faintly while the row is hovered: to be set.
+*/
+.pii {
   flex: none;
-}
-
-.color-button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
-  height: 18px;
-  padding: 0;
-  border: 0;
+  padding: 0 4px;
+  border: 1px solid currentcolor;
+  border-radius: 3px;
   background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 9px;
+  line-height: 13px;
   cursor: pointer;
+  opacity: 0;
+
+  &.on {
+    border-color: #d93025;
+    background: #d93025;
+    color: #fff;
+    opacity: 1;
+  }
 }
 
-/* the dot: the color of the row, a rainbow when it has none */
-.color-button::before {
-  content: "";
-  width: 11px;
-  height: 11px;
-  border: 1px solid var(--dbd-line);
-  border-radius: 50%;
-  background: var(--row-color, conic-gradient(#f33, #fc0, #3c3, #0cc, #36f, #c3f, #f33));
-}
-
-/*
-  The look "compact" (the default one) keeps a row free of what is not set: its controls are a menu on the right
-  of the table, there only while the row is hovered. From the table: remove, write a note, nullable, "= default".
-  The button goes to that menu, right after "write a note", and what the menu has after that place moves to the
-  right to make room. The offsets are the ones of db-diagram.css (a button is 18px wide) plus that room.
-  In the look "comfortable" nothing of this applies: the button stays in the row, as styled above.
-*/
-:host(:not([variant="comfortable"])) .dbd-row .color-holder {
-  /* the button and the palette are placed by the row, not by the holder */
-  position: static;
-  display: contents;
-}
-
-:host(:not([variant="comfortable"])) .dbd-row .color-button {
-  position: absolute;
-  top: 0;
-  left: calc(100% + 45px);
-  display: none;
-  height: 100%;
-  box-shadow: 0 0 0 1px var(--dbd-line);
-  background: var(--dbd-surface);
-}
-
-:host(:not([variant="comfortable"])) .dbd-row .color-button:hover {
-  background: var(--dbd-surface-2);
-}
-
-:host(:not([variant="comfortable"])) .dbd-row .color-holder .dbd-colors {
-  left: calc(100% + 45px);
-  top: calc(100% + 4px);
-}
-
-/*
-  Shown while the row is hovered, and for as long as the palette is open (class "open", view.ts): the mouse
-  leaves the row for the palette and for the picker of the browser, and what is hidden would close them.
-*/
-:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover .color-button,
-:host(:not([variant="comfortable"])) .dbd-row .color-holder.open .color-button {
-  display: inline-flex;
-}
-
-/* an open palette must not end up under the neighbours of its table (the same as for a hovered table) */
-.dbd-table:has(.color-holder.open) {
-  z-index: 99999 !important;
-}
-
-/* nullable and "= default" of the menu, moved by the width of the button */
-:host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on) {
-  left: calc(100% + 63px);
-}
-
-:host(:not([variant="comfortable"])) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
-  left: calc(100% + 81px);
-}
-
-/* what keeps the row hovered on the way over the menu: as wide as the menu is now */
-:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover::before {
-  width: 81px;
-}
-
-/* ---- the tooltip of a note, rendered as markdown by view.ts (<zero-md> brings the look of the text itself) */
-
-.note-markdown {
-  min-width: 260px;
-  /* a tooltip of the diagram centers its text and keeps its line breaks. Both are inherited, also into
-     <zero-md>: markdown lays itself out */
-  text-align: left;
-  white-space: normal;
+.dbd-row:hover .pii:not(.on) {
+  opacity: 0.45;
 }

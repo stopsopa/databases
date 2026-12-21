@@ -8,6 +8,7 @@
  */
 import { useEffect, useReducer, useRef, useState } from "react";
 
+import { BUILTIN } from "./builtin.ts";
 import { CONFIG_FILE, KINDS, parseConfig, STARTER_SCHEMA } from "./config.ts";
 import type { Kind, ProjectConfig } from "./config.ts";
 import { Session } from "./documents.ts";
@@ -67,10 +68,11 @@ export default function ProjectView(props: Props) {
       const next = document.createElement("db-diagram");
       next.variant = current.variant;
       // before the documents: a tooltip of a note is filled when the note is first drawn
-      if (extension.renderNote) next.renderNote = extension.renderNote;
-      if (extension.renderRow) next.renderRow = extension.renderRow;
-      if (extension.renderTable) next.renderTable = extension.renderTable;
-      next.css = extension.css;
+      // what the extension doesn't draw is drawn the way of the app (./builtin.ts), not of the bare component
+      next.renderNote = extension.renderNote ?? BUILTIN.renderNote;
+      next.renderRow = extension.renderRow ?? BUILTIN.renderRow;
+      next.renderTable = extension.renderTable ?? BUILTIN.renderTable;
+      next.css = [BUILTIN.css, ...extension.css];
       next.schemas = documents.schema;
       next.positions = documents.positions;
       next.meta = documents.meta;
@@ -102,8 +104,11 @@ export default function ProjectView(props: Props) {
             if (dead) return;
             setProblems(extension.errors);
             // only the css file: no need for a new element
-            if (element && paths.every((path) => path === current.extension?.css)) element.css = extension.css;
-            else mount(extension, mine.current(), current);
+            if (element && paths.every((path) => path === current.extension?.css)) {
+              element.css = [BUILTIN.css, ...extension.css];
+            } else {
+              mount(extension, mine.current(), current);
+            }
           });
         },
       });

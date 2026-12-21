@@ -9,7 +9,10 @@
 
 
 
-// kept with every column, in meta.json next to its note
+
+
+
+// kept with every column, in schema.json: it says something about the structure, so it belongs there
  
 
 

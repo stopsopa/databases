@@ -7,6 +7,9 @@
  *           of the same names) and css (a string)
  *   css     a .css file, given to the property `css` of the diagram (before the css of the view)
  *
+ * What a project doesn't bring is drawn by ./builtin.ts (what the app adds to every diagram), and the "default"
+ * renderers a view imports from "db-diagram" are those too (./main.tsx).
+ *
  * A browser can't run TypeScript, so every .ts file is transpiled here: the types are removed (sucrase) and the
  * result is written NEXT TO IT under the same name with .js (extension/view.ts makes extension/view.js). Only
  * that .js is loaded. It is written again only when it would differ. A path ending with .js is loaded as it is.

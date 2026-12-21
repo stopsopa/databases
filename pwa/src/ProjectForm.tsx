@@ -31,7 +31,7 @@ type Props = {
 const DOCUMENT_HELP: Record<Kind, string> = {
   schema: "The structure: tables, columns, relations",
   positions: "Where each table is, and the points of the lines",
-  meta: "Notes and the data the extension keeps with tables and columns",
+  meta: "Notes, the colors of rows and the data an extension keeps with tables and columns",
 };
 
 const EXTENSION_HELP: Record<ExtensionKey, string> = {

@@ -139,7 +139,7 @@ try {
   const FIXTURES = {
     "project.json": {
       version: 1,
-      name: "Example: colors of columns",
+      name: "Example: personal data",
       color: "#2e7d32",
       variant: "compact",
       documents: {
@@ -156,7 +156,7 @@ try {
           name: "users",
           columns: [
             { name: "id", type: "int", primaryKey: true, autoIncrement: true },
-            { name: "email", type: "varchar(255)", unique: true },
+            { name: "email", type: "varchar(255)", unique: true, extra: { pii: true } },
             { name: "name", type: "varchar(120)" },
           ],
         },
@@ -235,12 +235,12 @@ try {
   await check("the header shows the name of the project and its save buttons", async () => {
     await until(
       "name + buttons",
-      `${HELPERS} return header().includes("Example: colors of columns") && document.querySelectorAll(".view-save").length === 3`,
+      `${HELPERS} return header().includes("Example: personal data") && document.querySelectorAll(".view-save").length === 3`,
     );
   });
 
   await check("the title of the tab is the name of the project", async () => {
-    await until("the title", `return document.title === "Example: colors of columns - DbDiagram"`);
+    await until("the title", `return document.title === "Example: personal data - DbDiagram"`);
   });
 
   await check("the tables of schema.json are drawn", async () => {
@@ -256,7 +256,29 @@ try {
     await until("types.js", `${HELPERS} return (await read("extension/types.js")) !== undefined`);
   });
 
-  await check("the extension draws: a color button for every row, kept out of the row by theme.css", async () => {
+  await check("the extension draws: a PII mark for every row, kept in extra of the column in schema.json", async () => {
+    await until(
+      "7 marks, 1 set",
+      `${HELPERS} const marks = [...diagram().shadowRoot.querySelectorAll(".pii")];
+       return marks.length === 7 && marks.filter((mark) => mark.classList.contains("on")).length === 1`,
+    );
+    await page(`${HELPERS} diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".pii").click();`);
+    await until(
+      "schema.json",
+      `${HELPERS} const schema = JSON.parse(await read("data/schema.json"));
+       return schema.tables[0].columns[2].extra?.pii === true`,
+    );
+    await page(`${HELPERS} diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".pii").click();`);
+    await until(
+      "no extra left",
+      `${HELPERS} const schema = JSON.parse(await read("data/schema.json"));
+       return !("extra" in schema.tables[0].columns[2])`,
+    );
+  });
+
+  // colors and notes in markdown are not of the extension: the app adds them to every project (src/builtin.ts),
+  // here through defaultRenderRow the view of the extension calls
+  await check("the app draws: a color button for every row, kept out of the row by its css", async () => {
     await until(
       "7 buttons, hidden",
       `${HELPERS} const buttons = [...diagram().shadowRoot.querySelectorAll(".color-button")];
@@ -454,12 +476,9 @@ try {
   await check("a change of view.ts loads the extension again", async () => {
     await page(`${HELPERS}
       const text = await read("extension/view.ts");
-      await write("extension/view.ts", text.replace('class: "color-button"', 'class: "color-button reloaded"'));
+      await write("extension/view.ts", text.replace('class: "pii"', 'class: "pii reloaded"'));
     `);
-    await until(
-      "the new rows",
-      `${HELPERS} return diagram().shadowRoot.querySelectorAll(".color-button.reloaded").length > 0`,
-    );
+    await until("the new rows", `${HELPERS} return diagram().shadowRoot.querySelectorAll(".pii.reloaded").length > 0`);
   });
 
   await check("a broken view.ts is reported, the diagram stays", async () => {
@@ -469,13 +488,19 @@ try {
       `return document.querySelector(".view-bars").textContent.includes("Extension: extension/view.ts")`,
     );
     await until("the diagram", `${HELPERS} return diagram().schemas.tables.length === 3`);
+    // with no view of the project the rows are the ones of the app
+    await until(
+      "the rows of the app",
+      `${HELPERS} const root = diagram().shadowRoot;
+       return root.querySelectorAll(".color-button").length > 0 && root.querySelectorAll(".pii").length === 0`,
+    );
   });
 
   await check("the project is remembered: on the dashboard after a reload", async () => {
     await send("Page.navigate", { url: base }, sessionId);
     await until(
       "the card",
-      `return document.querySelector(".dash-card")?.textContent.includes("Example: colors of columns")`,
+      `return document.querySelector(".dash-card")?.textContent.includes("Example: personal data")`,
     );
     await until("the title of the app", `return document.title === "DbDiagram"`);
   });

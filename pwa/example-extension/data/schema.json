@@ -14,7 +14,10 @@
         {
           "name": "email",
           "type": "varchar(255)",
-          "unique": true
+          "unique": true,
+          "extra": {
+            "pii": true
+          }
         },
         {
           "name": "name",

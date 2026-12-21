@@ -1,6 +1,8 @@
 // What the name "db-diagram" resolves to for the files a project brings (see the import map in index.html):
 // the web component the app itself runs, put on globalThis by src/main.tsx before any of them is loaded.
 // One export for each runtime export of src/wc/index.ts: an export added there is added here too.
+// defaultRenderRow / defaultRenderTable / defaultRenderNote are the ones of the app (src/builtin.ts), which
+// call the ones of the component and add the colors and the notes in markdown.
 const api = globalThis.__dbDiagram;
 
 if (!api) throw new Error('db-diagram.js: the app has not started yet (globalThis.__dbDiagram is not set)');

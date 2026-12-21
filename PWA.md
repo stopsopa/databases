@@ -106,6 +106,19 @@ Access: the browser asks when a project is opened after a restart, unless "Allow
   the file (drop mine)" / "Keep mine". Not a valid JSON → the last good one stays, a bar says why.
 - `project.json` changed outside: the project is loaded again (asked first when something is not saved).
 
+## What the app adds to every diagram (`pwa/src/builtin.ts`)
+
+The same in a project with an extension and in one with none:
+
+- **Colors**: a row can be given a color (a button in the menu of a hovered row, kept in `data.color` of the
+  column in the metadata). One palette for rows and headers of tables: no color, the colors already used in the
+  project, any color.
+- **Notes in markdown**: the tooltip of a note is rendered (`<zero-md>`), the pencil opens a large dialog with
+  the tabs "Preview" and "Markdown". Both libraries come from CDNs on first use, with no network notes are plain.
+
+These are renderers given to the element (`renderRow`, `renderTable`, `renderNote`) and css. The component
+(`src/wc/`) is not changed for it.
+
 ## The extension (`pwa/src/extension.ts`)
 
 Written like any code using the component:
@@ -124,7 +137,10 @@ export const renderRow: RowRenderer<Types> = (props, row) => { ... };
    the sources, only when they would differ.
 2. Load: `view.js` is imported from a blob. The name `"db-diagram"` is resolved by the import map of
    `pwa/index.html` to `pwa/public/db-diagram.js`, which hands over the instance of the component the app runs.
-3. Apply: `renderRow`, `renderTable`, `renderNote`, `css` go to the properties of the element.
+3. Apply: `renderRow`, `renderTable`, `renderNote`, `css` go to the properties of the element. What the view
+   doesn't export stays the one of the app (`builtin.ts`), and `defaultRenderRow` / `defaultRenderTable` /
+   `defaultRenderNote` the view imports from `"db-diagram"` are the ones of the app too: an extension adds to
+   what the app draws, it doesn't lose it.
 4. A change of one of these files: all of it again, and the `<db-diagram>` element is replaced with a new one
    given the documents as they are in the app (nothing not saved is lost; the history of undo is). A change of
    the css file alone only sets `css`.
@@ -151,6 +167,7 @@ src/
   store.ts             the list of projects in IndexedDB
   documents.ts         the three documents: save modes, watching, conflicts
   extension.ts         transpile, load
+  builtin.ts           what the app adds to every diagram: colors, notes in markdown
   example.ts           the example bundled as texts
   wc/ gcp/ popover/ queryparams/     hardlinks of files of this repository (hardlinks.md), not in git
 example-plain/         an example project: the JSON files and project.json only, with its README.md

@@ -2,7 +2,7 @@
  * The example projects (real directories next to src/, each with a README.md) bundled into the app as texts:
  *
  *   "plain"       ../example-plain/   the three JSON files and project.json, no extension
- *   "extension"   ../example-extension/         the same + own types, a custom row and css
+ *   "extension"   ../example-extension/         the same + own types, a custom row and css (a "PII" mark)
  *
  *   - the dashboard: writeExample() writes one of them to a directory;
  *   - "Create from template" of the form: template() gives one file of the extension of ../example-extension/.
@@ -27,7 +27,7 @@ const REPOSITORY = "https://github.com/stopsopa/databases/tree/main/pwa";
 export const EXAMPLES = {
   plain: {
     title: "The plain one",
-    text: "A small schema of a blog and nothing else: the three JSON files and project.json.",
+    text: "A small schema of a blog and nothing else: the three JSON files and project.json. Colors of rows and notes in markdown are there in every project.",
     button: "Create the plain example in a directory...",
     url: `${REPOSITORY}/example-plain`,
     files: files(
@@ -37,7 +37,7 @@ export const EXAMPLES = {
   },
   extension: {
     title: "With an extension",
-    text: "The same kind of project with own types and a custom row: a color kept with every column, picked in the menu of its row.",
+    text: 'The same kind of project with own types and a custom row: a "PII" mark of a column holding personal data, kept in the schema.',
     button: "Create the example with an extension in a directory...",
     url: `${REPOSITORY}/example-extension`,
     files: files(

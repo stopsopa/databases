@@ -1,7 +1,8 @@
 # Example project of the DbDiagram app: the plain one
 
 The smallest project there is: the three JSON files of a diagram and a `project.json` saying where they are.
-No extension: the diagram is drawn and edited the way the component does it by itself. The other example,
+No extension: the diagram is drawn and edited the way the app does it for every project (with a color of
+a row and notes in markdown, see the README of the other example). The other example,
 [../example-extension/](../example-extension/), adds types and a view of its own.
 
 ## Get it into the app

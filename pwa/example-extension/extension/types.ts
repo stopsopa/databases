@@ -6,14 +6,17 @@
 //
 // The diagram never reads them: it carries them through every change, renaming, undo and saving, and gives
 // them to the functions of view.ts. Only types live in this file, nothing of it runs.
+//
+// One key is taken: the app keeps the color of a row in `color` of the `data` of its column. So `data` of
+// a column of your own is an object, with your keys next to that one.
 import type { DbMeta, DbPositions, DbSchema } from "db-diagram";
 
-// kept with every column, in meta.json next to its note
-export type ColumnData = { color?: string };
+// kept with every column, in schema.json: it says something about the structure, so it belongs there
+export type ColumnExtra = { pii?: boolean };
 
-// the type parameter of the diagram: the standard documents, with `data` of a column being ours
+// the type parameter of the diagram: the standard documents, with `extra` of a column being ours
 export type Types = {
-  schema: DbSchema;
+  schema: DbSchema<undefined, ColumnExtra>;
   positions: DbPositions;
-  meta: DbMeta<undefined, ColumnData>;
+  meta: DbMeta;
 };

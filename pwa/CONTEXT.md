@@ -13,7 +13,8 @@ Other documents, don't repeat them here: [../PWA.md](../PWA.md) (the design: scr
 The component `<db-diagram>` as a tool: an installable PWA for Chrome / Edge (Brave after turning on
 `brave://flags/#file-system-access-api`). A project is a directory of the disk holding the JSON files of
 a diagram. The app reads, edits and saves them in place (File System Access API), watches them, and remembers
-the projects. A project can extend the diagram with files of its own (types, view, css).
+the projects. The app adds colors of rows and notes in markdown to the diagram. A project can extend the diagram
+with files of its own (types, view, css).
 Published at https://stopsopa.github.io/databases/pwa/ by every push to `main`, installed from there.
 
 ## Rules
@@ -61,6 +62,8 @@ src/
   store.ts             the list of projects in IndexedDB
   documents.ts         Session: the three documents, save modes, watching, conflicts
   extension.ts         transpile, load
+  builtin.ts           what the app adds to every diagram (colors, notes in markdown): BUILTIN
+  builtin.diagram.css  its css of the diagram (given as a text), builtin.css: its css of the page
   example.ts           EXAMPLES: the two example directories bundled as texts
   wc/ gcp/ popover/ queryparams/     hardlinks, see the rules
 example-plain/         an example project: project.json and data/ only
@@ -152,28 +155,41 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   when the directory itself is opened as a project, which the user does) and `wc/`. The dashboard writes one to
   a directory (`writeExample()`, refuses a directory with a `project.json`), the form uses the extension files
   as templates (`template()`).
-- **The colors of `example-extension/`** (`extension/view.ts`, `theme.css`): one palette of the project for rows
-  and for headers of tables (the user asked for it on 2026-12-21: choose from the colors already used in the
-  project, to reuse them). `projectColors()` reads them from the diagram the element is in
-  (`getRootNode().host`: `schemas` for the colors of tables, `meta` for `data.color` of columns).
+- **What the app adds to every diagram** (`builtin.ts`, its top comment has the whole picture; the user asked
+  for it on 2026-12-21: colors and notes in markdown started as the extension of `example-extension/` and
+  became the default). `BUILTIN` = `renderRow`, `renderTable`, `renderNote`, `css`:
+  - `ProjectView.tsx` sets a renderer of `BUILTIN` when the extension has none of that name, and
+    `css = [BUILTIN.css, ...extension.css]`;
+  - `main.tsx` puts them on `globalThis.__dbDiagram` as `defaultRenderRow` / `defaultRenderTable` /
+    `defaultRenderNote`: a view of a project calling "the default one" gets the one of the app. The component is
+    not changed, `builtin.ts` itself imports the real defaults from `wc/`;
+  - `data.color` of a column (the metadata) belongs to the app. `setColor()` keeps the other keys of `data`.
+- **The colors** (`builtin.ts`, `builtin.diagram.css`): one palette of the project for rows and for headers of
+  tables (the user asked for it on 2026-12-21: choose from the colors already used in the project, to reuse
+  them). `projectColors()` reads them from the diagram the element is in (`getRootNode().host`: `schemas` for
+  the colors of tables, `meta` for `data.color` of columns).
   - a table: `renderTable` is the default one given a longer `palette` (the colors of the rows added);
   - a row: a button opening a palette built with the classes of the one of a table (`dbd-colors`, `dbd-swatch`):
     no color, the colors of the project, any color (the picker of the browser);
   - the button is not in the row but in the menu shown next to a hovered row, after "write a note" (asked for
-    the same day). `theme.css` does it alone: it overrides the offsets of that menu from `db-diagram.css`
-    (compact variant), so a change of the menu in the component is repeated in that file;
+    the same day). `builtin.diagram.css` does it alone: it overrides the offsets of that menu from
+    `db-diagram.css` (compact variant), so a change of the menu in the component is repeated in that file;
   - the button and the palette stay shown while the palette is open (class `open` of `.color-holder`, not of
     the row: the diagram owns the attributes of a row). The mouse leaves the row for the palette and for the
     picker of the browser, and what is hidden would close them (it happened).
-- **The notes of `example-extension/`** (the second half of `view.ts`; the user asked for it on 2026-12-21):
-  markdown. `renderNote` fills the tooltip with `<zero-md>`. The pencil of a row / a table opens a dialog of the
-  extension: the renderers give the default ones another `onNote`, and save with the original
-  `props.onNote(note)`. The dialog is a `<popover-modal>` (registered by the component) with tabs of the
-  `vanilla-tabs` skill ("Preview", "Markdown") and a textarea of the `textarea-resize` skill, appended to
-  `document.body`, NOT to the shadow root of the diagram: the tabs library and the textarea library listen on
-  `document`. So its css is a `<style>` added to the page by `view.ts`, not `theme.css`. `<zero-md>` and the
-  tabs (css + esm js) come from CDNs (`import()` of a full address works from the blob the view is loaded
-  from), loaded on first use, with fallbacks when there is no network (plain tooltip, the built-in dialog).
+- **The notes** (the second half of `builtin.ts`; the user asked for it on 2026-12-21): markdown. `renderNote`
+  fills the tooltip with `<zero-md>`. The pencil of a row / a table opens a dialog of the app: the renderers
+  give the default ones another `onNote`, and save with the original `props.onNote(note)`. The dialog is
+  a `<popover-modal>` (registered by the component) with tabs of the `vanilla-tabs` skill ("Preview",
+  "Markdown") and a textarea of the `textarea-resize` skill, appended to `document.body`, NOT to the shadow root
+  of the diagram: the tabs library and the textarea library listen on `document`. So its css is `builtin.css`
+  (of the page), not `builtin.diagram.css` (a text, `?raw`, for the property `css`). `<zero-md>` and the tabs
+  (css + esm js) come from CDNs (`import()` of a full address, not a chunk of the app), loaded on first use,
+  with fallbacks when there is no network (plain tooltip, the built-in dialog).
+- **The extension of `example-extension/`** is small on purpose (the user asked for something simple showing
+  how to extend, 2026-12-21): a mark "PII" of a column, a button in `rowExtra()` kept in `extra.pii` of the
+  column in the schema, styled by `theme.css` (it always takes its place in the row, `opacity` hides it: a table
+  must not change its width under the mouse).
 - **The smoke test brings its own data** (`FIXTURES` in `test/smoke.ts`): it uses the extension files of
   `example-extension/` and writes its own `project.json` and `data/` over the rest, because the user opens
   that directory as a project and its data changes.
