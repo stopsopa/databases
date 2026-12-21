@@ -15,7 +15,20 @@
 //             (kept in `color` of the table, schema.json). Here it is given the colors of the rows too
 //
 // The palette: no color, every color used in the project (by a header of a table or by a row), any other color.
-import { defaultRenderRow, defaultRenderTable, h, rowExtra, setTip } from "db-diagram";
+//
+// And notes, written in markdown (the second half of this file):
+//
+//   the tooltip of a note   rendered as markdown by <zero-md> (https://zerodevx.github.io/zero-md/)
+//   writing a note          a dialog of our own in place of the one of the diagram, taking most of the window:
+//                           two tabs, "Preview" (the note rendered) and "Markdown" (a textarea growing with its
+//                           text)
+//
+// <zero-md> and the tabs (the vanilla-tabs skill, https://github.com/stopsopa/tabs) are loaded from their CDNs
+// when first needed. With no network notes still work: the tooltip shows the text as it is and the pencil opens
+// the dialog of the diagram.
+import { defaultRenderNote, defaultRenderRow, defaultRenderTable, h, rowExtra, setTip } from "db-diagram";
+
+
 
 // the color at 50% of transparency
 const half = (color) => `color-mix(in srgb, ${color} 50%, transparent)`;
@@ -30,7 +43,7 @@ const unique = (colors) => [...new Set(colors.map((color) => color.toLowerCase()
 function projectColors(inside) {
   const root = inside.getRootNode();
   if (!(root instanceof ShadowRoot)) return [];
-  const diagram = root.host;
+  const diagram = root.host ;
   const colors = [];
   for (const table of diagram.schemas?.tables ?? []) {
     if (table.color) colors.push(table.color);
@@ -46,10 +59,30 @@ function projectColors(inside) {
 // ---- a table: the default one, its palette extended with the colors of the rows
 
 export const renderTable = (props, table) => {
-  defaultRenderTable({ ...props, palette: unique([...props.palette, ...projectColors(table)]) }, table);
+  defaultRenderTable(
+    {
+      ...props,
+      palette: unique([...props.palette, ...projectColors(table)]),
+      // the pencil of the header: our dialog (see "notes" below)
+      onNote: (note) =>
+        note === undefined ? editNote(props.table.name, props.note, props.onNote) : props.onNote(note),
+    },
+    table,
+  );
 };
 
 // ---- a row: the default one + the button of its color and the palette it opens
+
+
+
+
+
+
+
+
+
+
+
 
 // by the place for additions of the default row: a row built again gets its parts again
 const built = new WeakMap();
@@ -151,7 +184,17 @@ function build(row, extra, props) {
 // Called on every change with the same element of the row: the additions are created once, then only updated.
 // props.data and props.onData() are typed by Types
 export const renderRow = (props, row) => {
-  defaultRenderRow(props, row);
+  defaultRenderRow(
+    {
+      ...props,
+      // the pencil of the row: our dialog (see "notes" below)
+      onNote: (note) =>
+        note === undefined
+          ? editNote(`${props.table.name}.${props.column.name}`, props.note, props.onNote)
+          : props.onNote(note),
+    },
+    row,
+  );
   const extra = rowExtra(row); // the place the default row has for additions
   if (!extra) return;
 
@@ -159,3 +202,179 @@ export const renderRow = (props, row) => {
   parts.props = props;
   paint(parts);
 };
+
+// ================================================================ notes in markdown
+
+// typed as string: an address is not a module TypeScript could look into
+const ZERO_MD = "https://cdn.jsdelivr.net/npm/zero-md@3?register";
+const TABS_JS = "https://stopsopa.github.io/tabs/skills/vanilla-tabs/vanilla-tabs.esm.js";
+const TABS_CSS = "https://stopsopa.github.io/tabs/skills/vanilla-tabs/vanilla-tabs.css";
+
+// Registers the element <zero-md>. Loaded once, false: it could not be loaded (no network)
+let markdownLoading;
+
+const loadMarkdown = () =>
+  (markdownLoading ??= import(ZERO_MD).then(
+    () => true,
+    () => false,
+  ));
+
+// a text rendered as markdown
+function markdown(text) {
+  const source = h("script", { type: "text/markdown" });
+  source.textContent = text;
+  return h("zero-md" , null, source);
+}
+
+// ---- the tooltip of a note
+
+// the note each tooltip shows now: loading takes a moment, the note can change meanwhile
+const shown = new WeakMap();
+
+export const renderNote = (note, box) => {
+  shown.set(box, note);
+  // the way the diagram shows a note: until <zero-md> is there, and when it can't be
+  defaultRenderNote(note, box);
+  loadMarkdown().then((ready) => {
+    if (ready && shown.get(box) === note)
+      box.replaceChildren(h("div", { class: "note-markdown" }, markdown(note.note)));
+  });
+};
+
+// ---- the dialog a note is written in
+
+// the part of the vanilla-tabs library used here
+
+
+
+
+
+
+
+// null: could not be loaded
+let tabsLoading;
+
+function loadTabs() {
+  return (tabsLoading ??= (async () => {
+    try {
+      const module = await import(TABS_JS);
+      const tabs = module.default ;
+      document.head.append(h("link", { rel: "stylesheet", href: TABS_CSS }));
+      // handling of clicks and of the keyboard, for all tabs of the page
+      tabs.bind();
+      return tabs;
+    } catch {
+      return null;
+    }
+  })());
+}
+
+
+
+
+
+const PREVIEW = 0;
+const MARKDOWN = 1;
+
+/*
+  The dialog lives in the page, not in the diagram (a shadow root): the tabs library and the textarea-resize
+  library of the app work on what the page can see. So its css is here too and not in theme.css, which goes to
+  the diagram.
+*/
+const EDITOR_CSS = `
+  .note-editor [data-vanilla-tabs] { --vanilla-tabs-background-color: #fff; }
+  .note-editor [data-tabs] > div { min-height: 60vh; padding: 16px; }
+  .note-editor-text {
+    display: block;
+    box-sizing: border-box;
+    width: 100%;
+    min-height: 56vh;
+    padding: 12px;
+    border: 1px solid #dadce0;
+    border-radius: 6px;
+    font: 14px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace;
+    resize: none;
+  }
+  .note-editor-empty { color: #5f6368; }
+`;
+
+let editor;
+
+function createEditor(tabs) {
+  let onSave = () => {};
+
+  // grows with its text: the textarea-resize skill, a part of the diagram, watches the page for this attribute
+  const textarea = h("textarea", {
+    class: "note-editor-text",
+    placeholder: "Markdown",
+    "data-textareaautoresize": "note-editor",
+  });
+  const preview = h("div");
+
+  // the markup of the vanilla-tabs skill: buttons and panels are matched by position
+  const panels = h(
+    "div",
+    { "data-vanilla-tabs": "" },
+    h("div", { "data-buttons": "" }, h("span", null, "Preview"), h("span", null, "Markdown")),
+    h("div", { "data-tabs": "" }, h("div", null, preview), h("div", null, textarea)),
+  );
+
+  const save = () => {
+    const text = textarea.value.trim();
+    modal.close();
+    // an empty text removes the note
+    onSave(text ? { type: "markdown", note: text } : null);
+  };
+
+  // <popover-modal>: the modal of the diagram (the popover-vanilla-modal-dialog skill), registered by it
+  const modal = h(
+    "popover-modal" ,
+    { class: "gcp-css note-editor", width: "92vw", animation: "fade" },
+    panels,
+    h("button", { type: "button", slot: "footer", class: "secondary", onclick: () => modal.close() }, "Cancel"),
+    h("button", { type: "button", slot: "footer", onclick: save }, "Save"),
+  ) ;
+
+  modal.addEventListener("keydown", (e) => {
+    if (e.key === "Enter" && (e.ctrlKey || e.metaKey)) save();
+  });
+
+  const show = () => {
+    const text = textarea.value.trim();
+    preview.replaceChildren(
+      text
+        ? markdown(text)
+        : h("p", { class: "note-editor-empty" }, 'Nothing to show yet: write the note in the tab "Markdown".'),
+    );
+  };
+
+  document.head.append(h("style", null, EDITOR_CSS));
+  document.body.append(modal);
+  tabs.active({ root: modal });
+  // the preview is rendered when its tab is opened
+  tabs.on(panels, ({ index }) => {
+    if (index === PREVIEW) show();
+  });
+
+  return {
+    open(subject, note, save) {
+      onSave = save;
+      modal.setAttribute("header", `Note of ${subject}`);
+      textarea.value = note?.note ?? "";
+      show();
+      // a note to read first, an empty one to write
+      tabs.activeByIndex(panels, note ? PREVIEW : MARKDOWN);
+      modal.show();
+      if (!note) setTimeout(() => textarea.focus(), 50);
+    },
+  };
+}
+
+// save: onNote of the props. With a note it sets it, with nothing it opens the dialog of the diagram
+function editNote(subject, note, save) {
+  Promise.all([loadTabs(), loadMarkdown()]).then(([tabs]) => {
+    if (!tabs) return save();
+    editor ??= createEditor(tabs);
+    editor.open(subject, note, save);
+  });
+}

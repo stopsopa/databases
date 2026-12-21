@@ -164,6 +164,15 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   - the button and the palette stay shown while the palette is open (class `open` of `.color-holder`, not of
     the row: the diagram owns the attributes of a row). The mouse leaves the row for the palette and for the
     picker of the browser, and what is hidden would close them (it happened).
+- **The notes of `example-extension/`** (the second half of `view.ts`; the user asked for it on 2026-12-21):
+  markdown. `renderNote` fills the tooltip with `<zero-md>`. The pencil of a row / a table opens a dialog of the
+  extension: the renderers give the default ones another `onNote`, and save with the original
+  `props.onNote(note)`. The dialog is a `<popover-modal>` (registered by the component) with tabs of the
+  `vanilla-tabs` skill ("Preview", "Markdown") and a textarea of the `textarea-resize` skill, appended to
+  `document.body`, NOT to the shadow root of the diagram: the tabs library and the textarea library listen on
+  `document`. So its css is a `<style>` added to the page by `view.ts`, not `theme.css`. `<zero-md>` and the
+  tabs (css + esm js) come from CDNs (`import()` of a full address works from the blob the view is loaded
+  from), loaded on first use, with fallbacks when there is no network (plain tooltip, the built-in dialog).
 - **The smoke test brings its own data** (`FIXTURES` in `test/smoke.ts`): it uses the extension files of
   `example-extension/` and writes its own `project.json` and `data/` over the rest, because the user opens
   that directory as a project and its data changes.

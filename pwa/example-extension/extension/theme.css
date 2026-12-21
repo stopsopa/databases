@@ -94,3 +94,9 @@
 :host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover::before {
   width: 81px;
 }
+
+/* ---- the tooltip of a note, rendered as markdown by view.ts (<zero-md> brings the look of the text itself) */
+
+.note-markdown {
+  min-width: 260px;
+}

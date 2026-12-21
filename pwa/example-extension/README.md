@@ -10,6 +10,12 @@ extension: colors picked from one palette of the project, so a color used once i
 - **A header of a table**: the dot in it opens the palette the diagram has by itself (the colors of the tables).
   Here it offers the colors of the rows too.
 
+- **Notes** are markdown. The tooltip of a note shows it rendered (by
+  [`<zero-md>`](https://zerodevx.github.io/zero-md/)). The pencil opens a dialog of the extension in place of the
+  one of the diagram, taking most of the window, with two tabs: "Preview" (the note rendered) and "Markdown"
+  (a textarea growing with its text). `<zero-md>` and the tabs are loaded from their CDNs when first needed: with
+  no network the tooltip shows the text as it is and the pencil opens the dialog of the diagram.
+
 A plain project with no extension: [../example-plain/](../example-plain/).
 
 ## 1. Install the app
@@ -146,6 +152,18 @@ The function is called again on every change with the same element, so create th
 them (see `view.ts`). Everything the component exports is importable from `"db-diagram"`: `defaultRenderRow`,
 `rowExtra`, `editable`, `defaultRenderTable`, `tableExtra`, `defaultRenderNote`, `setTip`, `h`, `s`, `icon`, and
 all its types.
+
+Replacing a dialog of the diagram: `props.onNote()` opens the dialog of a note, `props.onNote(note)` sets the note
+with no dialog (`null` removes it). So a row or a table given another `onNote` opens whatever you build, and
+that saves with the original one. `view.ts` does it for both:
+
+```ts
+defaultRenderRow({ ...props, onNote: (note) => (note === undefined ? myDialog(props) : props.onNote(note)) }, row);
+```
+
+A dialog of your own is best put in the page (`document.body`), not in the diagram: libraries usually work only
+on what the page can see. Then its css is not `theme.css` (that one goes into the diagram) but a `<style>` the
+view adds to the page.
 
 ### `extension/theme.css`
 

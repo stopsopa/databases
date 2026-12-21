@@ -9,6 +9,7 @@
  *   CHROME=/path/to/chrome   another browser binary (default: Google Chrome of macOS, then the usual linux names)
  *   CHROME_ARGS="--a --b"    more arguments for it (Brave: --enable-features=FileSystemAccessAPI)
  *   SHOT=/path/shot.png      also saves a screenshot of the open project, the palette of a row open
+ *   SHOT_NOTE=/path/n.png    and one of the dialog of a note
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- messages of the DevTools protocol */
 import { spawn } from "node:child_process";
@@ -175,7 +176,13 @@ try {
     "data/positions.json": { version: 1, tables: { users: { x: 40, y: 40 }, orders: { x: 360, y: 120 } } },
     "data/meta.json": {
       version: 1,
-      tables: { users: { columns: { email: { data: { color: "#ff8800" } } } } },
+      tables: {
+        users: {
+          columns: {
+            email: { data: { color: "#ff8800" }, note: { type: "markdown", note: "# Title\n\nsome **bold** text" } },
+          },
+        },
+      },
     },
   };
 
@@ -328,6 +335,63 @@ try {
       return all;
     `);
     if (!offered.includes("#ff8800")) throw new Error(`#ff8800 is not offered: ${JSON.stringify(offered)}`);
+  });
+
+  // the next three need the network: <zero-md> and the tabs come from their CDNs
+  await check("the tooltip of a note is rendered as markdown (<zero-md>)", async () => {
+    await until(
+      "zero-md in the tooltip",
+      `${HELPERS} return !!customElements.get("zero-md") && !!diagram().shadowRoot.querySelector(".dbd-tip-note .note-markdown zero-md")`,
+      15000,
+    );
+  });
+
+  const EDITOR = `const modal = document.querySelector("popover-modal.note-editor");
+      const buttons = modal ? [...modal.querySelectorAll("[data-buttons] > span")] : [];
+      const textarea = modal?.querySelector("textarea");`;
+
+  await check("the pencil of a row opens the big dialog with two tabs, an existing note on Preview", async () => {
+    await page(
+      `${HELPERS} diagram().shadowRoot.querySelectorAll(".dbd-row")[1].querySelector(".dbd-note-button").click();`,
+    );
+    await until(
+      "the dialog",
+      `${EDITOR}
+       return !!modal && modal.matches(":popover-open") && buttons.map((b) => b.textContent).join() === "Preview,Markdown"
+         && buttons[0].classList.contains("active") && !!modal.querySelector("[data-tabs] zero-md")
+         && textarea.value.startsWith("# Title")`,
+      15000,
+    );
+    const wide = await page(
+      `${EDITOR} return modal.shadowRoot.querySelector("[part=dialog]").getBoundingClientRect().width / innerWidth`,
+    );
+    if (wide < 0.85) throw new Error(`the dialog takes only ${Math.round(wide * 100)}% of the width of the window`);
+    if (process.env.SHOT_NOTE) {
+      // the preview is loaded from a CDN, give it a moment to draw
+      await sleep(1500);
+      const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+      fs.writeFileSync(process.env.SHOT_NOTE, Buffer.from(data, "base64"));
+    }
+    await page(`${EDITOR} modal.close();`);
+  });
+
+  await check("a new note is written in the tab Markdown and saved as markdown", async () => {
+    await page(
+      `${HELPERS} diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".dbd-note-button").click();`,
+    );
+    await until(
+      "the tab Markdown",
+      `${EDITOR} return modal.matches(":popover-open") && buttons[1].classList.contains("active") && textarea.value === ""`,
+    );
+    await page(`${EDITOR}
+      textarea.value = "written *here*";
+      [...modal.querySelectorAll("button[slot=footer]")].find((b) => b.textContent === "Save").click();
+    `);
+    await until(
+      "the note in the metadata",
+      `${HELPERS} const note = diagram().meta.tables.users.columns.name?.note;
+       return note?.type === "markdown" && note.note === "written *here*"`,
+    );
   });
 
   await check("a file changed on the disk shows in the diagram at once", async () => {
