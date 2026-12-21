@@ -177,6 +177,10 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   - the button and the palette stay shown while the palette is open (class `open` of `.color-holder`, not of
     the row: the diagram owns the attributes of a row). The mouse leaves the row for the palette and for the
     picker of the browser, and what is hidden would close them (it happened).
+- **The menu of a header of a table** (`builtin.diagram.css` alone, compact variant; the user asked for it on
+  2026-12-21): the header does what a row does. Remove and "write a note" are in a menu on the right of the
+  hovered header, the header keeps only the pencil of a note which exists (`.dbd-on`). Offsets copied from the
+  menu of a row in `db-diagram.css`.
 - **The notes** (the second half of `builtin.ts`; the user asked for it on 2026-12-21): markdown. `renderNote`
   fills the tooltip with `<zero-md>`. The pencil of a row / a table opens a dialog of the app: the renderers
   give the default ones another `onNote`, and save with the original `props.onNote(note)`. The dialog is

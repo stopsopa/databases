@@ -304,6 +304,46 @@ try {
     );
   });
 
+  await check("a hovered header of a table shows remove and the note button in a menu, not in itself", async () => {
+    const HEADER = `const head = diagram().shadowRoot.querySelector(".dbd-header");
+      const [remove] = [...head.querySelectorAll(":scope > .dbd-icon:not(.dbd-note-button)")];
+      const note = head.querySelector(":scope > .dbd-note-button");`;
+    await until(
+      "nothing in a header which is not hovered",
+      `${HELPERS} ${HEADER}
+       return [remove, note].every((button) => getComputedStyle(button).display === "none")`,
+    );
+    const at = await page(`${HELPERS}
+      const box = diagram().shadowRoot.querySelector(".dbd-header").getBoundingClientRect();
+      return { x: box.left + box.width / 2, y: box.top + box.height / 2 };
+    `);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y }, sessionId);
+    await until(
+      "the menu of the header",
+      `${HELPERS} ${HEADER}
+       const table = head.getBoundingClientRect();
+       const first = remove.getBoundingClientRect();
+       const second = note.getBoundingClientRect();
+       return first.width > 0 && first.left >= table.right && Math.abs(second.left - first.right) < 2`,
+    );
+    // a note which exists: its pencil is in the header, also when nothing is hovered
+    await page(`${HELPERS}
+      const before = diagram().meta;
+      diagram().meta = { ...before, tables: { ...before.tables, users: { ...before.tables.users, note: { type: "text", note: "of the table" } } } };
+      window.__metaBefore = before;
+    `);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 2, y: 2 }, sessionId);
+    await until(
+      "the pencil in the header",
+      `${HELPERS} ${HEADER}
+       const table = head.getBoundingClientRect();
+       const box = note.getBoundingClientRect();
+       return note.classList.contains("dbd-on") && box.width > 0 && box.right <= table.right
+         && getComputedStyle(remove).display === "none"`,
+    );
+    await page(`${HELPERS} diagram().meta = window.__metaBefore;`);
+  });
+
   // the labels of the swatches of an open palette: the colors it offers
   const OFFERED = `[...holder.querySelectorAll(".dbd-colors .dbd-swatch")].map((swatch) => swatch.getAttribute("aria-label"))`;
 

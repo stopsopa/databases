@@ -116,6 +116,9 @@ The same in a project with an extension and in one with none:
 - **Notes in markdown**: the tooltip of a note is rendered (`<zero-md>`), the pencil opens a large dialog with
   the tabs "Preview" and "Markdown". Both libraries come from CDNs on first use, with no network notes are plain.
 
+- **The menu of a header of a table** (the look `compact`): remove and "write a note" are in a menu next to the
+  hovered header, as for a row. The header shows only the pencil of a note which exists.
+
 These are renderers given to the element (`renderRow`, `renderTable`, `renderNote`) and css. The component
 (`src/wc/`) is not changed for it.
 

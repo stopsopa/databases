@@ -96,6 +96,56 @@
   width: 81px;
 }
 
+/* ---- the header of a table gets the menu a row has (the look "compact" only)
+
+  A row keeps what is not set out of itself, in a menu on the right of the table while it is hovered. The header
+  of the component shows its buttons in itself. Here it does what a row does: remove and "write a note" are in
+  a menu next to the hovered header, and the header keeps only the pencil of a note which exists (.dbd-on), to
+  say there is one. The sizes and offsets are the ones of the menu of a row in db-diagram.css.
+*/
+:host(:not([variant="comfortable"])) .dbd-header {
+  position: relative;
+}
+
+:host(:not([variant="comfortable"])) .dbd-header > .dbd-icon:not(.dbd-on) {
+  position: absolute;
+  top: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 100%;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--dbd-line);
+  visibility: visible;
+}
+
+:host(:not([variant="comfortable"])) .dbd-header > .dbd-icon:not(.dbd-on):not(:hover) {
+  background: var(--dbd-surface);
+}
+
+:host(:not([variant="comfortable"])) .dbd-header > .dbd-icon:not(.dbd-note-button) {
+  left: calc(100% + 9px);
+}
+
+:host(:not([variant="comfortable"])) .dbd-header > .dbd-note-button:not(.dbd-on) {
+  left: calc(100% + 27px);
+}
+
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-header:hover > .dbd-icon:not(.dbd-on) {
+  display: inline-flex;
+}
+
+/* keeps the header hovered on the way from the table to the menu */
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-header:hover::before {
+  content: "";
+  position: absolute;
+  left: 100%;
+  top: 0;
+  width: 45px;
+  height: 100%;
+}
+
 /* ---- the tooltip of a note, rendered as markdown by builtin.ts (<zero-md> brings the look of the text itself) */
 
 .note-markdown {
