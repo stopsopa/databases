@@ -341,7 +341,8 @@ try {
   await check("the tooltip of a note is rendered as markdown (<zero-md>)", async () => {
     await until(
       "zero-md in the tooltip",
-      `${HELPERS} return !!customElements.get("zero-md") && !!diagram().shadowRoot.querySelector(".dbd-tip-note .note-markdown zero-md")`,
+      `${HELPERS} const box = diagram().shadowRoot.querySelector(".dbd-tip-note .note-markdown");
+       return !!customElements.get("zero-md") && !!box?.querySelector("zero-md") && getComputedStyle(box).textAlign === "left"`,
       15000,
     );
   });

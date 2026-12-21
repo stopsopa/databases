@@ -99,4 +99,8 @@
 
 .note-markdown {
   min-width: 260px;
+  /* a tooltip of the diagram centers its text and keeps its line breaks. Both are inherited, also into
+     <zero-md>: markdown lays itself out */
+  text-align: left;
+  white-space: normal;
 }
