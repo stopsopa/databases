@@ -46,7 +46,11 @@ export const renderRow: RowRenderer<Types> = (props, row) => {
   // "input": every move in the picker, only a preview. "change": the picker is done, the color is kept
   input.oninput = () => (row.style.background = half(input.value));
   // onData() puts the value in the metadata: the app then saves meta.json (or marks it as not saved)
-  input.onchange = () => props.onData({ ...props.data, color: input.value });
+  input.onchange = () => {
+    props.onData({ ...props.data, color: input.value });
+    // the picker stays in the menu for as long as it has the focus (theme.css): done, so it can go
+    input.blur();
+  };
   // no color: no data at all, instead of an empty object for every column
   clear.onclick = () => {
     const rest = { ...props.data };

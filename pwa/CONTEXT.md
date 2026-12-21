@@ -152,7 +152,9 @@ Prettier (`xx style:fix`), `xx pwa_test`.
 - **The hover menu of `example-extension/`**: the buttons of the color of a row are not in the row but in the
   menu shown next to a hovered row, after "write a note" (the user asked for it on 2026-12-21). Done by its
   `theme.css` alone: it overrides the offsets of that menu from `db-diagram.css` (compact variant), so a change
-  of the menu in the component is repeated in that file.
+  of the menu in the component is repeated in that file. The picker also stays shown while it has the focus:
+  pressing it opens the color window of the browser, the mouse leaves the row for it, and a hidden picker would
+  close its window (it happened, 2026-12-21). `view.ts` blurs it after a color was chosen.
 
 ## The smoke test
 

@@ -230,6 +230,19 @@ try {
     fs.writeFileSync(process.env.SHOT, Buffer.from(data, "base64"));
   }
 
+  await check("the picker stays while it has the focus (its color window is open), the mouse elsewhere", async () => {
+    await page(
+      `${HELPERS} diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".color-picker").focus();`,
+    );
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 900, y: 600 }, sessionId);
+    const display = `${HELPERS}
+      return getComputedStyle(diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".color-picker")).display`;
+    await sleep(300);
+    if ((await page(display)) === "none") throw new Error("the picker is hidden while it has the focus");
+    await page(`${HELPERS} diagram().shadowRoot.activeElement?.blur();`);
+    await until("the picker hidden again", `${display} === "none"`);
+  });
+
   await check("a file changed on the disk shows in the diagram at once", async () => {
     await page(`${HELPERS}
       const schema = JSON.parse(await read("data/schema.json"));

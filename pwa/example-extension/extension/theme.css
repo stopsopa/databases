@@ -79,6 +79,15 @@
 :host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover .color-clear {
   display: inline-flex;
 }
+/*
+  Pressing the picker opens the color window of the browser, and the mouse then leaves the row for that window:
+  the row is not hovered any more, and a picker which is hidden closes its window. So the two buttons also stay
+  while the picker has the focus (view.ts takes the focus away when a color was chosen).
+*/
+:host(:not([variant="comfortable"])) .dbd-row .color-picker:focus,
+:host(:not([variant="comfortable"])) .dbd-row:has(.color-picker:focus) .color-clear {
+  display: inline-flex;
+}
 
 /* nullable and "= default" of the menu, moved */
 :host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on) {
