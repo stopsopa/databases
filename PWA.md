@@ -120,7 +120,7 @@ export const renderRow: RowRenderer<Types> = (props, row) => { ... };
 // also: renderTable, renderNote, css
 ```
 
-1. Transpile: `sucrase` removes the types (loaded only when needed), `view.js` / `types.js` are written next to
+1. Transpile: `sucrase` removes the types, `view.js` / `types.js` are written next to
    the sources, only when they would differ.
 2. Load: `view.js` is imported from a blob. The name `"db-diagram"` is resolved by the import map of
    `pwa/index.html` to `pwa/public/db-diagram.js`, which hands over the instance of the component the app runs.

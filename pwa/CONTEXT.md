@@ -135,7 +135,7 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   `project.json` changed outside: the whole effect runs again (`reload`), asked first when something is dirty.
 - **The extension** (`extension.ts`): `types` / `view` / `css` of `project.json`.
   - a `.ts` is transpiled with `sucrase` (`transforms: ["typescript"]`, `disableESTransforms`: only the types
-    go; the one npm package added for the app, a lazy chunk) to a `.js` NEXT TO IT, written only when it would
+    go; the one npm package added for the app) to a `.js` NEXT TO IT, written only when it would
     differ, with a first line saying it is generated;
   - `view.js` is imported from a blob url. It imports the component by the bare name `"db-diagram"`: the import
     map of `index.html` points it to `public/db-diagram.js`, a shim re-exporting `globalThis.__dbDiagram`, which
@@ -174,6 +174,10 @@ CHROME_ARGS="--enable-features=FileSystemAccessAPI"`.
 
 ## Things found out the hard way
 
+- **No `import()` of code of the app, no `React.lazy`**: the build has to stay one js file. A chunk loaded later
+  has a hash in its name, every release replaces it, and a page (or an installed app) opened before the release
+  then fails with "Failed to fetch dynamically imported module" (it happened with `sucrase` on 2026-12-21, the
+  first time the app was published twice). The `import()` of the blob of `view.js` is another thing, it stays.
 - Vite in dev puts its client script before the import map. Chrome 133+ accepts an import map added later, so
   it works; in the build the map is first.
 - `tsc` needs `"DOM.AsyncIterable"` in `lib` for `directory.entries()`. `showDirectoryPicker`,

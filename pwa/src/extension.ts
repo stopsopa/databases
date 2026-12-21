@@ -7,10 +7,9 @@
  *           of the same names) and css (a string)
  *   css     a .css file, given to the property `css` of the diagram (before the css of the view)
  *
- * A browser can't run TypeScript, so every .ts file is transpiled here: the types are removed (sucrase, loaded
- * only when there is something to transpile) and the result is written NEXT TO IT under the same name with .js
- * (extension/view.ts makes extension/view.js). Only that .js is loaded. It is written again only when it would
- * differ. A path ending with .js is loaded as it is.
+ * A browser can't run TypeScript, so every .ts file is transpiled here: the types are removed (sucrase) and the
+ * result is written NEXT TO IT under the same name with .js (extension/view.ts makes extension/view.js). Only
+ * that .js is loaded. It is written again only when it would differ. A path ending with .js is loaded as it is.
  *
  * The view imports the component by the name "db-diagram" (the import map of index.html + public/db-diagram.js
  * give it the instance the app runs). It is loaded from a blob, so it can't import other files of the
@@ -18,6 +17,11 @@
  *
  * Nothing here throws: what went wrong is in `errors`, and the diagram runs with what could be loaded.
  */
+
+// A static import on purpose, not import("sucrase"): a chunk loaded later has a name with a hash, a release
+// replaces it, and a page opened before that release would ask for a file which is gone ("Failed to fetch
+// dynamically imported module"). In the one file of the app it can't happen
+import { transform } from "sucrase";
 
 import type { ProjectConfig } from "./config.ts";
 import { message, readText, writeText } from "./fs.ts";
@@ -47,7 +51,6 @@ async function javascript(dir: Dir, path: string): Promise<string | undefined> {
   if (source === undefined) throw new Error("the file was not found");
   if (!isTs(path)) return source;
 
-  const { transform } = await import("sucrase");
   // only the types go: imports, exports and everything else stay as they were written
   const { code } = transform(source, { transforms: ["typescript"], disableESTransforms: true, filePath: path });
   const text = header(path) + code;
