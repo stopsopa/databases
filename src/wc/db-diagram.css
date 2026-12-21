@@ -777,6 +777,44 @@
   border-color: var(--dbd-accent);
 }
 
+/* ---- the dialog of a document as JSON (./json.ts): the modal and the buttons of the dialog of a note, a big
+   textarea of a fixed height (the text is long: it scrolls inside, the buttons stay in view) */
+
+.dbd-json-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.dbd-json-text {
+  box-sizing: border-box;
+  width: 100%;
+  height: 60vh;
+  padding: 8px 10px;
+  border: 1px solid var(--dbd-line);
+  border-radius: 4px;
+  background: var(--dbd-bg);
+  color: var(--dbd-text);
+  font:
+    12px/1.45 ui-monospace,
+    SFMono-Regular,
+    Menlo,
+    monospace;
+  white-space: pre;
+  resize: none;
+  outline: none;
+}
+
+.dbd-json-text:focus {
+  border-color: var(--dbd-accent);
+}
+
+.dbd-json-error {
+  color: var(--dbd-danger);
+  font-size: 12px;
+  overflow-wrap: anywhere;
+}
+
 .dbd-note-dialog .dbd-note-cancel,
 .dbd-note-dialog .dbd-note-save {
   height: 30px;

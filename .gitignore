@@ -58,5 +58,6 @@ pwa/src/popover/popover-react.d.ts
 pwa/src/queryparams/core/locationStore.ts
 pwa/src/queryparams/core/queryParams.ts
 pwa/src/queryparams/react/useQueryParams.ts
+pwa/src/wc/json.ts
 pwa/src/gcp/gcp-tooltip.css
 # hardlink.ts ^^^

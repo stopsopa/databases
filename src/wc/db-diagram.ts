@@ -83,6 +83,7 @@ import { columnY, endMark, resolvePositions, sides, toPositions, topLeft } from 
 import { findRoute, mapRouteRefs, readRoutes, setRoute, shiftRoutes, shiftRoutesAligned } from "./layout.ts";
 import { nearestSegment, routeSegments, segmentsMiddle, segmentsPath, snapPoint, tip } from "./layout.ts";
 import type { Anchor, Metrics, PositionMap, Route, Segment, Variant } from "./layout.ts";
+import { createJsonDialog } from "./json.ts";
 import { createNoteDialog } from "./note.ts";
 import {
   EMPTY_META,
@@ -562,6 +563,47 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     return gone ? this.layoutOf(this.resolved, next) : null;
   }
 
+  // ================================================================ the documents as JSON
+
+  // The buttons "Schema", "Positions", "Meta" of the toolbar: the document as it is now, in the dialog of ./json.ts
+  private editJson(kind: keyof Snapshot) {
+    if (!this.schema) return;
+    this.dom.json.open(`${kind[0].toUpperCase()}${kind.slice(1)} as JSON`, this.snapshot()[kind], (value) =>
+      this.applyJson(kind, value),
+    );
+  }
+
+  /**
+   * What was typed in that dialog replaces the document, as one operation (one step of undo, the events fired).
+   * Returns what is wrong with the value, and then nothing is changed. null: done.
+   * As in every other operation the documents stay in step: a schema takes with it the metadata and the lines
+   * of what is gone from it, metadata loses what the schema doesn't have.
+   */
+  private applyJson(kind: keyof Snapshot, value: unknown): string | null {
+    const schema = this.schema;
+    if (!schema) return "There is no schema";
+    const said = (issues: Issue[]) => issues.map(formatIssue).join("; ");
+
+    if (kind === "schema") {
+      const result = validateSchema(value);
+      if (!result.ok) return said(result.issues);
+      if (same(result.value, schema)) return null;
+      if (this.change(result.value, this.forgetRoutes(result.value), this.metaFor(result.value))) this.selected = null;
+      return null;
+    }
+    if (kind === "positions") {
+      const result = validatePositions(value);
+      if (!result.ok) return said(result.issues);
+      if (!same(result.value, this.snapshot().positions)) this.change(null, result.value);
+      return null;
+    }
+    const result = validateMeta(value);
+    if (!result.ok) return said(result.issues);
+    const meta = pruneMeta(schema, result.value);
+    if (!same(meta, this.metaDoc)) this.change(null, null, meta);
+    return null;
+  }
+
   // ================================================================ operations
 
   private createTable() {
@@ -907,6 +949,12 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       file.click();
     };
 
+    const editJson = (kind: keyof Snapshot, label: string, tip: string) => {
+      const el = button(label, "edit", () => this.editJson(kind), tip);
+      el.setAttribute("data-testid", `dbd-edit-${kind}`);
+      return el;
+    };
+
     const undo = button("Undo", "undo", () => this.undo(), TIPS.undo);
     const redo = button("Redo", "redo", () => this.redo(), TIPS.redo);
     const zoom = button("100%", "zoom", () => this.fit(1), TIPS.zoom);
@@ -935,6 +983,10 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       undo,
       redo,
       button("Table", "table", () => this.createTable()),
+      // each of the three documents as a JSON to read and to change by hand (./json.ts)
+      editJson("schema", "Schema", TIPS.editSchema),
+      editJson("positions", "Positions", TIPS.editPositions),
+      editJson("meta", "Meta", TIPS.editMeta),
       button("Top left", "corner", () => this.fit(), TIPS.fit),
       zoom,
     );
@@ -963,10 +1015,11 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     const notice = h("div", { class: "dbd-notice", hidden: true }, message, dismiss);
 
     const dialog = createNoteDialog();
+    const json = createJsonDialog();
     const canvas = h("div", { class: "dbd-canvas" }, viewport, toolbar, notice);
     const invalid = h("div", { class: "dbd-invalid", hidden: true });
     // the tooltips of the texts used in many places, one of each for the whole diagram
-    const box = h("div", { class: "dbd" }, canvas, invalid, ...sharedTips(), dialog.element);
+    const box = h("div", { class: "dbd" }, canvas, invalid, ...sharedTips(), dialog.element, json.element);
     this.root.append(box);
 
     return {
@@ -982,6 +1035,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
       draftSvg,
       toolbar,
       dialog,
+      json,
     };
   }
 
@@ -1273,9 +1327,10 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
 
   private renderToolbar() {
     const { dom } = this;
-    // save, menu, load, menu, file, then: undo, redo, table, fit, zoom
+    // save, menu, load, menu, file, then: undo, redo, table, the three documents as JSON, fit, zoom (the last)
     const buttons = [...dom.toolbar.querySelectorAll<HTMLButtonElement>(":scope > button")];
-    const [, , undo, redo, , , zoom] = buttons;
+    const [, , undo, redo] = buttons;
+    const zoom = buttons[buttons.length - 1];
     undo.disabled = this.history.undo.length === 0;
     redo.disabled = this.history.redo.length === 0;
     text(zoom.querySelector("span")!, `${Math.round(this.view.zoom * 100)}%`);

@@ -44,6 +44,7 @@ The web component, the whole `src/wc/`:
 [src/wc/icons.ts](./src/wc/icons.ts) -> [pwa/src/wc/icons.ts](./pwa/src/wc/icons.ts)
 [src/wc/index.ts](./src/wc/index.ts) -> [pwa/src/wc/index.ts](./pwa/src/wc/index.ts)
 [src/wc/io.ts](./src/wc/io.ts) -> [pwa/src/wc/io.ts](./pwa/src/wc/io.ts)
+[src/wc/json.ts](./src/wc/json.ts) -> [pwa/src/wc/json.ts](./pwa/src/wc/json.ts)
 [src/wc/layout.ts](./src/wc/layout.ts) -> [pwa/src/wc/layout.ts](./pwa/src/wc/layout.ts)
 [src/wc/meta.ts](./src/wc/meta.ts) -> [pwa/src/wc/meta.ts](./pwa/src/wc/meta.ts)
 [src/wc/note.ts](./src/wc/note.ts) -> [pwa/src/wc/note.ts](./pwa/src/wc/note.ts)

@@ -162,6 +162,7 @@ in plain TypeScript with no framework (one npm package: the `interestfor` polyfi
 | `table.ts`              | `defaultRenderTable()`: the default function drawing a table, `tableExtra()`.                    |
 | `row.ts`                | `defaultRenderRow()`: the default function drawing a row, `rowExtra()`, `editable()`.            |
 | `note.ts`               | `defaultRenderNote()` (a note in its tooltip) and the modal dialog a note is written in.         |
+| `json.ts`               | The modal dialog a document is edited in as JSON (buttons "Schema", "Positions", "Meta").        |
 | `tips.ts`               | `TIPS` (texts) and `setTip()`: writes the markup of the tooltip skill for an element.            |
 | `icons.ts`              | `icon(name)`: inline svg icons of the buttons. No text glyphs (×, ↶...) on buttons.              |
 | `dom.ts`                | `h()` / `s()` to create html / svg elements, `keyed()` to keep a list of children in sync.       |
@@ -250,6 +251,13 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
 - A column has `default` (optional, any of string, number, boolean, null), independent from `nullable`.
   `parseDefault()` / `formatDefault()` in `edit.ts` translate between it and the text typed in the UI.
 - The order of `columns` in the schema is the order in the table, the grip on the left of a column drags it.
+- "Schema", "Positions", "Meta" of the toolbar (`json.ts`, the user asked for it on 2026-12-21): the document
+  as it is now, as JSON in a textarea of a modal dialog, to read, copy and change by hand. "Apply" (ctrl / cmd +
+  Enter) validates it: not a JSON or not a valid document = said under the textarea, nothing changes, the
+  dialog stays. A valid one replaces the document as one undoable operation (`applyJson()` of `db-diagram.ts`),
+  keeping the documents in step like every operation: a schema takes with it the metadata and the lines of what
+  is gone from it, metadata loses what the schema doesn't have. Their icon (`edit` in `icons.ts`) is a PLACEHOLDER until the user picks one. `renderToolbar()` finds undo / redo by position and zoom as the last
+  button: a button added to the toolbar goes between them.
 - "Save" and "Load" (`io.ts`): what is saved is named by `generateName()` (default: time of saving +
   `_default_project_name`): one combined JSON `<name>.json`, a zip `<name>.zip` with `<name>/schema.json`... in
   it, or separate files in a directory `<name>/` (the user picks where, `showDirectoryPicker`; browsers without

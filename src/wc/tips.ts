@@ -46,6 +46,9 @@ export const TIPS = {
   link: "Drag onto the column this one references",
   grip: "Drag up or down to change the order of columns",
   note: "Write a note",
+  editSchema: "Edit the schema as JSON: tables, columns, relations",
+  editPositions: "Edit the positions as JSON: where each table is, the points of the lines",
+  editMeta: "Edit the metadata as JSON: notes and the data kept with tables and columns",
   point:
     "Drag to move (straight lines snap to vertical / horizontal, shift: freely). Ctrl / cmd / alt + click or double click to remove",
   straighten: "Remove all points of the line",
