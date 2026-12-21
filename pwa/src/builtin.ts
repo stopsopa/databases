@@ -253,11 +253,19 @@ const MARKDOWN_LOOK = `
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown-light.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/styles/github.min.css" />
   <style>
-    /* every note in JetBrains Mono (the user asked for it on 2026-12-21). The font itself is loaded by
-       builtin.css: a font of the page is known in every shadow root */
-    .markdown-body,
+    /* every note in Inter (the user asked for it on 2026-12-21, with these settings). The font itself is loaded
+       by builtin.css: a font of the page is known in every shadow root. Code keeps its monospace font */
+    .markdown-body {
+      font-family: "Inter", sans-serif;
+      font-feature-settings: "liga" 1, "calt" 1, "zero", "ss01";
+    }
+    @supports (font-variation-settings: normal) {
+      .markdown-body {
+        font-family: "Inter var", sans-serif;
+      }
+    }
     .markdown-body :is(code, pre, kbd, samp, tt) {
-      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-feature-settings: normal;
     }
   </style>
 `;

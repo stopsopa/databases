@@ -192,12 +192,12 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   (css + esm js) come from CDNs (`import()` of a full address, not a chunk of the app), loaded on first use,
   with fallbacks when there is no network (plain tooltip, the built-in dialog).
   The tooltip of a note is white with padding (`.dbd-tip.dbd-tip-note` in `builtin.diagram.css`) and its
-  markdown is at 75% of its size (`zoom: 0.75` of `<zero-md>`: its css is in its own shadow root, in px; a half
-  was too small), both asked for on 2026-12-21. `MARKDOWN_LOOK` (a `<template>` in `<zero-md>`) gives the light
-  theme always: the default one follows the system, and would be dark on our white. Every note is in JetBrains
-  Mono (asked for the same day): the font is loaded by `builtin.css` (`@import` from Google Fonts, a font of the
-  page is known in shadow roots too), set for the markdown in `MARKDOWN_LOOK`, for the textarea in `builtin.css`,
-  for the plain tooltip in `builtin.diagram.css`.
+  markdown is at 75% of its size (`zoom: 0.75` of `<zero-md>`: its css is in its own shadow root, in px; a half was too small), both
+  asked for on 2026-12-21. `MARKDOWN_LOOK` (a `<template>` in `<zero-md>`) gives the light theme always: the
+  default one follows the system, and would be dark on our white. Every note is in Inter (https://rsms.me/inter/, `font-feature-settings` as the user gave them; asked for the
+  same day): the font is loaded by `builtin.css` (`@import` of `https://rsms.me/inter/inter.css`, a font of the page is known in
+  shadow roots too), set for the markdown in `MARKDOWN_LOOK`, for the textarea in `builtin.css`, for the plain
+  tooltip in `builtin.diagram.css`.
 - **The extension of `example-extension/`** is small on purpose (the user asked for something simple showing
   how to extend, 2026-12-21): a mark "PII" of a column, a button in `rowExtra()` kept in `extra.pii` of the
   column in the schema, styled by `theme.css` (it always takes its place in the row, `opacity` hides it: a table
