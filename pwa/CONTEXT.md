@@ -130,6 +130,8 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   `session.current()`: nothing not saved is lost, the history of undo is). Renderers and css are set before the
   documents. Each document goes through the property and the event of the same name (`CHANNEL`). `live`
   (session + element) is state, not a ref: ESLint (`react-hooks/refs`) refuses refs read in render.
+  The name of the open project is also `document.title` (`<name> - DbDiagram`, the user asked for it on
+  2026-12-21: to see it in the tab), put back on leaving.
   `project.json` changed outside: the whole effect runs again (`reload`), asked first when something is dirty.
 - **The extension** (`extension.ts`): `types` / `view` / `css` of `project.json`.
   - a `.ts` is transpiled with `sucrase` (`transforms: ["typescript"]`, `disableESTransforms`: only the types

@@ -172,6 +172,16 @@ export default function ProjectView(props: Props) {
   const name = config?.name ?? project.name;
   const docs = session?.docs;
 
+  // the name of the project in the tab of the browser (and in the title of the window of the installed app),
+  // to tell open projects apart. Leaving the project gives the title of the app back
+  useEffect(() => {
+    const before = document.title;
+    document.title = `${name} - DbDiagram`;
+    return () => {
+      document.title = before;
+    };
+  }, [name]);
+
   return (
     <div className="view">
       <header className="view-header gcp-css" style={{ borderBottomColor: color }}>

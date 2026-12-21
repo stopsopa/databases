@@ -182,6 +182,10 @@ try {
     );
   });
 
+  await check("the title of the tab is the name of the project", async () => {
+    await until("the title", `return document.title === "Example: colors of columns - DbDiagram"`);
+  });
+
   await check("the tables of schema.json are drawn", async () => {
     await until("2 tables", `${HELPERS} return diagram().schemas?.tables.length === 2`);
   });
@@ -305,6 +309,7 @@ try {
       "the card",
       `return document.querySelector(".dash-card")?.textContent.includes("Example: colors of columns")`,
     );
+    await until("the title of the app", `return document.title === "DbDiagram"`);
   });
 
   await check("no error was thrown in the page", async () => {
