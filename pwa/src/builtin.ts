@@ -252,6 +252,14 @@ const loadMarkdown = () =>
 const MARKDOWN_LOOK = `
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/github-markdown-css@5/github-markdown-light.min.css" />
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@highlightjs/cdn-assets@11/styles/github.min.css" />
+  <style>
+    /* every note in JetBrains Mono (the user asked for it on 2026-12-21). The font itself is loaded by
+       builtin.css: a font of the page is known in every shadow root */
+    .markdown-body,
+    .markdown-body :is(code, pre, kbd, samp, tt) {
+      font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+  </style>
 `;
 
 // a text rendered as markdown

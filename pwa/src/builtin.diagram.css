@@ -155,14 +155,16 @@
   border: 1px solid var(--dbd-line);
   background: #fff;
   color: #202124;
+  /* for a note shown as it is (no network for <zero-md>). The rendered one sets it itself, builtin.ts */
+  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
   box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
 }
 
-/* everything of the rendered text at half of its size (asked for the same day): the css of <zero-md> is in its
-   own shadow root and in px, so it is scaled as a whole */
+/* everything of the rendered text smaller than in the dialog (asked for the same day; first a half, which was
+   too small): the css of <zero-md> is in its own shadow root and in px, so it is scaled as a whole */
 .note-markdown zero-md {
   display: block;
-  zoom: 0.5;
+  zoom: 0.75;
 }
 
 .note-markdown {

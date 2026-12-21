@@ -2,6 +2,10 @@
   The css of the PAGE for what ./builtin.ts puts in it: the dialog a note is written in (a <popover-modal>
   appended to document.body). What builtin.ts adds inside of the diagram is styled by ./builtin.diagram.css.
 */
+/* JetBrains Mono, the font of every note: its tooltip, the preview and the textarea of the dialog. With no
+   network the next monospace font of each list is used */
+@import url("https://fonts.googleapis.com/css2?family=JetBrains+Mono:ital,wght@0,400;0,700;1,400;1,700&display=swap");
+
 .note-editor {
   [data-vanilla-tabs] {
     --vanilla-tabs-background-color: #fff;
@@ -21,7 +25,8 @@
     border: 1px solid #dadce0;
     border-radius: 6px;
     font:
-      14px/1.5 ui-monospace,
+      14px/1.5 "JetBrains Mono",
+      ui-monospace,
       SFMono-Regular,
       Menlo,
       monospace;
