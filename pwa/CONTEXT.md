@@ -26,9 +26,10 @@ Published at https://stopsopa.github.io/databases/pwa/ by every push to `main`, 
 - **Never edit under `pwa/src/wc/`, `gcp/`, `popover/`, `queryparams/`**: hardlinks, the same files as
   `src/wc/`, `src/demo/gcp/`, `src/demo/popover/`, `src/demo/queryparams/`. Edit the originals. They are ignored
   by git, Prettier and ESLint here (the originals are checked).
-- **`src/wc/` is not changed for the app** (two exceptions so far, both features / fixes of the component in its
-  own right, 2026-12-21: `onNote(note)` of the props of a row and of a table, and `tips.ts` using `renderNote`
-  of the diagram also for rows filled before they are attached). The app is a consumer of the component, like the demos. Something
+- **`src/wc/` is not changed for the app** (three exceptions so far, all features / fixes of the component in its
+  own right, 2026-12-21: `onNote(note)` of the props of a row and of a table, `tips.ts` using `renderNote`
+  of the diagram also for rows filled before they are attached, and a click inside of the tooltip of a note not
+  being a click of its pencil). The app is a consumer of the component, like the demos. Something
   the app needs from the component is a feature of the component: built there, by its rules.
 - **A file added to, removed from or renamed in `src/wc/`** gets its row in `../hardlinks.md`. **A runtime export
   added to `src/wc/index.ts`** gets its line in `public/db-diagram.js`.

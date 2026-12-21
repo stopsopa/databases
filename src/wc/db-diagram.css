@@ -249,6 +249,9 @@
   overflow: auto;
   overflow-wrap: anywhere;
   pointer-events: auto;
+  /* it lives inside of the button of the pencil: not the hand of a button, and its text can be selected */
+  cursor: auto;
+  user-select: text;
 }
 
 /* ---- table */

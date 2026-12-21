@@ -565,6 +565,10 @@ Never the `title` attribute. In `src/wc/` tooltips are the ones of the `popover-
   defaults of `noteMaxWidth` / `noteMaxHeight` are `"50vw"` and `"none"` (the user asked for both on 2026-12-12).
   The window, not the element: a popover is in the top layer, so it shows over the page whatever the size of
   the element is. A height given by the application makes it scroll.
+- The tooltip of a note is inside of the button of its pencil (`setTip()` appends it there). A click inside of
+  the tooltip is not a click of the pencil (`noteButton()` of `row.ts` checks the target; the user asked for it
+  on 2026-12-21: the note is to be read, selected, its links followed, only the pencil edits), and its text can
+  be selected (`cursor: auto`, `user-select: text` of `.dbd-tip-note`).
 - An icon-only button also gets `aria-label`.
 - A tooltip can't be anchored to an svg element. That is why the points of a line and the bar of the selected
   line are html elements placed over the svg (`.dbd-relation-controls`), only the lines themselves are svg.

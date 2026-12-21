@@ -87,7 +87,12 @@ export function noteButton(onClick: () => void) {
     { type: "button", class: "dbd-icon dbd-note-button", "aria-label": TIPS.note },
     icon("pencil"),
   );
-  el.addEventListener("click", onClick);
+  // The tooltip of the note is inside of this button (setTip), so a click in it gets here too. It is not
+  // a click of the pencil: the note is there to be read, selected, its links followed
+  el.addEventListener("click", (e) => {
+    if (e.target instanceof Element && e.target.closest(".dbd-tip")) return;
+    onClick();
+  });
   return el;
 }
 

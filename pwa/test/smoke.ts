@@ -409,6 +409,13 @@ try {
     );
   });
 
+  await check("a click in the tooltip of a note doesn't open the dialog: only the pencil does", async () => {
+    await page(`${HELPERS} diagram().shadowRoot.querySelector(".dbd-tip-note .note-markdown").click();`);
+    await sleep(400);
+    const opened = await page(`return !!document.querySelector("popover-modal.note-editor")`);
+    if (opened) throw new Error("the dialog of a note was opened");
+  });
+
   const EDITOR = `const modal = document.querySelector("popover-modal.note-editor");
       const buttons = modal ? [...modal.querySelectorAll("[data-buttons] > span")] : [];
       const textarea = modal?.querySelector("textarea");`;
