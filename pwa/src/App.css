@@ -234,8 +234,15 @@ ul.app-error {
   min-width: 0;
 }
 
+/*
+  The row is aligned to its top, where the input is (under it is its helper text): "Pick..." is as high as the
+  input, and the checkbox with its label gets that height too, centered in it
+*/
 .form-file .checkbox-wrapper {
-  align-self: center;
+  align-items: center;
+  align-content: center;
+  height: 32px;
+  margin-bottom: 0;
 }
 
 .form-buttons {
