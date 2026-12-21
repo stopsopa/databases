@@ -2,16 +2,31 @@
   "version": 1,
   "tables": {
     "users": {
-      "x": 397,
-      "y": 326
+      "x": 443,
+      "y": 345
     },
     "posts": {
-      "x": 109,
-      "y": 150
+      "x": 152,
+      "y": 126
     },
     "comments": {
-      "x": 418,
-      "y": 73
+      "x": 471,
+      "y": 79,
+      "bezier": [
+        {
+          "column": "author_id",
+          "to": {
+            "table": "users",
+            "column": "id"
+          },
+          "points": [
+            {
+              "x": 682,
+              "y": 253
+            }
+          ]
+        }
+      ]
     }
   }
 }

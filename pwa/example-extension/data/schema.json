@@ -50,6 +50,17 @@
           "type": "datetime"
         }
       ]
+    },
+    {
+      "name": "new_table",
+      "columns": [
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        }
+      ]
     }
   ],
   "relations": [

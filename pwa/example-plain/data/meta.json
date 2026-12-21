@@ -2,17 +2,21 @@
   "version": 1,
   "tables": {
     "posts": {
+      "note": {
+        "type": "markdown",
+        "note": "# header\n[nativity](https://google.com?q=nativity)\nEmpty while the post is a draft\n\n- one\n- two\n- three\n\n---f\ns\naf\nds\naf\nds\naf\nds\n\nfd\ns\nfa\nds\naf\nds\na\nfd\ns\na\nfd\nsa\nf\nsd\n\nfd\ns\naf\nd\nsa\nf\nds\na\nf\nds\nafs"
+      },
       "columns": {
         "id": {
           "note": {
             "type": "markdown",
-            "note": "kjkjkjkk"
+            "note": "kjkjkjkk  dfdsafads"
           }
         },
         "published_at": {
           "note": {
-            "type": "text",
-            "note": "Empty while the post is a draft"
+            "type": "markdown",
+            "note": "# header\n[nativity](https://google.com?q=nativity)\nEmpty while the post is a draft\n\n- one\n- two\n- three\n\n---"
           }
         }
       }

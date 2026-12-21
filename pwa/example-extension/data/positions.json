@@ -2,27 +2,16 @@
   "version": 1,
   "tables": {
     "users": {
-      "x": 346,
-      "y": 406
+      "x": 392,
+      "y": 478
     },
     "orders": {
-      "x": 1011,
-      "y": 809,
-      "bezier": [
-        {
-          "column": "user_id",
-          "to": {
-            "table": "users",
-            "column": "id"
-          },
-          "points": [
-            {
-              "x": 863,
-              "y": 550
-            }
-          ]
-        }
-      ]
+      "x": 804,
+      "y": 621
+    },
+    "new_table": {
+      "x": 427,
+      "y": 628
     }
   }
 }
