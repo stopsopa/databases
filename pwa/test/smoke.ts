@@ -139,7 +139,7 @@ try {
   const FIXTURES = {
     "project.json": {
       version: 1,
-      name: "Example: personal data",
+      name: "Example: with an extension",
       color: "#2e7d32",
       variant: "compact",
       documents: {
@@ -235,12 +235,12 @@ try {
   await check("the header shows the name of the project and its save buttons", async () => {
     await until(
       "name + buttons",
-      `${HELPERS} return header().includes("Example: personal data") && document.querySelectorAll(".view-save").length === 3`,
+      `${HELPERS} return header().includes("Example: with an extension") && document.querySelectorAll(".view-save").length === 3`,
     );
   });
 
   await check("the title of the tab is the name of the project", async () => {
-    await until("the title", `return document.title === "Example: personal data - DbDiagram"`);
+    await until("the title", `return document.title === "Example: with an extension - DbDiagram"`);
   });
 
   await check("the tables of schema.json are drawn", async () => {
@@ -500,7 +500,7 @@ try {
     await send("Page.navigate", { url: base }, sessionId);
     await until(
       "the card",
-      `return document.querySelector(".dash-card")?.textContent.includes("Example: personal data")`,
+      `return document.querySelector(".dash-card")?.textContent.includes("Example: with an extension")`,
     );
     await until("the title of the app", `return document.title === "DbDiagram"`);
   });

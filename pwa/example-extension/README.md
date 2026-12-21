@@ -65,7 +65,7 @@ They are generated: don't edit them (commit them or ignore them, as you like).
 ```json
 {
   "version": 1,
-  "name": "Example: personal data",
+  "name": "Example: with an extension",
   "color": "#e08a00",
   "variant": "compact",
   "documents": {

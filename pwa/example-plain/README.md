@@ -27,7 +27,7 @@ data/
 ```json
 {
   "version": 1,
-  "name": "Example: a blog",
+  "name": "Example: plain",
   "color": "#1a73e8",
   "variant": "compact",
   "documents": {
