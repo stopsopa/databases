@@ -37,9 +37,12 @@ Published at https://stopsopa.github.io/databases/pwa/ by every push to `main`, 
   and the smoke test in the same piece of work.
 - **A new feature gets a check in `test/smoke.ts`.**
 - **Controls**: the `gcp-css` skill (inside of class `gcp-css`; the current version: `option-row` or a control
-  inside of its `<label>`, never `checkbox-wrapper` / `radio-wrapper`). **Hints**: the
+  inside of its `<label>`, never `checkbox-wrapper` / `radio-wrapper`). The buttons of the header of a project
+  are the small ones (`gcp-small` on `.view-buttons`, the user asked for it on 2026-12-21). **Hints**: the
   `popover-react-tooltip` skill (`interestfor` + `popover="hint" data-popover`, class `gcp-tooltip`: its look is
   `gcp/gcp-tooltip.css`, a file of this repository, not of gcp-css any more). No `title`.
+- **Editing a document as JSON** is of the component (the buttons "Schema", "Positions", "Meta" of its toolbar,
+  `wc/json.ts`), not of the app: the app only gets the events, as for any other change.
 - **Commands of the app are registered in `../xx.ts` with the prefix `pwa_`** (the user asked for it on
   2026-12-21), and listed by `pwa_help`.
 

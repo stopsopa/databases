@@ -478,6 +478,43 @@ try {
     );
   });
 
+  await check(
+    "the toolbar of the diagram edits a document as JSON: a wrong one is refused, a good one applied",
+    async () => {
+      const JSON_DIALOG = `const root = diagram().shadowRoot;
+      const modal = root.querySelector(".dbd-json-dialog");
+      const text = root.querySelector('[data-testid="dbd-json-text"]');
+      const error = root.querySelector('[data-testid="dbd-json-error"]');
+      const apply = root.querySelector('[data-testid="dbd-json-apply"]');`;
+      await page(`${HELPERS} diagram().shadowRoot.querySelector('[data-testid="dbd-edit-schema"]').click();`);
+      await until(
+        "the dialog with the schema",
+        `${HELPERS} ${JSON_DIALOG}
+       return modal.matches(":popover-open") && JSON.parse(text.value).tables.length === diagram().schemas.tables.length`,
+      );
+      // not a JSON, then a JSON which is not a schema: said under the text, nothing changes, the dialog stays
+      for (const wrong of ["{ nope", '{"version":1,"tables":"none","relations":[]}']) {
+        await page(`${HELPERS} ${JSON_DIALOG} text.value = ${JSON.stringify(wrong)}; apply.click();`);
+        await until(
+          `refused: ${wrong}`,
+          `${HELPERS} ${JSON_DIALOG} return !error.hidden && error.textContent.length > 0 && modal.matches(":popover-open")`,
+        );
+      }
+      await page(`${HELPERS} ${JSON_DIALOG}
+      const schema = structuredClone(diagram().schemas);
+      schema.tables[0].comment = "edited as JSON";
+      text.value = JSON.stringify(schema);
+      apply.click();
+    `);
+      await until(
+        "the schema of the diagram and its file",
+        `${HELPERS} ${JSON_DIALOG}
+       return !modal.matches(":popover-open") && diagram().schemas.tables[0].comment === "edited as JSON"
+         && (await read("data/schema.json")).includes("edited as JSON")`,
+      );
+    },
+  );
+
   await check("a file changed on the disk shows in the diagram at once", async () => {
     await page(`${HELPERS}
       const schema = JSON.parse(await read("data/schema.json"));

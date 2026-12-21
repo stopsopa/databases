@@ -194,7 +194,8 @@ export default function ProjectView(props: Props) {
           {name}
         </div>
         <span className="view-tool">DbDiagram</span>
-        <div className="view-buttons">
+        {/* gcp-small of the gcp-css skill: the smaller buttons, for every button of the header */}
+        <div className="view-buttons gcp-small">
           {docs &&
             KINDS.map((kind) => (
               <SaveButton key={kind} kind={kind} doc={docs[kind]} onSave={() => session?.save(kind)} />
