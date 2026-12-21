@@ -468,30 +468,38 @@ try {
       const buttons = modal ? [...modal.querySelectorAll("[data-buttons] > span")] : [];
       const textarea = modal?.querySelector("textarea");`;
 
-  await check("the pencil of a row opens the big dialog with two tabs, an existing note on Preview", async () => {
-    await page(
-      `${HELPERS} diagram().shadowRoot.querySelectorAll(".dbd-row")[1].querySelector(".dbd-note-button").click();`,
-    );
-    await until(
-      "the dialog",
-      `${EDITOR}
-       return !!modal && modal.matches(":popover-open") && buttons.map((b) => b.textContent).join() === "Preview,Markdown"
-         && buttons[0].classList.contains("active") && !!modal.querySelector("[data-tabs] zero-md")
-         && textarea.value.startsWith("# Title")`,
-      15000,
-    );
-    const wide = await page(
-      `${EDITOR} return modal.shadowRoot.querySelector("[part=dialog]").getBoundingClientRect().width / innerWidth`,
-    );
-    if (wide < 0.85) throw new Error(`the dialog takes only ${Math.round(wide * 100)}% of the width of the window`);
-    if (process.env.SHOT_NOTE) {
-      // the preview is loaded from a CDN, give it a moment to draw
-      await sleep(1500);
-      const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
-      fs.writeFileSync(process.env.SHOT_NOTE, Buffer.from(data, "base64"));
-    }
-    await page(`${EDITOR} modal.close();`);
-  });
+  await check(
+    "the pencil of a row opens the big dialog with two tabs, on Markdown also for an existing note",
+    async () => {
+      await page(
+        `${HELPERS} diagram().shadowRoot.querySelectorAll(".dbd-row")[1].querySelector(".dbd-note-button").click();`,
+      );
+      await until(
+        "the dialog",
+        `${EDITOR}
+       return !!modal && modal.matches(":popover-open") && buttons.map((b) => b.textContent).join() === "Markdown,Preview"
+         && buttons[0].classList.contains("active") && textarea.value.startsWith("# Title")`,
+        15000,
+      );
+      // the other tab: the note rendered
+      await page(`${EDITOR} buttons[1].click();`);
+      await until(
+        "the preview",
+        `${EDITOR} return buttons[1].classList.contains("active") && !!modal.querySelector("[data-tabs] zero-md")`,
+      );
+      const wide = await page(
+        `${EDITOR} return modal.shadowRoot.querySelector("[part=dialog]").getBoundingClientRect().width / innerWidth`,
+      );
+      if (wide < 0.85) throw new Error(`the dialog takes only ${Math.round(wide * 100)}% of the width of the window`);
+      if (process.env.SHOT_NOTE) {
+        // the preview is loaded from a CDN, give it a moment to draw
+        await sleep(1500);
+        const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+        fs.writeFileSync(process.env.SHOT_NOTE, Buffer.from(data, "base64"));
+      }
+      await page(`${EDITOR} modal.close();`);
+    },
+  );
 
   await check("a new note is written in the tab Markdown and saved as markdown", async () => {
     await page(
@@ -499,7 +507,7 @@ try {
     );
     await until(
       "the tab Markdown",
-      `${EDITOR} return modal.matches(":popover-open") && buttons[1].classList.contains("active") && textarea.value === ""`,
+      `${EDITOR} return modal.matches(":popover-open") && buttons[0].classList.contains("active") && textarea.value === ""`,
     );
     await page(`${EDITOR}
       textarea.value = "written *here*";

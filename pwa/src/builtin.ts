@@ -15,8 +15,8 @@
  *   notes    written in markdown (the second half of this file):
  *              the tooltip of a note   rendered as markdown by <zero-md> (https://zerodevx.github.io/zero-md/)
  *              writing a note          a dialog of our own in place of the one of the diagram, taking most of
- *                                      the window: two tabs, "Preview" (the note rendered) and "Markdown"
- *                                      (a textarea growing with its text)
+ *                                      the window: two tabs, "Markdown" (a textarea growing with its text,
+ *                                      the one it opens on) and "Preview" (the note rendered)
  *
  * <zero-md> and the tabs (the vanilla-tabs skill, https://github.com/stopsopa/tabs) are loaded from their CDNs
  * when first needed. With no network notes still work: the tooltip shows the text as it is and the pencil opens
@@ -326,8 +326,10 @@ type Save = (note?: Note | null) => void;
 
 type Modal = HTMLElement & { show(): void; close(): void };
 
-const PREVIEW = 0;
-const MARKDOWN = 1;
+// the order of the tabs. "Markdown" is the first one and the one the dialog opens on (the user asked for it on
+// 2026-12-21): the pencil is pressed to write, the note is read in its tooltip
+const MARKDOWN = 0;
+const PREVIEW = 1;
 
 /*
   The dialog lives in the page, not in the diagram (a shadow root): the tabs library and the textarea-resize
@@ -351,8 +353,8 @@ function createEditor(tabs: VanillaTabs) {
   const panels = h(
     "div",
     { "data-vanilla-tabs": "" },
-    h("div", { "data-buttons": "" }, h("span", null, "Preview"), h("span", null, "Markdown")),
-    h("div", { "data-tabs": "" }, h("div", null, preview), h("div", null, textarea)),
+    h("div", { "data-buttons": "" }, h("span", null, "Markdown"), h("span", null, "Preview")),
+    h("div", { "data-tabs": "" }, h("div", null, textarea), h("div", null, preview)),
   );
 
   const save = () => {
@@ -397,10 +399,10 @@ function createEditor(tabs: VanillaTabs) {
       modal.setAttribute("header", `Note of ${subject}`);
       textarea.value = note?.note ?? "";
       show();
-      // a note to read first, an empty one to write
-      tabs.activeByIndex(panels, note ? PREVIEW : MARKDOWN);
+      // always the text to write, also for a note which exists
+      tabs.activeByIndex(panels, MARKDOWN);
       modal.show();
-      if (!note) setTimeout(() => textarea.focus(), 50);
+      setTimeout(() => textarea.focus(), 50);
     },
   };
 }

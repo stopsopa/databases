@@ -190,8 +190,8 @@ Prettier (`xx style:fix`), `xx pwa_test`.
 - **The notes** (the second half of `builtin.ts`; the user asked for it on 2026-12-21): markdown. `renderNote`
   fills the tooltip with `<zero-md>`. The pencil of a row / a table opens a dialog of the app: the renderers
   give the default ones another `onNote`, and save with the original `props.onNote(note)`. The dialog is
-  a `<popover-modal>` (registered by the component) with tabs of the `vanilla-tabs` skill ("Preview",
-  "Markdown") and a textarea of the `textarea-resize` skill, appended to `document.body`, NOT to the shadow root
+  a `<popover-modal>` (registered by the component) with tabs of the `vanilla-tabs` skill ("Markdown", the one it always opens on, and
+  "Preview": the user asked for this order on 2026-12-21) and a textarea of the `textarea-resize` skill, appended to `document.body`, NOT to the shadow root
   of the diagram: the tabs library and the textarea library listen on `document`. So its css is `builtin.css`
   (of the page), not `builtin.diagram.css` (a text, `?raw`, for the property `css`). `<zero-md>` and the tabs
   (css + esm js) come from CDNs (`import()` of a full address, not a chunk of the app), loaded on first use,

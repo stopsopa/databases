@@ -15,7 +15,7 @@ What the app gives to every project, this one too, with no extension needed:
   color of a row is kept in `meta.json` (`data.color` of the column).
 - **Notes in markdown.** The tooltip of a note shows it rendered (by
   [`<zero-md>`](https://zerodevx.github.io/zero-md/)). The pencil opens a dialog taking most of the window, with
-  two tabs: "Preview" (the note rendered) and "Markdown" (a textarea growing with its text). `<zero-md>` and the
+  two tabs: "Markdown" (a textarea growing with its text, the one it opens on) and "Preview" (the note rendered). `<zero-md>` and the
   tabs are loaded from their CDNs when first needed: with no network the tooltip shows the text as it is and the
   pencil opens the plain dialog of the diagram.
 
