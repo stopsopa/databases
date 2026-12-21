@@ -288,6 +288,7 @@ diagram.renderRow = undefined; // back to the default row
 | `onUpdate(patch)`                  | changes the column, keys set to `undefined` are removed               |
 | `onExtra(extra)`, `onData(data)`   | set `extra` / `data`, `undefined` removes it                          |
 | `onRemove()`, `onNote()`           | remove the column, open the dialog of the note                        |
+| `onNote(note)`                     | set the note with no dialog (`{ type, note }`, `null` removes it)     |
 | `onStartLink(e)`, `onStartSort(e)` | for `pointerdown` of handles of your own: draw a relation / reorder   |
 
 - `renderTable(props, table)` is the same for a table: `defaultRenderTable(props, table)` + `tableExtra(table)`

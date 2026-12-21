@@ -88,9 +88,18 @@ function point(el: Element, id: string | null) {
 // the function drawing a note in its tooltip: the one given to the diagram the element is in, or the default
 function fillNote(el: Element, note: Note, box: HTMLElement) {
   const root = el.getRootNode();
-  const host =
-    root instanceof ShadowRoot ? (root.host as { renderNote?: (note: Note, box: HTMLElement) => void }) : null;
-  (host?.renderNote ?? defaultRenderNote)(note, box);
+  if (root instanceof ShadowRoot) {
+    const host = root.host as { renderNote?: (note: Note, box: HTMLElement) => void };
+    return void (host.renderNote ?? defaultRenderNote)(note, box);
+  }
+  // Not in a diagram yet: the rows of a new table are filled before the table gets them. The default one for
+  // now, and again right after this drawing is done, when the element is in its diagram and renderNote of that
+  // diagram can be found (without it a custom renderNote was never used for the notes of columns drawn first)
+  defaultRenderNote(note, box);
+  const shows = box.dataset.shows;
+  queueMicrotask(() => {
+    if (box.dataset.shows === shows && el.getRootNode() instanceof ShadowRoot) fillNote(el, note, box);
+  });
 }
 
 export function setTip(el: Element, content: TipContent | null | undefined, options: { where?: string } = {}) {

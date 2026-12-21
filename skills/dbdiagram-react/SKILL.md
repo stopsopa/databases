@@ -308,6 +308,7 @@ const STAR_CSS = `.star { border: 0; background: none; color: var(--dbd-line); }
 | `onUpdate(patch)`                  | changes the column, keys set to `undefined` are removed               |
 | `onExtra(extra)`, `onData(data)`   | set `extra` / `data`, `undefined` removes it                          |
 | `onRemove()`, `onNote()`           | remove the column, open the dialog of the note                        |
+| `onNote(note)`                     | set the note with no dialog (`{ type, note }`, `null` removes it)     |
 | `onStartLink(e)`, `onStartSort(e)` | for `onPointerDown` of handles of your own: relate / reorder          |
 | `element`, `children`              | the element of the row, what `<RowView>` adds to the default row      |
 

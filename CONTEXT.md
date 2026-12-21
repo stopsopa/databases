@@ -209,6 +209,10 @@ How it works:
   the DOM in place: `keyed()` keeps the elements of tables, rows and relations, their content is updated, not
   rebuilt (so an input being edited or a hovered element survives a redraw). Listeners are added once and read
   the current props from a `WeakMap`.
+- `props.onNote()` opens the dialog of a note, `props.onNote(note)` sets it with no dialog (`null` removes it):
+  for a renderer which writes notes in a dialog of its own (`pwa/example-extension/` does). A row is filled
+  before its table gets it, so `tips.ts` fills the tooltip of its note again in a microtask, when `renderNote`
+  of the diagram can be found.
 - Rendering of a table and of a row: the diagram creates and owns the element of each table and row (class,
   `data-*`, position) and calls `renderTable(props, element)` / `renderRow(props, element)` to fill it, again
   on every change with the same element. Defaults: `table.ts`, `row.ts`. A custom one usually calls the default

@@ -76,8 +76,9 @@ export type RowProps<T extends DiagramTypes = DiagramTypes> = {
   // Changes of the metadata: undoable too, emitted as the "meta" event.
   // undefined removes the data
   onData: (data: ColumnDataOf<T>) => void;
-  // opens the dialog of the note
-  onNote: () => void;
+  // No argument: opens the dialog of the note. With one: sets the note without the dialog (null removes it),
+  // for a renderer which writes notes in a dialog of its own. Undoable, emitted as the "meta" event
+  onNote: (note?: Note | null) => void;
   // for "pointerdown" of the handles: start drawing a relation from this column / dragging it up or down
   onStartLink: (e: PointerEvent) => void;
   onStartSort: (e: PointerEvent) => void;
@@ -112,7 +113,8 @@ export type TableProps<T extends DiagramTypes = DiagramTypes> = {
   onAddColumn: () => void;
   // undefined removes the data
   onData: (data: TableDataOf<T>) => void;
-  onNote: () => void;
+  // the same as for a row: no argument opens the dialog, a note (or null) sets it
+  onNote: (note?: Note | null) => void;
 };
 
 /**

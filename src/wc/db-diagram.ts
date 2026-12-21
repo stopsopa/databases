@@ -1223,7 +1223,8 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
           onExtra: (extra) => this.changeColumn(name, column.name, { extra }),
           onRemove: () => this.deleteColumn(name, column.name),
           onData: (data) => this.saveData(name, column.name, data),
-          onNote: () => this.openNote(name, column.name),
+          onNote: (note) =>
+            note === undefined ? this.openNote(name, column.name) : this.saveNote(name, column.name, note),
           onStartLink: (e) => this.startLink(e, { table: name, column: column.name }),
           onStartSort: (e) => this.startColumnDrag(e, name, index),
         };
@@ -1245,7 +1246,7 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
         onRemove: () => this.deleteTable(name),
         onAddColumn: () => this.change(addColumn(schema, name), null),
         onData: (data) => this.saveData(name, undefined, data),
-        onNote: () => this.openNote(name),
+        onNote: (note) => (note === undefined ? this.openNote(name) : this.saveNote(name, undefined, note)),
       };
       renderTable(props, el);
     });
