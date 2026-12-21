@@ -10,6 +10,7 @@
  *   CHROME_ARGS="--a --b"    more arguments for it (Brave: --enable-features=FileSystemAccessAPI)
  *   SHOT=/path/shot.png      also saves a screenshot of the open project, the palette of a row open
  *   SHOT_NOTE=/path/n.png    and one of the dialog of a note
+ *   SHOT_HEADER=/path/h.png  and one of the menu of a hovered header of a table
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- messages of the DevTools protocol */
 import { spawn } from "node:child_process";
@@ -326,6 +327,10 @@ try {
        const second = note.getBoundingClientRect();
        return first.width > 0 && first.left >= table.right && Math.abs(second.left - first.right) < 2`,
     );
+    if (process.env.SHOT_HEADER) {
+      const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+      fs.writeFileSync(process.env.SHOT_HEADER, Buffer.from(data, "base64"));
+    }
     // a note which exists: its pencil is in the header, also when nothing is hovered
     await page(`${HELPERS}
       const before = diagram().meta;
