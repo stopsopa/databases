@@ -6,6 +6,9 @@ load) and fully driven by three JSON documents: schema, positions, meta (notes a
 
 It is a web component with no framework inside, and a thin React wrapper of it, `<DbDiagram />`.
 
+- Demos: **https://stopsopa.github.io/databases/**
+- The app (PWA, install it from there in Chrome / Edge): **https://stopsopa.github.io/databases/pwa/**
+
 ## Demos and how to use it
 
 **https://stopsopa.github.io/databases/**
@@ -69,4 +72,4 @@ npx skills add stopsopa/databases -a claude-code universal --all -y
 
 ## Working on this repository
 
-[CONTEXT.md](CONTEXT.md)
+[CONTEXT.md](CONTEXT.md), and for the app: [pwa/DEV.md](pwa/DEV.md)

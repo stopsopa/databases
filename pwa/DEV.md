@@ -1,5 +1,12 @@
 # Working on the app
 
+**Browsers:** Chrome and Edge work as they are. **Brave: after turning one flag on.** Brave ships with the File
+System Access API turned off, and without it the app can't open a directory (it shows its "open it in Chrome"
+page). Set `brave://flags/#file-system-access-api` to "Enabled" and restart the browser: that is all it takes.
+Checked with the smoke test, which passes in Brave with the API on:
+`CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" CHROME_ARGS="--enable-features=FileSystemAccessAPI" xx pwa_test`.
+Picking a real directory and installing were not tried in Brave. Firefox and Safari: no.
+
 The design: [../PWA.md](../PWA.md). For an agent: "The app (PWA)" in [../CONTEXT.md](../CONTEXT.md).
 
 ## Day to day: a tab, nothing to install
@@ -15,8 +22,26 @@ Open http://localhost:5174 in a normal Chrome tab. **Installing is not needed to
 in a tab as in its own window (directories, saving, watching, extensions). A change of the code shows at once
 (HMR), like in any Vite project.
 
-A file of `src/wc/` is edited in `src/wc/`, never in `pwa/src/wc/` (the same file, hardlinked). When a change
-there doesn't show in the app, the link broke (git checkout does that): `xx hardlink`, or restart `xx pwa_dev`.
+### Changing the diagram component itself
+
+The component lives in `src/wc/` (the root of the repository). The app has it under `pwa/src/wc/`, but that is
+not a second copy: every file there is a hardlink, a second name of the same file on the disk.
+
+- **Edit the component in `src/wc/`.** The app picks the change up at once, because it is the same file.
+- **Don't edit under `pwa/src/wc/`.** It is ignored by git, Prettier and ESLint, so nothing checks what you do
+  there.
+
+Sometimes a link breaks: `git checkout`, `git pull` or `git stash` replace a file of `src/wc/` with a new one,
+and `pwa/src/wc/` keeps pointing at the old content. What you then see: you change something in `src/wc/`, the
+demos (`xx dev`) show it, the app doesn't. The fix is to link the files again, any of:
+
+```sh
+xx hardlink    # only that
+xx pwa_dev     # does it when it starts, so restarting the dev server is enough
+```
+
+The same goes for the three other linked directories of `pwa/src/`: `gcp/`, `popover/`, `queryparams/` (their
+originals are in `src/demo/`). The list of all pairs: [../hardlinks.md](../hardlinks.md).
 
 Before pushing:
 
@@ -31,18 +56,22 @@ xx style:fix
 
 A project is a directory of the disk with a `project.json` in it. Three ways to get one, all from the dashboard:
 
-- **The example, with custom types and a custom view** (the quickest start): press "Create the example in
-  a directory..." and pick an empty directory, for instance a new `~/dbdiagram-example`. The app writes the files
-  there and opens the project. Its source is [example/](example/) of this directory: `extension/types.ts` (a color
-  kept with a column), `extension/view.ts` (the row with a color picker), `extension/theme.css`, the three JSON
-  files in `data/`, and [example/README.md](example/README.md) explaining each and how to add something of your
-  own.
+- **An example** (the quickest start): the dashboard has two, each with a button writing it to an empty directory
+  you pick (for instance a new `~/dbdiagram-example`) and opening it:
+  - **the plain one**, [example-plain/](example-plain/): the three JSON files in `data/` and `project.json`,
+    nothing else;
+  - **with an extension**, [example/](example/): the same + `extension/types.ts` (a color kept with a column),
+    `extension/view.ts` (the button picking it, in the menu of a hovered row) and `extension/theme.css`.
+
+  Each has a `README.md` explaining its files, the second one also how to add something of your own.
+
 - **A directory you already have** with `schema.json` (and `positions.json`, `meta.json`): "Add a directory" and
   pick it. The form opens with the files it found filled in, "Create the project" writes `project.json`.
 - **An empty directory**: the same button. The form opens with default paths, and a starter schema is created.
 
-Don't add `pwa/example/` of the repository itself as a project: the app would write `view.js`, `types.js` and
-your edits into the repository. Let the app copy it somewhere else (the first way).
+Adding `pwa/example/` of the repository itself as a project also works, and is handy for working on the example:
+mind that everything you do in the app is then written into the repository (moved tables, colors, and the
+generated `view.js` / `types.js`), and that this directory is what the dashboard hands out as the example.
 
 To change a project later: "Edit" in its header or on its card (the same form), or edit its `project.json` by
 hand, the app watches it. To try the extension: edit `extension/view.ts` of the project in your editor and save,

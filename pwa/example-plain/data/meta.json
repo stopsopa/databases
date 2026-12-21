@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "tables": {
+    "posts": {
+      "columns": {
+        "published_at": { "note": { "type": "text", "note": "Empty while the post is a draft" } }
+      }
+    }
+  }
+}

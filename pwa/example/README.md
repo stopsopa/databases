@@ -2,7 +2,9 @@
 
 A project of the app is **a directory**: the JSON files of a diagram, a `project.json` saying where they are, and
 (optionally) files extending the diagram. This directory is a complete one. It shows a small schema and an
-extension: every row gets a color picker, the color is kept with the column.
+extension: a row can be given a color, kept with its column. Hover a row: the color button is in the menu shown
+on the right of the table, after "write a note" (and next to it, when the row has a color, the button removing
+it). A plain project with no extension: [../example-plain/](../example-plain/).
 
 ## 1. Install the app
 
@@ -17,7 +19,7 @@ Installing is optional: the page works the same in a tab, and remembers the proj
 
 Any of the two:
 
-- On the dashboard press **"Create the example in a directory..."** and pick an empty directory: the files below
+- On the dashboard press **"Create the example with an extension in a directory..."** and pick an empty directory: the files below
   are written there and the project opens.
 - Or copy this directory (`npx degit stopsopa/databases/pwa/example my-diagram`), press **"Add a directory"** and
   pick it. A directory with a `project.json` is added as it is.

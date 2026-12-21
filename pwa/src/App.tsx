@@ -23,6 +23,7 @@ import { CONFIG_FILE, defaultConfig, KINDS, parseConfig } from "./config.ts";
 import type { ProjectConfig } from "./config.ts";
 import Dashboard from "./Dashboard.tsx";
 import { writeExample } from "./example.ts";
+import type { ExampleId } from "./example.ts";
 import { access, listJson, message, pickDirectory, readText, supported } from "./fs.ts";
 import type { Dir } from "./fs.ts";
 import ProjectForm from "./ProjectForm.tsx";
@@ -115,13 +116,14 @@ export default function App() {
     if (handle) await add(handle);
   });
 
-  const onExample = guarded(async () => {
-    const handle = await pickDirectory();
-    if (!handle) return;
-    const result = parseConfig(await writeExample(handle));
-    if (!result.ok) throw new Error(`the example is broken: ${result.issues.join("; ")}`);
-    open((await addProject(handle, result.value.name, result.value.color)).id);
-  });
+  const onExample = (id: ExampleId) =>
+    guarded(async () => {
+      const handle = await pickDirectory();
+      if (!handle) return;
+      const result = parseConfig(await writeExample(handle, id));
+      if (!result.ok) throw new Error(`the example is broken: ${result.issues.join("; ")}`);
+      open((await addProject(handle, result.value.name, result.value.color)).id);
+    })();
 
   if (!supported()) return <Unsupported />;
 
@@ -276,6 +278,9 @@ function Unsupported() {
       <p>
         This app works with directories of your disk, which only Chrome and Edge allow a page to do (File System Access
         API), and only on https or localhost. Open it in one of them.
+      </p>
+      <p>
+        Brave has it turned off by default: turn it on at brave://flags/#file-system-access-api and restart the browser.
       </p>
     </div>
   );

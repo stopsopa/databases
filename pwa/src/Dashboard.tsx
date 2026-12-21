@@ -8,7 +8,8 @@
 import { useEffect, useState } from "react";
 
 import { CONFIG_FILE, parseConfig } from "./config.ts";
-import { EXAMPLE_URL } from "./example.ts";
+import { EXAMPLE_IDS, EXAMPLES } from "./example.ts";
+import type { ExampleId } from "./example.ts";
 import { access, message, readText } from "./fs.ts";
 import { listProjects, putProject, removeProject } from "./store.ts";
 import type { Project } from "./store.ts";
@@ -16,7 +17,7 @@ import type { Project } from "./store.ts";
 type Props = {
   error?: string;
   onAdd: () => void;
-  onExample: () => void;
+  onExample: (id: ExampleId) => void;
   onOpen: (id: string) => void;
   onEdit: (id: string) => void;
 };
@@ -85,20 +86,27 @@ export default function Dashboard(props: Props) {
       </section>
 
       <section>
-        <h2>The example project</h2>
+        <h2>Example projects</h2>
         <p>
-          A directory with a small schema and an extension: own types and a custom row with a color picker. Its
-          README.md explains every file and how to add something of your own.
+          Pick an empty directory: the files of the example are written there and it is added as a project. Each has a
+          README.md explaining its files.
         </p>
-        <button type="button" className="secondary" onClick={onExample} interestfor="tip-example">
-          Create the example in a directory...
-        </button>
-        <span id="tip-example" popover="hint" data-popover="" className="bottom gcp-tooltip">
-          Pick an empty directory: the files of the example are written there and it is added as a project
-        </span>{" "}
-        <a href={EXAMPLE_URL} target="_blank" rel="noreferrer">
-          See it on GitHub
-        </a>
+        <ul className="dash-examples">
+          {EXAMPLE_IDS.map((id) => (
+            <li key={id}>
+              <strong>{EXAMPLES[id].title}</strong>
+              <span>{EXAMPLES[id].text}</span>
+              <span>
+                <button type="button" className="secondary" onClick={() => onExample(id)}>
+                  {EXAMPLES[id].button}
+                </button>{" "}
+                <a href={EXAMPLES[id].url} target="_blank" rel="noreferrer">
+                  See it on GitHub
+                </a>
+              </span>
+            </li>
+          ))}
+        </ul>
       </section>
 
       <section>

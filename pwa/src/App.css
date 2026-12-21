@@ -363,3 +363,20 @@ ul.app-error {
   position: absolute;
   inset: 0;
 }
+
+.dash-examples {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-examples li {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 14px 16px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+}

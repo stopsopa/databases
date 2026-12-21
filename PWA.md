@@ -153,7 +153,8 @@ src/
   extension.ts         transpile, load
   example.ts           the example bundled as texts
   wc/ gcp/ popover/ queryparams/     hardlinks of files of this repository (hardlinks.md), not in git
-example/               the example project, with its README.md
+example-plain/         an example project: the JSON files and project.json only, with its README.md
+example/               an example project with an extension (types, view, css), with its README.md
 test/smoke.ts          the smoke test in headless Chrome
 ```
 

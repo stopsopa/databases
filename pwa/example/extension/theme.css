@@ -4,7 +4,8 @@
   of the component, https://github.com/stopsopa/databases/blob/main/src/wc/db-diagram.css
 */
 
-/* what view.ts adds to a row */
+/* ---- what view.ts adds to a row: the picker of its color and the button removing the color */
+
 .color-picker {
   flex: none;
   width: 16px;
@@ -35,4 +36,66 @@
   font-size: 14px;
   line-height: 1;
   cursor: pointer;
+}
+.color-clear[hidden] {
+  display: none !important;
+}
+
+/*
+  The look "compact" (the default one) keeps a row free of what is not set: its controls are a menu on the right
+  of the table, there only while the row is hovered. From the table: remove, write a note, nullable, "= default".
+  The two buttons above go to that menu, right after "write a note", and what the menu has after that place
+  moves to the right to make room: by one button, or by two when the row has a color (the second one removes it).
+  The offsets are the ones of db-diagram.css (a button is 18px wide) plus that room.
+  In the look "comfortable" nothing of this applies: the buttons stay in the row, as styled above.
+*/
+:host(:not([variant="comfortable"])) .dbd-row .color-picker,
+:host(:not([variant="comfortable"])) .dbd-row .color-clear {
+  position: absolute;
+  top: 0;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 100%;
+  border: 0;
+  border-radius: 0;
+  box-shadow: 0 0 0 1px var(--dbd-line);
+  background: var(--dbd-surface);
+}
+:host(:not([variant="comfortable"])) .dbd-row .color-picker {
+  left: calc(100% + 45px);
+}
+:host(:not([variant="comfortable"])) .dbd-row .color-clear {
+  left: calc(100% + 63px);
+}
+:host(:not([variant="comfortable"])) .dbd-row .color-picker::-webkit-color-swatch-wrapper {
+  padding: 3px;
+}
+:host(:not([variant="comfortable"])) .dbd-row .color-clear:hover {
+  background: var(--dbd-surface-2);
+}
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover .color-picker,
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover .color-clear {
+  display: inline-flex;
+}
+
+/* nullable and "= default" of the menu, moved */
+:host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on) {
+  left: calc(100% + 63px);
+}
+:host(:not([variant="comfortable"])) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
+  left: calc(100% + 81px);
+}
+:host(:not([variant="comfortable"])) .dbd-row:has(.color-picker:not(.unset)) > .dbd-edit + .dbd-flag:not(.dbd-on) {
+  left: calc(100% + 81px);
+}
+:host(:not([variant="comfortable"]))
+  .dbd-row:has(.color-picker:not(.unset))
+  .dbd-column-default.dbd-unset:not(.dbd-input) {
+  left: calc(100% + 99px);
+}
+/* what keeps the row hovered on the way over the menu: as wide as the menu is now */
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover::before {
+  width: 99px;
 }

@@ -1,0 +1,8 @@
+{
+  "version": 1,
+  "tables": {
+    "users": { "x": 40, "y": 40 },
+    "posts": { "x": 340, "y": 40 },
+    "comments": { "x": 340, "y": 240 }
+  }
+}

@@ -7,6 +7,7 @@
  * code of the app from there on. What is checked is listed at the bottom, one line per check.
  *
  *   CHROME=/path/to/chrome   another browser binary (default: Google Chrome of macOS, then the usual linux names)
+ *   CHROME_ARGS="--a --b"    more arguments for it (Brave: --enable-features=FileSystemAccessAPI)
  *   SHOT=/path/shot.png      also saves a screenshot of the open project
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- messages of the DevTools protocol */
@@ -38,6 +39,9 @@ await server.listen();
 const address = server.httpServer!.address() as { port: number };
 const base = `http://localhost:${address.port}/`;
 
+// more arguments for the browser, separated with spaces
+const extra = (process.env.CHROME_ARGS ?? "").split(" ").filter(Boolean);
+
 const profile = fs.mkdtempSync(path.join(os.tmpdir(), "dbdiagram-smoke-"));
 const chrome = spawn(
   chromePath,
@@ -46,6 +50,7 @@ const chrome = spawn(
     "--remote-debugging-port=0",
     `--user-data-dir=${profile}`,
     "--window-size=1300,800",
+    ...extra,
     "about:blank",
   ],
   { stdio: ["ignore", "ignore", "pipe"] },
@@ -150,13 +155,24 @@ try {
       const { writeExample } = await import("/src/example.ts");
       const { parseConfig } = await import("/src/config.ts");
       const { addProject } = await import("/src/store.ts");
-      const config = parseConfig(await writeExample(await dir()));
+      const config = parseConfig(await writeExample(await dir(), "extension"));
       if (!config.ok) throw new Error(config.issues.join("; "));
       const project = await addProject(await dir(), config.value.name, config.value.color);
       history.pushState(null, "", "?p=" + project.id);
       dispatchEvent(new PopStateEvent("popstate"));
     `);
     await until("the diagram", `return !!document.querySelector("db-diagram")`);
+  });
+
+  await check("the plain example is a valid project with no extension", async () => {
+    const ok = await page(`
+      const { writeExample } = await import("/src/example.ts");
+      const { parseConfig } = await import("/src/config.ts");
+      const plain = await (await navigator.storage.getDirectory()).getDirectoryHandle("plain", { create: true });
+      const config = parseConfig(await writeExample(plain, "plain"));
+      return config.ok && !config.value.extension;
+    `);
+    if (!ok) throw new Error("project.json of example-plain is not valid, or has an extension");
   });
 
   await check("the header shows the name of the project and its save buttons", async () => {
@@ -179,11 +195,29 @@ try {
     await until("types.js", `${HELPERS} return (await read("extension/types.js")) !== undefined`);
   });
 
-  await check("the extension draws: a color picker in every row, styled by theme.css", async () => {
+  await check("the extension draws: a color picker for every row, kept out of the row by theme.css", async () => {
     await until(
-      "7 pickers",
-      `${HELPERS} const pickers = diagram().shadowRoot.querySelectorAll(".color-picker");
-       return pickers.length === 7 && getComputedStyle(pickers[0]).borderRadius === "50%"`,
+      "7 pickers, hidden",
+      `${HELPERS} const pickers = [...diagram().shadowRoot.querySelectorAll(".color-picker")];
+       return pickers.length === 7 && pickers.every((picker) => getComputedStyle(picker).display === "none")`,
+    );
+  });
+
+  await check("a hovered row shows the picker in its menu, after the note button", async () => {
+    const at = await page(`${HELPERS}
+      const row = diagram().shadowRoot.querySelectorAll(".dbd-row")[2];
+      const box = row.getBoundingClientRect();
+      return { x: box.left + 30, y: box.top + box.height / 2 };
+    `);
+    await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y }, sessionId);
+    await until(
+      "the picker in the menu",
+      `${HELPERS}
+       const row = diagram().shadowRoot.querySelectorAll(".dbd-row")[2];
+       const picker = row.querySelector(".color-picker").getBoundingClientRect();
+       const note = row.querySelector(".dbd-note-button").getBoundingClientRect();
+       const table = row.getBoundingClientRect();
+       return picker.width > 0 && picker.left >= table.right && Math.abs(picker.left - note.right) < 2`,
     );
   });
 

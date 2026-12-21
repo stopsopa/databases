@@ -1,8 +1,13 @@
 /**
- * The example project (../example/, a real directory with a README.md) bundled into the app as texts, for:
- *   - "Create the example in a directory" of the dashboard: writeExample() writes all of it to a directory;
- *   - "Create from template" of the form: template() gives one file of its extension.
- * Left out: the .js files the app itself generates when that directory is opened as a project, and wc/ (the
+ * The example projects (real directories next to src/, each with a README.md) bundled into the app as texts:
+ *
+ *   "plain"       ../example-plain/   the three JSON files and project.json, no extension
+ *   "extension"   ../example/         the same + own types, a custom row and css
+ *
+ *   - the dashboard: writeExample() writes one of them to a directory;
+ *   - "Create from template" of the form: template() gives one file of the extension of ../example/.
+ *
+ * Left out: the .js files the app itself generates when such directory is opened as a project, and wc/ (the
  * sources of the component somebody copied there for the types in the editor).
  */
 
@@ -11,18 +16,44 @@ import type { ExtensionKey } from "./config.ts";
 import { readText, writeText } from "./fs.ts";
 import type { Dir } from "./fs.ts";
 
-const modules = import.meta.glob(["../example/**/*", "!../example/**/*.js", "!../example/wc/**"], {
-  query: "?raw",
-  import: "default",
-  eager: true,
-}) as Record<string, string>;
+type Texts = Record<string, string>;
 
 // path in the example ("extension/view.ts") to its text
-const FILES = Object.fromEntries(
-  Object.entries(modules).map(([path, text]) => [path.replace("../example/", ""), text]),
-);
+const files = (modules: Texts, prefix: string): Texts =>
+  Object.fromEntries(Object.entries(modules).map(([path, text]) => [path.replace(prefix, ""), text]));
 
-export const EXAMPLE_URL = "https://github.com/stopsopa/databases/tree/main/pwa/example";
+const REPOSITORY = "https://github.com/stopsopa/databases/tree/main/pwa";
+
+export const EXAMPLES = {
+  plain: {
+    title: "The plain one",
+    text: "A small schema of a blog and nothing else: the three JSON files and project.json.",
+    button: "Create the plain example in a directory...",
+    url: `${REPOSITORY}/example-plain`,
+    files: files(
+      import.meta.glob("../example-plain/**/*", { query: "?raw", import: "default", eager: true }) as Texts,
+      "../example-plain/",
+    ),
+  },
+  extension: {
+    title: "With an extension",
+    text: "The same kind of project with own types and a custom row: a color kept with every column, picked in the menu of its row.",
+    button: "Create the example with an extension in a directory...",
+    url: `${REPOSITORY}/example`,
+    files: files(
+      import.meta.glob(["../example/**/*", "!../example/**/*.js", "!../example/wc/**"], {
+        query: "?raw",
+        import: "default",
+        eager: true,
+      }) as Texts,
+      "../example/",
+    ),
+  },
+};
+
+export type ExampleId = keyof typeof EXAMPLES;
+
+export const EXAMPLE_IDS = Object.keys(EXAMPLES) as ExampleId[];
 
 const TEMPLATES: Record<ExtensionKey, string> = {
   types: "extension/types.ts",
@@ -30,13 +61,14 @@ const TEMPLATES: Record<ExtensionKey, string> = {
   css: "extension/theme.css",
 };
 
-export const template = (key: ExtensionKey) => FILES[TEMPLATES[key]];
+export const template = (key: ExtensionKey) => EXAMPLES.extension.files[TEMPLATES[key]];
 
 // Nothing is written when the directory already is a project. Returns the text of its project.json
-export async function writeExample(dir: Dir): Promise<string> {
+export async function writeExample(dir: Dir, id: ExampleId): Promise<string> {
   if ((await readText(dir, CONFIG_FILE)) !== undefined) {
     throw new Error(`"${dir.name}" already has a ${CONFIG_FILE}: pick an empty directory for the example`);
   }
-  for (const [path, text] of Object.entries(FILES)) await writeText(dir, path, text);
-  return FILES[CONFIG_FILE];
+  const all = EXAMPLES[id].files;
+  for (const [path, text] of Object.entries(all)) await writeText(dir, path, text);
+  return all[CONFIG_FILE];
 }

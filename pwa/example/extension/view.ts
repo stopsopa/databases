@@ -5,7 +5,9 @@
 //   renderNote    (note, box) => void        fills the tooltip of a note
 //   css           string                     css of the diagram, added after theme.css
 //
-// Here: the default row + a color picker. The color is kept in `data.color` of the column (meta.json).
+// Here: the default row + a color picker. The color is kept in `data.color` of the column (meta.json) and
+// shown as the background of the row. The picker and the button removing the color are not in the row: theme.css
+// puts them in the menu shown next to a hovered row, after "write a note".
 import { defaultRenderRow, h, rowExtra, setTip } from "db-diagram";
 import type { RowRenderer } from "db-diagram";
 import type { Types } from "./types.ts";
