@@ -77,10 +77,12 @@ cat <<EEE
   🐙 GitHub: $(git ls-remote --get-url origin | awk '{\$1=\$1};1' | tr -d '\\n' | sed -E 's/git@github\\.com:([^/]+)\\/(.+)\\.git/https:\\/\\/github.com\\/\\1\\/\\2/g')
 
   dev  (vite dev server)        : http://localhost:5173
+  pwa_dev (the PWA, pwa/)       : http://localhost:5174
   prod (node server.ts, ./dist) : http://localhost:\${PORT:-3000}
 
   published (GitHub Pages)      : https://stopsopa.github.io/databases/
     the web component, one file : https://stopsopa.github.io/databases/cdn/db-diagram.js
+    the PWA, install it there   : https://stopsopa.github.io/databases/pwa/
     pipeline                    : .github/workflows/pages.yml (every push to main)
 
   skills:                         skills/dbdiagram-vanilla/  skills/dbdiagram-react/
@@ -105,17 +107,21 @@ set -e
 set -e
 export NODE_OPTIONS=""
 
+# the web component in one file: build/db-diagram.js
+./node_modules/.bin/vite build --config vite.wc.config.ts
+
+# = xx hardlink. cdn/: its files = their originals again (the build above replaced them).
+# pwa/src/: what the PWA takes from the rest of the repository. Before the typecheck: the PWA needs them
+node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore
+
 # typecheck
 ./node_modules/.bin/tsc -b
 
 # the static pages: dist/
 ./node_modules/.bin/vite build "\${@}"
 
-# the web component in one file: build/db-diagram.js
-./node_modules/.bin/vite build --config vite.wc.config.ts
-
-# cdn/: its files = their originals again (the build above replaced them), = xx hardlink
-node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore
+# the PWA: dist/pwa/ (after the pages: their build empties dist/)
+./node_modules/.bin/vite build --config pwa/vite.config.ts
 
 # cdn/ is published with the pages: https://stopsopa.github.io/databases/cdn/
 rm -rf dist/cdn
@@ -145,6 +151,53 @@ cd "${ctx.configDir}"
 node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore "\${@}"
 `,
       description: `make the files of cdn/ hardlinks of their originals in build/ again, stale copies replaced. Pairs in hardlinks.md  [bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore]`,
+    },
+    [`pwa_dev`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+
+# what pwa/src/ takes from the rest of the repository (hardlinks.md)
+node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore > /dev/null
+
+./node_modules/.bin/vite --config pwa/vite.config.ts "\${@}"
+`,
+      description: `the PWA (pwa/): vite dev server with HMR, http://localhost:5174. Runs "hardlink" first (needs build/db-diagram.js: run "build" once after cloning). Extra arguments are passed to vite`,
+    },
+    [`pwa_build`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+
+node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore > /dev/null
+
+./node_modules/.bin/tsc -p pwa/tsconfig.json
+
+./node_modules/.bin/vite build --config pwa/vite.config.ts "\${@}"
+
+cat <<EEE
+
+  ${GREEN}dist/pwa/ is ready${RESET} - serve it with: xx pwa_preview
+
+EEE
+`,
+      description: `the PWA alone: typecheck and build to ./dist/pwa ("build" does it too, with everything else)`,
+    },
+    [`pwa_preview`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+./node_modules/.bin/vite preview --config pwa/vite.config.ts "\${@}"
+`,
+      description: `serves the built PWA (./dist/pwa, run "pwa_build" first), http://localhost:4174: the one Chrome offers to install, with the service worker`,
+    },
+    [`pwa_test`]: {
+      command: `
+set -e
+export NODE_OPTIONS=""
+node pwa/test/smoke.ts
+`,
+      description: `smoke test of the PWA in headless Chrome (pwa/test/smoke.ts): the example project created, drawn with its extension, saved, watched. Env var CHROME: path of the browser`,
     },
     [`type`]: {
       command: `

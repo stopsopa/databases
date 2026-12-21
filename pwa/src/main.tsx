@@ -1,0 +1,25 @@
+/**
+ * The entry of the app (the PWA): a tool keeping database diagrams as JSON files in directories of the disk.
+ * See ../../PWA.md for the whole picture, ./App.tsx for the screens.
+ */
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+
+// importing it registers <db-diagram>
+import * as component from "./wc/index.ts";
+import App from "./App.tsx";
+
+// What the files a project brings (view.ts) get when they import "db-diagram": public/db-diagram.js reads it
+// from here, so they work with the same instance of the component as the app. Before anything is rendered
+(globalThis as unknown as { __dbDiagram: unknown }).__dbDiagram = component;
+
+// starting with no network (public/sw.js). Not in the dev server: it would cache the modules of Vite
+if (import.meta.env.PROD && "serviceWorker" in navigator) {
+  navigator.serviceWorker.register("./sw.js").catch(() => undefined);
+}
+
+createRoot(document.getElementById("root")!).render(
+  <StrictMode>
+    <App />
+  </StrictMode>,
+);

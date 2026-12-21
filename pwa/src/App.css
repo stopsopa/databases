@@ -1,0 +1,365 @@
+/*
+  The css of the pages of the app. Controls (buttons, inputs, checkboxes) are the ones of the gcp-css skill
+  (./gcp/gcp-css.css, inside of class "gcp-css"): here is only the layout around them. The diagram is a shadow
+  root, nothing of this reaches it (its css: `extension.css` of a project).
+*/
+
+html,
+body,
+#root {
+  height: 100%;
+  margin: 0;
+}
+
+body {
+  font-family:
+    system-ui,
+    -apple-system,
+    "Segoe UI",
+    Roboto,
+    sans-serif;
+  color: #202124;
+  background: #fff;
+}
+
+.app-error,
+.app-info {
+  margin: 12px 0;
+  padding: 10px 14px;
+  border-radius: 6px;
+  font-size: 14px;
+}
+
+.app-error {
+  background: #fce8e6;
+  color: #a50e0e;
+}
+
+ul.app-error {
+  padding-left: 32px;
+}
+
+.app-info {
+  background: #e8f0fe;
+  color: #174ea6;
+}
+
+.app-message {
+  max-width: 560px;
+  margin: 15vh auto 0;
+  padding: 0 24px;
+  line-height: 1.5;
+}
+
+.app-message-title {
+  margin: 0 0 8px;
+  font-size: 24px;
+}
+
+/* ---- dashboard */
+
+.dash,
+.form {
+  max-width: 860px;
+  margin: 0 auto;
+  padding: 32px 24px 64px;
+  line-height: 1.5;
+}
+
+.dash-header h1,
+.form h1 {
+  margin: 0;
+  font-size: 28px;
+}
+
+.dash-header p {
+  margin: 4px 0 0;
+  color: #5f6368;
+}
+
+.dash section {
+  margin-top: 36px;
+}
+
+.dash h2 {
+  margin: 0 0 8px;
+  font-size: 18px;
+}
+
+.dash-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.dash-empty {
+  color: #5f6368;
+}
+
+.dash-cards {
+  display: grid;
+  gap: 12px;
+  margin: 12px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.dash-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 12px;
+  padding: 14px 16px;
+  border: 1px solid #dadce0;
+  border-left: 8px solid;
+  border-radius: 8px;
+}
+
+.dash-card-text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dash-card-text strong {
+  font-size: 17px;
+}
+
+.dash-card-dir,
+.dash-card-status {
+  font-size: 13px;
+  color: #5f6368;
+}
+
+.dash-card-status.bad {
+  color: #a50e0e;
+}
+
+.dash-card-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+  font-size: 14px;
+}
+
+/* ---- the form of a project */
+
+.form-lead,
+.form-hint {
+  color: #5f6368;
+  font-size: 14px;
+}
+
+.form fieldset {
+  margin: 24px 0 0;
+  padding: 8px 20px 20px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+}
+
+.form legend {
+  padding: 0 8px;
+  font-weight: 600;
+}
+
+.form-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 16px;
+}
+
+.form-label {
+  width: 56px;
+  font-size: 14px;
+  color: #5f6368;
+}
+
+.form-colors {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.form-color {
+  width: 26px;
+  height: 26px;
+  padding: 0;
+  border: 2px solid #fff;
+  border-radius: 50%;
+  outline: 1px solid #dadce0;
+  cursor: pointer;
+}
+
+.form-color.on {
+  outline: 2px solid #202124;
+}
+
+.form-colors input[type="color"] {
+  width: 34px;
+  height: 30px;
+  margin-left: 6px;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.form-radios {
+  display: flex;
+  gap: 20px;
+}
+
+.form-radios > span {
+  display: flex;
+  align-items: center;
+}
+
+.form-file {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  margin-top: 16px;
+}
+
+.form-file .input-wrapper {
+  flex: 1 1 320px;
+  min-width: 0;
+}
+
+.form-file .checkbox-wrapper {
+  align-self: center;
+}
+
+.form-buttons {
+  display: flex;
+  gap: 12px;
+  margin-top: 24px;
+}
+
+/* ---- an open project: the header, then the diagram in everything what is left */
+
+.view {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+}
+
+.view-header {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: none;
+  padding: 6px 12px 6px 0;
+  border-bottom: 4px solid;
+  background: #fff;
+}
+
+.view-name {
+  align-self: stretch;
+  display: flex;
+  align-items: center;
+  margin: -6px 0;
+  padding: 0 20px;
+  max-width: 40vw;
+  font-size: 20px;
+  font-weight: 700;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.view-tool {
+  color: #5f6368;
+  font-size: 13px;
+}
+
+.view-buttons {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-left: auto;
+}
+
+.view-separator {
+  width: 1px;
+  height: 24px;
+  margin: 0 6px;
+  background: #dadce0;
+}
+
+/* a save button: a dot, the name of the document, its state under the name */
+.view-header button.view-save {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  align-items: center;
+  column-gap: 6px;
+  line-height: 1.15;
+  text-align: left;
+}
+
+.view-save small {
+  grid-column: 2;
+  font-size: 10px;
+  font-weight: 400;
+  opacity: 0.85;
+  text-transform: none;
+  letter-spacing: 0;
+}
+
+.view-save-dot {
+  grid-row: 1 / span 2;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #34a853;
+}
+
+.view-save.dirty .view-save-dot {
+  background: #fbbc04;
+}
+
+.view-save.bad .view-save-dot {
+  background: #ea4335;
+}
+
+.view-bars {
+  flex: none;
+}
+
+.view-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 8px 16px;
+  font-size: 14px;
+  border-bottom: 1px solid #dadce0;
+}
+
+.view-bar.warn {
+  background: #fef7e0;
+}
+
+.view-bar.bad {
+  background: #fce8e6;
+  color: #a50e0e;
+}
+
+.view-diagram {
+  flex: 1 1 0;
+  min-height: 0;
+  position: relative;
+}
+
+.view-diagram > db-diagram {
+  position: absolute;
+  inset: 0;
+}

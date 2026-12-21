@@ -1,0 +1,289 @@
+/**
+ * Smoke test of the PWA in a real, headless Chrome: xx pwa_test
+ *
+ * Starts the dev server of the app (pwa/vite.config.ts) and Chrome, and drives the page through the DevTools
+ * protocol, with no package for it. The one thing which can't be automated is the dialog picking a directory,
+ * so the project lives in the private file system of the browser (OPFS): the same kind of handle, the same
+ * code of the app from there on. What is checked is listed at the bottom, one line per check.
+ *
+ *   CHROME=/path/to/chrome   another browser binary (default: Google Chrome of macOS, then the usual linux names)
+ *   SHOT=/path/shot.png      also saves a screenshot of the open project
+ */
+/* eslint-disable @typescript-eslint/no-explicit-any -- messages of the DevTools protocol */
+import { spawn } from "node:child_process";
+import fs from "node:fs";
+import os from "node:os";
+import path from "node:path";
+import { createServer } from "vite";
+
+const CANDIDATES = [
+  process.env.CHROME,
+  "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+  "/usr/bin/google-chrome",
+  "/usr/bin/chromium-browser",
+  "/usr/bin/chromium",
+];
+
+const chromePath = CANDIDATES.find((candidate) => candidate && fs.existsSync(candidate));
+if (!chromePath) throw new Error("smoke.ts error: Chrome was not found, give its path in the env var CHROME");
+
+const sleep = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
+
+const server = await createServer({
+  configFile: path.join(import.meta.dirname, "../vite.config.ts"),
+  server: { port: 5199, strictPort: false },
+  logLevel: "error",
+});
+await server.listen();
+const address = server.httpServer!.address() as { port: number };
+const base = `http://localhost:${address.port}/`;
+
+const profile = fs.mkdtempSync(path.join(os.tmpdir(), "dbdiagram-smoke-"));
+const chrome = spawn(
+  chromePath,
+  [
+    "--headless=new",
+    "--remote-debugging-port=0",
+    `--user-data-dir=${profile}`,
+    "--window-size=1300,800",
+    "about:blank",
+  ],
+  { stdio: ["ignore", "ignore", "pipe"] },
+);
+
+let failed = 0;
+
+try {
+  // Chrome prints the address of the protocol on stderr
+  const endpoint = await new Promise<string>((resolve, reject) => {
+    let text = "";
+    chrome.stderr.on("data", (chunk) => {
+      text += chunk;
+      const found = /DevTools listening on (ws:\/\/\S+)/.exec(text);
+      if (found) resolve(found[1]);
+    });
+    setTimeout(() => reject(new Error("smoke.ts error: Chrome didn't start in 15 s")), 15_000);
+  });
+
+  const socket = new WebSocket(endpoint);
+  await new Promise((resolve, reject) => {
+    socket.onopen = resolve;
+    socket.onerror = reject;
+  });
+
+  let last = 0;
+  const waiting = new Map<number, { resolve: (value: any) => void; reject: (e: Error) => void }>();
+  const errors: string[] = [];
+  socket.onmessage = (event) => {
+    const data = JSON.parse(String(event.data));
+    if (data.method === "Runtime.exceptionThrown")
+      errors.push(JSON.stringify(data.params.exceptionDetails).slice(0, 500));
+    const entry = waiting.get(data.id);
+    if (!entry) return;
+    waiting.delete(data.id);
+    if (data.error) entry.reject(new Error(data.error.message));
+    else entry.resolve(data.result);
+  };
+  const send = (method: string, params: object = {}, sessionId?: string) =>
+    new Promise<any>((resolve, reject) => {
+      const id = ++last;
+      waiting.set(id, { resolve, reject });
+      socket.send(JSON.stringify({ id, method, params, sessionId }));
+    });
+
+  const { targetId } = await send("Target.createTarget", { url: base });
+  const { sessionId } = await send("Target.attachToTarget", { targetId, flatten: true });
+  await send("Runtime.enable", {}, sessionId);
+  await send("Page.enable", {}, sessionId);
+
+  // runs the body of an async function in the page, returns what it returns
+  const page = async (body: string) => {
+    const result = await send(
+      "Runtime.evaluate",
+      { expression: `(async () => { ${body} })()`, awaitPromise: true, returnByValue: true },
+      sessionId,
+    );
+    if (result.exceptionDetails) {
+      throw new Error(result.exceptionDetails.exception?.description ?? result.exceptionDetails.text);
+    }
+    return result.result.value;
+  };
+
+  const until = async (what: string, body: string, timeout = 8000) => {
+    const end = Date.now() + timeout;
+    for (;;) {
+      const value = await page(body).catch(() => undefined);
+      if (value) return value;
+      if (Date.now() > end) throw new Error(`timeout waiting for: ${what}`);
+      await sleep(100);
+    }
+  };
+
+  const check = async (what: string, work: () => Promise<unknown>) => {
+    try {
+      await work();
+      console.log(`  ok    ${what}`);
+    } catch (e) {
+      failed += 1;
+      console.log(`  FAIL  ${what}\n        ${(e as Error).message}`);
+    }
+  };
+
+  // helpers living in the page
+  const HELPERS = `
+    const dir = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("example", { create: true });
+    const fsx = await import("/src/fs.ts");
+    const read = async (path) => fsx.readText(await dir(), path);
+    const write = async (path, text) => fsx.writeText(await dir(), path, text);
+    const diagram = () => document.querySelector("db-diagram");
+    const header = () => document.querySelector(".view-header").textContent;
+  `;
+
+  await until("the dashboard", `return !!document.querySelector(".dash")`);
+
+  await check("the dashboard starts with no projects", async () => {
+    await until("the empty list", `return !!document.querySelector(".dash-empty")`);
+  });
+
+  await check("the example is written to a directory and becomes a project", async () => {
+    await page(`${HELPERS}
+      const { writeExample } = await import("/src/example.ts");
+      const { parseConfig } = await import("/src/config.ts");
+      const { addProject } = await import("/src/store.ts");
+      const config = parseConfig(await writeExample(await dir()));
+      if (!config.ok) throw new Error(config.issues.join("; "));
+      const project = await addProject(await dir(), config.value.name, config.value.color);
+      history.pushState(null, "", "?p=" + project.id);
+      dispatchEvent(new PopStateEvent("popstate"));
+    `);
+    await until("the diagram", `return !!document.querySelector("db-diagram")`);
+  });
+
+  await check("the header shows the name of the project and its save buttons", async () => {
+    await until(
+      "name + buttons",
+      `${HELPERS} return header().includes("Example: colors of columns") && document.querySelectorAll(".view-save").length === 3`,
+    );
+  });
+
+  await check("the tables of schema.json are drawn", async () => {
+    await until("2 tables", `${HELPERS} return diagram().schemas?.tables.length === 2`);
+  });
+
+  await check("view.ts was transpiled to view.js next to it, with no types left", async () => {
+    await until(
+      "view.js",
+      `${HELPERS} const text = await read("extension/view.js");
+       return !!text && text.startsWith("// Generated from view.ts") && !text.includes("RowRenderer") && text.includes('from "db-diagram"')`,
+    );
+    await until("types.js", `${HELPERS} return (await read("extension/types.js")) !== undefined`);
+  });
+
+  await check("the extension draws: a color picker in every row, styled by theme.css", async () => {
+    await until(
+      "7 pickers",
+      `${HELPERS} const pickers = diagram().shadowRoot.querySelectorAll(".color-picker");
+       return pickers.length === 7 && getComputedStyle(pickers[0]).borderRadius === "50%"`,
+    );
+  });
+
+  if (process.env.SHOT) {
+    const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+    fs.writeFileSync(process.env.SHOT, Buffer.from(data, "base64"));
+  }
+
+  await check("a file changed on the disk shows in the diagram at once", async () => {
+    await page(`${HELPERS}
+      const schema = JSON.parse(await read("data/schema.json"));
+      schema.tables.push({ name: "from_disk", columns: [{ name: "id", type: "int", primaryKey: true }] });
+      await write("data/schema.json", JSON.stringify(schema, null, 2));
+    `);
+    await until("3 tables", `${HELPERS} return diagram().schemas.tables.length === 3`);
+  });
+
+  await check('a change of a document saved "auto" is written to its file', async () => {
+    await page(`${HELPERS}
+      const positions = JSON.parse(await read("data/positions.json"));
+      positions.tables.users.x = 77;
+      // what the diagram does when a table is dropped: the event of the document
+      diagram().positions = positions;
+      diagram().dispatchEvent(new CustomEvent("positions", { detail: positions }));
+    `);
+    await until(
+      "positions.json",
+      `${HELPERS} return JSON.parse(await read("data/positions.json")).tables.users.x === 77`,
+    );
+  });
+
+  await check('a change of a document saved "manual" waits for its button', async () => {
+    await page(`${HELPERS}
+      window.__meta = await read("data/meta.json");
+      const picker = diagram().shadowRoot.querySelector(".color-picker");
+      picker.value = "#00ff00";
+      picker.dispatchEvent(new Event("change"));
+    `);
+    await until("the dirty mark", `return !!document.querySelector(".view-save.dirty")`);
+    await sleep(700);
+    const same = await page(`${HELPERS} return (await read("data/meta.json")) === window.__meta`);
+    if (!same) throw new Error("meta.json was written without the button");
+  });
+
+  await check("a conflict: the file changes on the disk while the document is not saved", async () => {
+    await page(`${HELPERS} await write("data/meta.json", JSON.stringify({ version: 1, tables: {} }, null, 2));`);
+    await until(
+      "the conflict bar",
+      `return document.querySelector(".view-bars").textContent.includes("was changed on the disk")`,
+    );
+    await page(`[...document.querySelectorAll(".view-bar button")].find((b) => b.textContent === "Keep mine").click()`);
+  });
+
+  await check('"Save all" writes it', async () => {
+    await page(
+      `[...document.querySelectorAll(".view-buttons button")].find((b) => b.textContent === "Save all").click()`,
+    );
+    await until("meta.json", `${HELPERS} return (await read("data/meta.json")).includes("#00ff00")`);
+    await until("nothing dirty", `return !document.querySelector(".view-save.dirty")`);
+  });
+
+  await check("a change of view.ts loads the extension again", async () => {
+    await page(`${HELPERS}
+      const text = await read("extension/view.ts");
+      await write("extension/view.ts", text.replace('class: "color-picker"', 'class: "color-picker reloaded"'));
+    `);
+    await until(
+      "the new rows",
+      `${HELPERS} return diagram().shadowRoot.querySelectorAll(".color-picker.reloaded").length > 0`,
+    );
+  });
+
+  await check("a broken view.ts is reported, the diagram stays", async () => {
+    await page(`${HELPERS} await write("extension/view.ts", "export const renderRow = (;");`);
+    await until(
+      "the error bar",
+      `return document.querySelector(".view-bars").textContent.includes("Extension: extension/view.ts")`,
+    );
+    await until("the diagram", `${HELPERS} return diagram().schemas.tables.length === 3`);
+  });
+
+  await check("the project is remembered: on the dashboard after a reload", async () => {
+    await send("Page.navigate", { url: base }, sessionId);
+    await until(
+      "the card",
+      `return document.querySelector(".dash-card")?.textContent.includes("Example: colors of columns")`,
+    );
+  });
+
+  await check("no error was thrown in the page", async () => {
+    if (errors.length) throw new Error(errors.join("\n        "));
+  });
+
+  socket.close();
+} finally {
+  chrome.kill();
+  await server.close();
+  await sleep(200);
+  fs.rmSync(profile, { recursive: true, force: true });
+}
+
+console.log(failed ? `\n  ${failed} failed\n` : "\n  all good\n");
+process.exit(failed ? 1 : 0);

@@ -3,6 +3,7 @@ name: pages
 # Builds the site (home page + demos + cdn/) and publishes it to GitHub Pages:
 #   https://stopsopa.github.io/databases/
 #   https://stopsopa.github.io/databases/cdn/db-diagram.js   (the web component in one file)
+#   https://stopsopa.github.io/databases/pwa/                (the PWA, installed from there)
 #
 # The same steps as "xx build".
 #
@@ -34,7 +35,8 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
 
-      # typecheck + the pages to dist/ + the web component in one file to build/db-diagram.js
+      # the web component in one file to build/db-diagram.js, the hardlinks (hardlinks.md: cdn/ and what the PWA
+      # takes into pwa/src/), typecheck, the pages to dist/, the PWA to dist/pwa/
       - run: pnpm build
 
       # cdn/: every file of it is a hardlink of its original (pairs in hardlinks.md). The directory is not

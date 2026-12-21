@@ -19,3 +19,9 @@ vite.config.*
 /src/demo/gcp/
 /src/demo/popover/
 /src/demo/queryparams/
+/pwa/src/wc/
+/pwa/src/gcp/
+/pwa/src/popover/
+/pwa/src/queryparams/
+/pwa/public/sw.js
+/pwa/public/db-diagram.js

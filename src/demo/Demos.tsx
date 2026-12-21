@@ -364,6 +364,12 @@ function List(props: { home: string; missing?: string }) {
     <main className="demos">
       <h1>DbDiagram</h1>
       <p className="demos-lead">Demos of the component drawing a relational database from JSON.</p>
+      {/* the PWA (pwa/, a build of its own, see "The app (PWA)" in CONTEXT.md). In "xx dev" this link doesn't
+          lead to it: the app has its own dev server, "xx pwa_dev" */}
+      <p className="demos-lead">
+        Or use it as a tool: <a href="pwa/">the DbDiagram app</a> (Chrome) keeps diagrams as JSON files in directories
+        of your disk and can be installed.
+      </p>
       {/* the markup of the gcp-css skill: one wrapper for one checkbox, the label right after the input */}
       <div className="demos-filter gcp-css">
         {KINDS.map((kind) => (

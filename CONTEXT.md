@@ -55,6 +55,10 @@ Repository: https://github.com/stopsopa/databases
   both on 2026-12-12): nothing is left out, but no repeated examples, short starter schemas, tables and
   bullets instead of prose. A skill added to or removed from `skills/`: also `SKILLS` in
   `src/demo/install/Install.tsx` and the README.
+- **The app in `pwa/` is a consumer of `src/wc/`, with copies kept by `hardlinks.md`.** See "The app (PWA)".
+  A file added to, removed from or renamed in `src/wc/` gets its row in `hardlinks.md` in the same piece of
+  work, and a runtime export added to `src/wc/index.ts` gets its line in `pwa/public/db-diagram.js`. Never edit
+  anything under `pwa/src/wc/`, `gcp/`, `popover/`, `queryparams/`: they are the same files as their originals.
 - **Components of the user's skills are used, not rewritten.** In `src/wc/`: tooltips = `popover-vanilla-tooltip`,
   the modal dialog = `popover-vanilla-modal-dialog`, the growing textarea = `textarea-resize`, dropdown menus =
   native `popovertarget` + `popover.css`. Never write an own replacement of one of them (the user rejected that
@@ -114,6 +118,8 @@ dist/                 output of the build, ignored by git: static pages, served 
 build/                output of vite.wc.config.ts, ignored by git: db-diagram.js, the original of cdn/db-diagram.js
 cdn/                  files a page loads straight from GitHub Pages: hardlinks of their originals (hardlinks.md),
                       ignored by git, copied to dist/cdn/ by the build. See "Release"
+pwa/                  the app: an installable PWA, a project of its own inside. See "The app (PWA)", PWA.md
+PWA.md                the plan and the design of the app
 skills/               dbdiagram-vanilla/, dbdiagram-react/: SKILL.md of each, how to use the component elsewhere
 bash/hardlink/        hardlink.ts of the hardlink skill, copied as it is
 README.md             short: what the project is, the link to the published demos, how to load it
@@ -126,13 +132,15 @@ vite.config.ts        Vite config: base "./", the list of pages of the build (DE
                       `server.watch.ignored`: `__linked/` (symlinks to other repositories, the watcher would
                       crawl them all and make the dev server slow), `build/`, `cdn/`. Keep it
 vite.wc.config.ts     the second build: src/wc/ alone as one file, build/db-diagram.js
+pwa/vite.config.ts    the third build: the app, root pwa/, to dist/pwa/
 xx.ts                 menu of project commands (xx tool)
 prettier.config.ts    Prettier config
 .prettierignore       what Prettier skips
 eslint.config.js      ESLint config
-tsconfig.json         only references the two below
+tsconfig.json         only references the two below and pwa/tsconfig.json
 tsconfig.app.json     browser code: include ["src"] without src/demo/*/howto, DOM lib, types vite/client
-tsconfig.node.json    node code: include ["vite.config.ts", "vite.wc.config.ts", "server.ts", "api.ts"], types node
+tsconfig.node.json    node code: include ["vite.config.ts", "vite.wc.config.ts", "pwa/vite.config.ts",
+                      "pwa/test/smoke.ts", "server.ts", "api.ts"], types node
 ```
 
 ## Application
@@ -568,6 +576,62 @@ On a static host there is no `/api` (GitHub Pages answers 404): `loadDocuments()
 changes live as long as the page. The status line of the demo says which of the two it is. So what is in `data/`
 when `xx build` runs is what the published demos show.
 
+## The app (PWA)
+
+`pwa/`: the component as a tool, an installable PWA for Chrome / Edge. A project is a directory of the disk
+holding the JSON files of a diagram, the app reads, edits and saves them in place (File System Access API) and
+remembers the projects. Published at https://stopsopa.github.io/databases/pwa/ and installed from there. The
+whole design, the screens and `project.json`: `PWA.md`. For a user: `pwa/example/README.md`.
+
+It is a project of its own inside of the repository (the user asked for it on 2026-12-21: everything in `pwa/`,
+what it needs from the rest linked with `hardlink.ts`):
+
+```
+pwa/index.html         the page: the import map (first in <head>, keep it there), the manifest
+pwa/vite.config.ts     root pwa/, static files pwa/public/, output dist/pwa/, dev port 5174, preview 4174
+pwa/tsconfig.json      include ["src"]: a separate typecheck, referenced by the tsconfig.json of the root
+pwa/public/            manifest.webmanifest, icons, db-diagram.js (the shim, below), sw.js (network first)
+pwa/src/               the app, React. Every file starts with a comment explaining it
+pwa/src/wc/ gcp/ popover/ queryparams/     HARDLINKS of src/wc/, src/demo/gcp/..., not in git
+pwa/example/           the example project: README.md, project.json, data/, extension/
+pwa/test/smoke.ts      the smoke test, headless Chrome through the DevTools protocol, no package
+```
+
+- **Hardlinks.** `hardlinks.md` has a row for every file of `src/wc/` and of the three skills the pages use
+  (`gcp-css`, `popover-react-tooltip`, `queryparams-react`). The copies are ignored by git (`--gitignore`), by
+  Prettier and by ESLint (the originals are checked). `xx hardlink`, `xx build`, `xx pwa_dev`, `xx pwa_build` and
+  `pnpm build` create them. All pairs are validated together, so `build/db-diagram.js` has to exist: after
+  cloning run `xx build` once. That is why the build order is: `vite.wc.config.ts`, hardlinks, `tsc -b`, the
+  pages, the PWA (the pages empty `dist/`, the PWA goes to `dist/pwa/` after).
+- **Why a separate tsconfig:** `pwa/src/wc/` and `src/wc/` in one program would declare `<db-diagram>` twice.
+- **`project.json`** (`pwa/src/config.ts`: type, validator, the format in its top comment) is the whole setup of
+  a project, in the root of its directory, every path relative to it and only downwards (`pathIssue()` of
+  `fs.ts`). The browser keeps only the list: IndexedDB, `store.ts` (id, the handle, copies of name and color).
+- **Documents** (`documents.ts`, `Session`): save mode per document (`auto`: 300 ms after a change, `manual`:
+  the button), one queue for everything touching the disk, watching = `FileSystemObserver` + focus + every 2 s,
+  all leading to one check comparing the text of each file with what the app last read or wrote. Conflicts and
+  invalid files are states of a document (`DocState`), drawn as bars by `ProjectView.tsx`.
+- **The extension** (`extension.ts`): `types` / `view` / `css` of `project.json`. A `.ts` is transpiled with
+  `sucrase` (the one npm package added for the app, a lazy chunk) to a `.js` next to it, `view.js` is imported
+  from a blob. It imports the component by the bare name `"db-diagram"`: the import map of `pwa/index.html`
+  points it to `pwa/public/db-diagram.js`, a shim re-exporting `globalThis.__dbDiagram`, which `main.tsx` sets to
+  the module `src/wc/index.ts`. The shim lists the runtime exports by hand: keep it in step with `index.ts`.
+  A change of an extension file replaces the `<db-diagram>` element (created by hand in `ProjectView.tsx`, not
+  rendered by React, for that reason).
+- **The address is the state** (`queryparams-react`): `p` the open project, `e=1` its form. A directory picked
+  but not a project yet is React state (a handle can't be in an address).
+- **Controls**: `gcp-css` (imported by `App.tsx`; the note "imported once by Demos.tsx" in that file is about
+  the demo pages, the app is another page). Tooltips: `interestfor` + `popover="hint" data-popover`, class
+  `gcp-tooltip`. No `title`.
+- **The example** is bundled into the app as texts (`example.ts`, `import.meta.glob` with `?raw`): the dashboard
+  writes it to a directory, the form uses its extension files as templates. A change of how the app works with
+  a project changes `pwa/example/` and its README in the same piece of work.
+- **The test**: `xx pwa_test`. The dialog picking a directory can't be automated, so the test puts the example
+  in the private file system of the browser (OPFS, the same kind of handle) and goes on from there through the
+  modules of the app (`import("/src/...")` in the page). A new feature of the app gets a check there.
+- In `xx dev` (the dev server of the demos) the link "the DbDiagram app" of the home page doesn't lead to the
+  app: it has its own dev server, `xx pwa_dev`. In the build it does (`dist/pwa/`).
+
 ## Commands (xx)
 
 `xx.ts` in the root is the menu of commands, committed and shared. A human types `xx` (menu) or `xx <name>`.
@@ -580,22 +644,26 @@ XX="${XX_BIN/#\~/$HOME}"
 FILE="$("$XX" "<name>" < /dev/null)" && /bin/bash "$FILE"
 ```
 
-| Command       | What it runs                                                                                      | Notes                                                                                                                  |
-| ------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
-| `help`        | prints link to GitHub and local urls                                                              |                                                                                                                        |
-| `dev`         | `vite`                                                                                            | dev server with HMR, http://localhost:5173                                                                             |
-| `build`       | `tsc -b`, `vite build`, `vite build --config vite.wc.config.ts`, `hardlink`, `cp -R cdn dist/cdn` | typecheck, static pages in `./dist` + `dist/cdn/db-diagram.js`, ready for any static host. What the pipeline publishes |
-| `hardlink`    | `node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore`                 | the files of `cdn/` linked to their originals again, see "Release"                                                     |
-| `type`        | `tsc -b`                                                                                          | typecheck only (both tsconfigs, `noEmit`), extra arguments go to tsc (`--watch`)                                       |
-| `prod`        | `node server.ts`                                                                                  | serves `./dist` + the api, doesn't build: run `build` first                                                            |
-| `style:check` | `prettier --config prettier.config.ts --check .`                                                  |                                                                                                                        |
-| `style:fix`   | `prettier --config prettier.config.ts --write .`                                                  |                                                                                                                        |
-| `style:list`  | `prettier --config prettier.config.ts --list-different .`                                         |                                                                                                                        |
+| Command       | What it runs                                                                                               | Notes                                                                                                                  |
+| ------------- | ---------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `help`        | prints link to GitHub and local urls                                                                       |                                                                                                                        |
+| `dev`         | `vite`                                                                                                     | dev server with HMR, http://localhost:5173                                                                             |
+| `build`       | `vite build --config vite.wc.config.ts`, `hardlink`, `tsc -b`, `vite build`, the PWA, `cp -R cdn dist/cdn` | typecheck, static pages in `./dist` + `dist/cdn/db-diagram.js`, ready for any static host. What the pipeline publishes |
+| `hardlink`    | `node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore`                          | the files of `cdn/` linked to their originals again, see "Release"                                                     |
+| `pwa_dev`     | hardlinks, `vite --config pwa/vite.config.ts`                                                              | dev server of the app, http://localhost:5174                                                                           |
+| `pwa_build`   | hardlinks, `tsc -p pwa/tsconfig.json`, `vite build --config pwa/vite.config.ts`                            | the app alone to `./dist/pwa`                                                                                          |
+| `pwa_preview` | `vite preview --config pwa/vite.config.ts`                                                                 | serves `./dist/pwa`, http://localhost:4174: the one Chrome offers to install                                           |
+| `pwa_test`    | `node pwa/test/smoke.ts`                                                                                   | smoke test of the app in headless Chrome                                                                               |
+| `type`        | `tsc -b`                                                                                                   | typecheck only (both tsconfigs, `noEmit`), extra arguments go to tsc (`--watch`)                                       |
+| `prod`        | `node server.ts`                                                                                           | serves `./dist` + the api, doesn't build: run `build` first                                                            |
+| `style:check` | `prettier --config prettier.config.ts --check .`                                                           |                                                                                                                        |
+| `style:fix`   | `prettier --config prettier.config.ts --write .`                                                           |                                                                                                                        |
+| `style:list`  | `prettier --config prettier.config.ts --list-different .`                                                  |                                                                                                                        |
 
 `dev` and `build` pass extra arguments to Vite (`xx dev --port 4000`).
 
 `package.json` scripts (`dev`, `build`, `lint`, `preview`) are what the scaffold came with (`build` = the
-typecheck and the two Vite builds, without `cdn/`: the pipeline runs it and then the remaining two steps itself).
+steps of `xx build` without copying `cdn/`: the pipeline runs it and then links and copies `cdn/` itself).
 `xx` is the primary interface; ESLint is reachable only as `pnpm lint`, it is not registered in `xx`.
 
 When adding a new way of doing something in the project (test, deploy, generate...), register it in `xx.ts`.
@@ -605,7 +673,7 @@ keep the list of commands a flat literal object, escape bash variables as `\${x}
 ## Release (GitHub Pages, `cdn/`)
 
 Every push to `main` is published by `.github/workflows/pages.yml` (Settings, Pages, Source: "GitHub Actions",
-already set) to https://stopsopa.github.io/databases/: the home page, the demos and `cdn/`. The pipeline runs
+already set) to https://stopsopa.github.io/databases/: the home page, the demos, `cdn/` and the app (`pwa/`). The pipeline runs
 the steps of `xx build` one by one: `pnpm install --frozen-lockfile`, `pnpm build`, the hardlinks, `cp -R cdn
 dist/cdn`, upload of `dist/`. Node 24, pnpm from `packageManager` of `package.json`. There are no tests to run
 before it yet.

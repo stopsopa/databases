@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <!--
+      Has to stay the first thing which loads code. A project can bring files extending the diagram (view.ts,
+      see example/README.md). They are written like any code using the component:
+        import { defaultRenderRow } from "db-diagram";
+      and are loaded from the disk at runtime, so the name is resolved here: public/db-diagram.js gives them
+      the same instance of the component the app itself runs (src/main.tsx).
+    -->
+    <script type="importmap">
+      { "imports": { "db-diagram": "./db-diagram.js" } }
+    </script>
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="manifest" href="/manifest.webmanifest" />
+    <meta name="theme-color" content="#1a73e8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>DbDiagram</title>
+  </head>
+  <body>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

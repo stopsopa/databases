@@ -12,6 +12,15 @@ It is a web component with no framework inside, and a thin React wrapper of it, 
 
 Every demo there has a "How to build it" tab with the full code of that example, from scratch.
 
+## The app
+
+**https://stopsopa.github.io/databases/pwa/** (Chrome / Edge)
+
+The component as a tool, installable as an app: a project is a directory of your disk with the JSON files of
+a diagram, the app reads, edits and saves them in place and remembers the projects. A project can extend the
+diagram with TypeScript files of its own. How: [pwa/example/README.md](pwa/example/README.md), the plan and the
+design: [PWA.md](PWA.md).
+
 ## In short
 
 A plain html page, nothing to install:

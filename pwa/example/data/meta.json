@@ -1,0 +1,13 @@
+{
+  "version": 1,
+  "tables": {
+    "users": {
+      "columns": {
+        "email": {
+          "note": { "type": "text", "note": "Personal data: never show it in logs" },
+          "data": { "color": "#ff8800" }
+        }
+      }
+    }
+  }
+}

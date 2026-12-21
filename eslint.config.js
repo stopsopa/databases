@@ -19,6 +19,12 @@ export default defineConfig([
     "src/demo/ace/ace-web-component.js",
     "src/demo/queryparams",
     "src/demo/*/howto",
+    // the PWA: what is hardlinked there from the directories above (hardlinks.md), its static files, and
+    // the example project (files of the user's directory, their import of "db-diagram" doesn't resolve here)
+    "pwa/src/wc",
+    "pwa/src/queryparams",
+    "pwa/public",
+    "pwa/example",
   ]),
   {
     files: ["**/*.{ts,tsx}"],

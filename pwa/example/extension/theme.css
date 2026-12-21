@@ -1,0 +1,38 @@
+/*
+  The css of the diagram of this project. The diagram is a shadow root: the css of the page doesn't reach it,
+  this file does (the app gives it to the property `css`). Classes and variables of the diagram: db-diagram.css
+  of the component, https://github.com/stopsopa/databases/blob/main/src/wc/db-diagram.css
+*/
+
+/* what view.ts adds to a row */
+.color-picker {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  padding: 0;
+  border: 1px solid var(--dbd-line);
+  border-radius: 50%;
+  background: none;
+  cursor: pointer;
+  overflow: hidden;
+}
+.color-picker::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.color-picker::-webkit-color-swatch {
+  border: 0;
+  border-radius: 50%;
+}
+/* no color yet: a rainbow instead of the white the input would show */
+.color-picker.unset::-webkit-color-swatch {
+  background: conic-gradient(#f33, #fc0, #3c3, #0cc, #36f, #c3f, #f33) !important;
+}
+.color-clear {
+  padding: 0 2px;
+  border: 0;
+  background: none;
+  color: var(--dbd-text);
+  font-size: 14px;
+  line-height: 1;
+  cursor: pointer;
+}
