@@ -251,6 +251,11 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
 - A column has `default` (optional, any of string, number, boolean, null), independent from `nullable`.
   `parseDefault()` / `formatDefault()` in `edit.ts` translate between it and the text typed in the UI.
 - The order of `columns` in the schema is the order in the table, the grip on the left of a column drags it.
+- A table dragged to a border of the viewport, or beyond it, makes the canvas move after it (the user asked for
+  it on 2026-12-21): `follow()` in `startTableDrag()` of `db-diagram.ts`, a `requestAnimationFrame` loop living
+  as long as the drag (the canvas has to move also when the pointer stands still). `EDGE_ZONE` pixels of the
+  screen from a border it starts, the deeper the faster, up to `EDGE_SPEED` pixels a second. `where()` takes
+  the move of the canvas since the grab into account.
 - "Schema", "Positions", "Meta" of the toolbar (`json.ts`, the user asked for it on 2026-12-21): the document
   as it is now, as JSON in a textarea of a modal dialog, to read, copy and change by hand. "Apply" (ctrl / cmd +
   Enter) validates it: not a JSON or not a valid document = said under the textarea, nothing changes, the

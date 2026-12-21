@@ -60,7 +60,8 @@
  * Type parameter: DbDiagramElement<T>, T describes the three documents and with them `extra` (schema) and `data`
  * (metadata) of tables and columns, see ./types.ts.
  *
- * In the UI: drag a header to move a table, drag the background (or scroll) to move the canvas, ctrl/cmd +
+ * In the UI: drag a header to move a table (dragged to a border of the viewport, the canvas moves after it),
+ * drag the background (or scroll) to move the canvas, ctrl/cmd +
  * scroll to zoom, double click a name, a type or a default value to edit it, drag the dot on the right of
  * a column onto another column to create a relation, click a line to select it (Delete removes it), drag
  * a line to lead it through a point (ctrl / cmd / alt + click a point removes it; with straight lines, variant
@@ -127,6 +128,10 @@ const DRAG_THRESHOLD = 3;
 // straight lines: a point being moved snaps when it is that many pixels of the screen from where one of its
 // lines is vertical or horizontal
 const SNAP_DISTANCE = 8;
+// a table dragged to a border of the viewport: the canvas starts to move when the pointer is that many pixels
+// of the screen from the border, the further (also beyond the border) the faster, up to EDGE_SPEED pixels a second
+const EDGE_ZONE = 32;
+const EDGE_SPEED = 1200;
 
 const same = (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b);
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value));
@@ -711,24 +716,56 @@ export class DbDiagramElement<T extends DiagramTypes = DiagramTypes> extends HTM
     if (e.button !== 0 || isControl(e.target)) return;
 
     const start = this.resolved[name];
-    const zoom = this.view.zoom;
+    const from = this.view;
+    const zoom = from.zoom;
     const sx = e.clientX;
     const sy = e.clientY;
     let moved = false;
+    let pointer: PointerEvent = e;
+    let frame = 0;
+    let time = 0;
 
+    // the canvas may have moved under the pointer since the table was grabbed (see `follow` below)
     const where = (ev: PointerEvent): Point => ({
-      x: Math.round(start.x + (ev.clientX - sx) / zoom),
-      y: Math.round(start.y + (ev.clientY - sy) / zoom),
+      x: Math.round(start.x + (ev.clientX - sx - (this.view.x - from.x)) / zoom),
+      y: Math.round(start.y + (ev.clientY - sy - (this.view.y - from.y)) / zoom),
     });
+
+    // how fast the canvas moves along one axis: 0 inside of the viewport, growing in the zone next to a border
+    const push = (at: number, low: number, high: number) => {
+      const depth = Math.max(low + EDGE_ZONE - at, 0) - Math.max(at - (high - EDGE_ZONE), 0);
+      return clamp(depth / EDGE_ZONE, -1, 1) * EDGE_SPEED;
+    };
+
+    // the table dragged to a border of the viewport (or beyond it): the viewport moves after the table, also
+    // when the pointer stands still, that is why it runs in frames and not in pointermove
+    const follow = (now: number) => {
+      frame = requestAnimationFrame(follow);
+      const seconds = Math.min((now - time) / 1000, 0.1);
+      time = now;
+      const rect = this.dom.viewport.getBoundingClientRect();
+      const dx = push(pointer.clientX, rect.left, rect.right) * seconds;
+      const dy = push(pointer.clientY, rect.top, rect.bottom) * seconds;
+      if (dx === 0 && dy === 0) return;
+      this.view = { ...this.view, x: this.view.x + dx, y: this.view.y + dy };
+      this.drag = { name, at: where(pointer) };
+      this.update();
+    };
 
     track(
       (ev) => {
         if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < DRAG_THRESHOLD) return;
+        if (!moved) {
+          time = performance.now();
+          frame = requestAnimationFrame(follow);
+        }
         moved = true;
+        pointer = ev;
         this.drag = { name, at: where(ev) };
         this.update();
       },
       (ev) => {
+        cancelAnimationFrame(frame);
         this.drag = null;
         if (!moved) return this.update();
         const to = where(ev);
