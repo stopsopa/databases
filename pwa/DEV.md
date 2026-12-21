@@ -7,7 +7,7 @@ Checked with the smoke test, which passes in Brave with the API on:
 `CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser" CHROME_ARGS="--enable-features=FileSystemAccessAPI" xx pwa_test`.
 Picking a real directory and installing were not tried in Brave. Firefox and Safari: no.
 
-The design: [../PWA.md](../PWA.md). For an agent: "The app (PWA)" in [../CONTEXT.md](../CONTEXT.md).
+The design: [../PWA.md](../PWA.md). For an agent: [CONTEXT.md](CONTEXT.md).
 
 ## Day to day: a tab, nothing to install
 

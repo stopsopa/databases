@@ -1,7 +1,7 @@
 # The DbDiagram app (PWA)
 
 The plan of the app and what was built from it. Everything is in [`pwa/`](pwa/). For an agent working on it:
-"The app (PWA)" in [CONTEXT.md](CONTEXT.md). For a user: [pwa/example-extension/README.md](pwa/example-extension/README.md).
+[pwa/CONTEXT.md](pwa/CONTEXT.md). For a user: [pwa/example-extension/README.md](pwa/example-extension/README.md).
 
 ## What it is
 

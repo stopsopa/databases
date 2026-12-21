@@ -1,0 +1,191 @@
+# CONTEXT of the app (PWA)
+
+Everything an AI agent needs to work on the app in this directory. The rest of the repository (the component
+itself, the demos, the commands, formatting): [../CONTEXT.md](../CONTEXT.md), its rules apply here too.
+
+Other documents, don't repeat them here: [../PWA.md](../PWA.md) (the design: screens, `project.json`, decisions),
+[DEV.md](DEV.md) (for the human: day to day work, installing, release, browsers),
+[example-extension/README.md](example-extension/README.md) and [example-plain/README.md](example-plain/README.md)
+(for a user of the app).
+
+## What it is
+
+The component `<db-diagram>` as a tool: an installable PWA for Chrome / Edge (Brave after turning on
+`brave://flags/#file-system-access-api`). A project is a directory of the disk holding the JSON files of
+a diagram. The app reads, edits and saves them in place (File System Access API), watches them, and remembers
+the projects. A project can extend the diagram with files of its own (types, view, css).
+Published at https://stopsopa.github.io/databases/pwa/ by every push to `main`, installed from there.
+
+## Rules
+
+- **Keep this file up to date**, the same way as `../CONTEXT.md`: a change of the app which makes something
+  here stale is finished with this file changed.
+- **Everything of the app is in `pwa/`** (the user asked for it on 2026-12-21). What it needs from the rest of
+  the repository is linked into `pwa/src/` by `../hardlinks.md`, never imported with `../../`.
+- **Never edit under `pwa/src/wc/`, `gcp/`, `popover/`, `queryparams/`**: hardlinks, the same files as
+  `src/wc/`, `src/demo/gcp/`, `src/demo/popover/`, `src/demo/queryparams/`. Edit the originals. They are ignored
+  by git, Prettier and ESLint here (the originals are checked).
+- **`src/wc/` is not changed for the app.** The app is a consumer of the component, like the demos. Something
+  the app needs from the component is a feature of the component: built there, by its rules.
+- **A file added to, removed from or renamed in `src/wc/`** gets its row in `../hardlinks.md`. **A runtime export
+  added to `src/wc/index.ts`** gets its line in `public/db-diagram.js`.
+- **A change of how the app works with a project** changes both example directories, their READMEs, `../PWA.md`
+  and the smoke test in the same piece of work.
+- **A new feature gets a check in `test/smoke.ts`.**
+- **Controls**: the `gcp-css` skill (inside of class `gcp-css`). **Hints**: the `popover-react-tooltip` skill
+  (`interestfor` + `popover="hint" data-popover`, class `gcp-tooltip`). No `title`.
+- **Commands of the app are registered in `../xx.ts` with the prefix `pwa_`** (the user asked for it on
+  2026-12-21), and listed by `pwa_help`.
+
+## Layout
+
+```
+index.html             the page: the import map (first in <head>, keep it there), the manifest
+vite.config.ts         root pwa/, static files pwa/public/, output ../dist/pwa/, dev port 5174, preview 4174
+tsconfig.json          include ["src"]: a typecheck of its own, referenced by ../tsconfig.json
+public/
+  manifest.webmanifest start_url and scope "./": the installed app is pwa/ only
+  icon.svg, icon-192.png, icon-512.png     the pngs were rendered once from the svg (headless Chrome)
+  db-diagram.js        the shim: what "db-diagram" resolves to for the files of an extension
+  sw.js                the service worker: network first, cache only with no network. Registered in the build only
+src/
+  main.tsx             the entry: the component on globalThis for the shim, the service worker, <App />
+  App.tsx, App.css     which screen is shown (the address), adding a directory, guessConfig()
+  Dashboard.tsx        the list of projects, the examples, how to install
+  ProjectForm.tsx      create / edit: every field of project.json
+  ProjectView.tsx      the header (name, save buttons), the bars, the <db-diagram> element
+  config.ts            project.json: type, validator, defaults, STARTER_SCHEMA, pretty()
+  fs.ts                the disk: handles, paths (pathIssue()), permissions, pickers
+  store.ts             the list of projects in IndexedDB
+  documents.ts         Session: the three documents, save modes, watching, conflicts
+  extension.ts         transpile, load
+  example.ts           EXAMPLES: the two example directories bundled as texts
+  wc/ gcp/ popover/ queryparams/     hardlinks, see the rules
+example-plain/         an example project: project.json and data/ only
+example-extension/     an example project with extension/ (types.ts, view.ts, theme.css)
+test/smoke.ts          the smoke test
+CONTEXT.md, DEV.md     this file, the same for the human
+```
+
+Every file of `src/` starts with a comment explaining it: read that before the code.
+
+## Commands
+
+| Command          | What                                                                                  |
+| ---------------- | ------------------------------------------------------------------------------------- |
+| `xx pwa_help`    | prints the addresses (dev, preview, published) and the commands                       |
+| `xx pwa_dev`     | hardlinks, then the dev server, http://localhost:5174. A tab is enough, no installing |
+| `xx pwa_build`   | hardlinks, `tsc -p pwa/tsconfig.json`, build to `dist/pwa/`                           |
+| `xx pwa_preview` | serves `dist/pwa/`, http://localhost:4174: the one Chrome offers to install           |
+| `xx pwa_test`    | `node pwa/test/smoke.ts`. Env vars: `CHROME`, `CHROME_ARGS`, `SHOT`                   |
+
+How an agent calls `xx`: "Commands (xx)" of `../CONTEXT.md`. Checks before finishing: `tsc -b`, `eslint pwa`,
+Prettier (`xx style:fix`), `xx pwa_test`.
+
+## Build and release
+
+- The third build of the repository. Order in `xx build` and in `pnpm build` (the pipeline runs the second):
+  `vite.wc.config.ts` (makes `build/db-diagram.js`), hardlinks, `tsc -b`, the pages (`vite build`, it EMPTIES
+  `dist/`), the PWA to `dist/pwa/`. So running `vite build` of the pages alone removes `dist/pwa/`: build the
+  PWA again after it.
+- All pairs of `hardlinks.md` are validated together, so `build/db-diagram.js` has to exist before any link is
+  made: after cloning `xx build` once.
+- Release = push to `main` (`.github/workflows/pages.yml`). No version, nothing else.
+- Everything is relative (`base: "./"`, `start_url: "./"`, the import map `./db-diagram.js`, `./sw.js`): it
+  works under `/databases/pwa/` with no configuration. Never an absolute address in `src/`. In `index.html`
+  files of `public/` are written `/icon.svg`: Vite rewrites those to relative ones.
+- **Why a tsconfig of its own:** `pwa/src/wc/` and `src/wc/` in one program would declare `<db-diagram>` twice.
+- The warning of the build about `:interest-source` comes from `popover.css` of a skill (the minifier doesn't
+  know the selector, the rule is kept). Harmless, the build of the pages prints it too.
+
+## How it works
+
+- **`project.json`** (`config.ts`, the format in its top comment) is the whole setup of a project, in the root of
+  its directory: name, color, variant, for each document its file and save mode, the extension. Every path is
+  relative to it and only downwards (`pathIssue()` of `fs.ts`: a page has access to the picked directory and
+  nothing above). The browser keeps only the list: IndexedDB `dbdiagram-app`, `store.ts` (id, the handle, copies
+  of name and color for the card). The list is per origin: dev, preview and published each have their own.
+- **Permission**: `access(dir, ask)` of `fs.ts`. Asking needs a click, so "Open" of a card asks, and
+  `<Opened>` of `App.tsx` shows "Give access" when a project is reached by its address.
+- **Screens** (`App.tsx`), the address is the state (`queryparams-react`): nothing = dashboard, `p=<id>` the
+  project, `p=<id>&e=1` its form. A directory picked but not a project yet is React state (`draft`): a handle
+  can't be in an address.
+- **Adding a directory**: known → opened; valid `project.json` → added; otherwise the form, pre-filled by
+  `guessConfig()` (the JSON files of the root and one level down, recognised by `readFiles()` of `wc/io.ts`).
+  Saving the form writes `project.json`, and `STARTER_SCHEMA` when the file of the schema doesn't exist.
+- **Documents** (`documents.ts`, class `Session`, no React in it):
+  - save mode per document: `auto` = written 300 ms after the last change, `manual` = dirty until `save()` /
+    `saveAll()`;
+  - everything touching the disk goes through one queue (`run()`): a read never sees the middle of a write of
+    the app. Keep new disk work of a session in it;
+  - watching = `FileSystemObserver` + focus of the window + every 2 s, all calling one `check()`: each file is
+    read and its TEXT compared with what the app last read or wrote (`seen`), so its own writes are not changes;
+  - a file changed outside: document clean → `hooks.onDocument()` gives it to the diagram; dirty + manual →
+    `conflict` (`takeDisk()` / `keepMine()`); dirty + auto → the app wins; not a JSON → `invalid`, the last good
+    one stays;
+  - other watched files (`project.json`, the extension) are only reported: `hooks.onFiles(paths)`;
+  - `docs` is replaced, not mutated, on every change of state, then `hooks.onState()`: `ProjectView` redraws.
+- **The project view** (`ProjectView.tsx`): the `<db-diagram>` element is created by hand in `mount()`, not
+  rendered by React, because a change of an extension file replaces it with a new one (given
+  `session.current()`: nothing not saved is lost, the history of undo is). Renderers and css are set before the
+  documents. Each document goes through the property and the event of the same name (`CHANNEL`). `live`
+  (session + element) is state, not a ref: ESLint (`react-hooks/refs`) refuses refs read in render.
+  `project.json` changed outside: the whole effect runs again (`reload`), asked first when something is dirty.
+- **The extension** (`extension.ts`): `types` / `view` / `css` of `project.json`.
+  - a `.ts` is transpiled with `sucrase` (`transforms: ["typescript"]`, `disableESTransforms`: only the types
+    go; the one npm package added for the app, a lazy chunk) to a `.js` NEXT TO IT, written only when it would
+    differ, with a first line saying it is generated;
+  - `view.js` is imported from a blob url. It imports the component by the bare name `"db-diagram"`: the import
+    map of `index.html` points it to `public/db-diagram.js`, a shim re-exporting `globalThis.__dbDiagram`, which
+    `main.tsx` sets to the module `wc/index.ts`. So the extension works with the same instance of the component
+    as the app (one registration of the element, the same WeakMaps of `row.ts`);
+  - a blob can't import relatively: the view is one file at runtime (`import type` is removed, so it is fine);
+  - `loadExtension()` never throws: problems are `errors`, shown as bars, the diagram runs with what loaded.
+- **The examples** (`example.ts`): `EXAMPLES.plain` = `example-plain/`, `EXAMPLES.extension` =
+  `example-extension/`, bundled as texts with `import.meta.glob(..., { query: "?raw", ... })`. The options of
+  a glob have to be a literal object, not a constant. Left out of the bundle: `*.js` of the extension (generated
+  when the directory itself is opened as a project, which the user does) and `wc/`. The dashboard writes one to
+  a directory (`writeExample()`, refuses a directory with a `project.json`), the form uses the extension files
+  as templates (`template()`).
+- **The hover menu of `example-extension/`**: the buttons of the color of a row are not in the row but in the
+  menu shown next to a hovered row, after "write a note" (the user asked for it on 2026-12-21). Done by its
+  `theme.css` alone: it overrides the offsets of that menu from `db-diagram.css` (compact variant), so a change
+  of the menu in the component is repeated in that file.
+
+## The smoke test
+
+`test/smoke.ts`: node starts the dev server (Vite's `createServer`) and a headless Chrome, and drives the page
+through the DevTools protocol over a WebSocket, with no package.
+
+- The dialog picking a directory can't be automated. The test puts a project in the private file system of the
+  browser (OPFS, `navigator.storage.getDirectory()`): the same kind of handle, permission always granted. From
+  there it uses the modules of the app in the page (`await import("/src/example.ts")`): that works only with the
+  dev server, not with the build.
+- `check(what, work)` is one line of the report, `until(what, body)` polls the page, `page(body)` runs the body
+  of an async function there. `HELPERS` gives `read()`, `write()`, `diagram()` inside of the page.
+- A real hover: `Input.dispatchMouseEvent` (used for the menu of a row).
+- `SHOT=/abs/path.png` saves a screenshot of the open project (delete it after looking, don't commit it).
+- Brave: `CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
+CHROME_ARGS="--enable-features=FileSystemAccessAPI"`.
+- Not covered, only by hand: the real directory picker, "Pick..." of the form, installing, a restart of the
+  installed app.
+
+## Things found out the hard way
+
+- Vite in dev puts its client script before the import map. Chrome 133+ accepts an import map added later, so
+  it works; in the build the map is first.
+- `tsc` needs `"DOM.AsyncIterable"` in `lib` for `directory.entries()`. `showDirectoryPicker`,
+  `showOpenFilePicker`, `queryPermission`, `requestPermission` and `FileSystemObserver` are not in the types of
+  TypeScript: typed by hand in `fs.ts` / `documents.ts`.
+- Chrome writes a file through a swap file (`name.crswap`) next to it: seen for a moment in a project directory,
+  not a file of the app.
+- The environment of the agent may have `NODE_OPTIONS` attaching a debugger: prefix commands with
+  `NODE_OPTIONS=`.
+- In `xx dev` (the dev server of the demos) the link "Open the app" of the home page doesn't lead to the app:
+  it has its own dev server. In the build it does.
+
+## Not done, on purpose
+
+- Runtime imports between files of an extension (would need the service worker serving the directory).
+- Opening a `.json` from Finder in the app (`file_handlers` of the manifest).
+- More than one diagram in a directory.

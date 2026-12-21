@@ -582,64 +582,21 @@ when `xx build` runs is what the published demos show.
 ## The app (PWA)
 
 `pwa/`: the component as a tool, an installable PWA for Chrome / Edge. A project is a directory of the disk
-holding the JSON files of a diagram, the app reads, edits and saves them in place (File System Access API) and
-remembers the projects. Published at https://stopsopa.github.io/databases/pwa/ and installed from there. The
-whole design, the screens and `project.json`: `PWA.md`. For a user: `pwa/example-extension/README.md`. How to work on it day to day
-and how it is released: `pwa/DEV.md`.
+holding the JSON files of a diagram, the app reads, edits and saves them in place and remembers the projects.
+Published at https://stopsopa.github.io/databases/pwa/ and installed from there. A project of its own inside of
+the repository: own `vite.config.ts`, `tsconfig.json`, `index.html`, built to `dist/pwa/`.
 
-It is a project of its own inside of the repository (the user asked for it on 2026-12-21: everything in `pwa/`,
-what it needs from the rest linked with `hardlink.ts`):
+**Everything about working on it is in `pwa/CONTEXT.md`: read it before touching `pwa/`, and keep it up to date
+the way this file is kept** (the user asked for it on 2026-12-21: the knowledge about the app gathered there).
+The design: `PWA.md`. For the human: `pwa/DEV.md`.
 
-```
-pwa/index.html         the page: the import map (first in <head>, keep it there), the manifest
-pwa/vite.config.ts     root pwa/, static files pwa/public/, output dist/pwa/, dev port 5174, preview 4174
-pwa/tsconfig.json      include ["src"]: a separate typecheck, referenced by the tsconfig.json of the root
-pwa/public/            manifest.webmanifest, icons, db-diagram.js (the shim, below), sw.js (network first)
-pwa/src/               the app, React. Every file starts with a comment explaining it
-pwa/src/wc/ gcp/ popover/ queryparams/     HARDLINKS of src/wc/, src/demo/gcp/..., not in git
-pwa/example-plain/     an example project with no extension: README.md, project.json, data/
-pwa/example-extension/           an example project with an extension: the same + extension/ (types, view, css)
-pwa/test/smoke.ts      the smoke test, headless Chrome through the DevTools protocol, no package
-```
+What concerns the rest of the repository:
 
-- **Hardlinks.** `hardlinks.md` has a row for every file of `src/wc/` and of the three skills the pages use
-  (`gcp-css`, `popover-react-tooltip`, `queryparams-react`). The copies are ignored by git (`--gitignore`), by
-  Prettier and by ESLint (the originals are checked). `xx hardlink`, `xx build`, `xx pwa_dev`, `xx pwa_build` and
-  `pnpm build` create them. All pairs are validated together, so `build/db-diagram.js` has to exist: after
-  cloning run `xx build` once. That is why the build order is: `vite.wc.config.ts`, hardlinks, `tsc -b`, the
-  pages, the PWA (the pages empty `dist/`, the PWA goes to `dist/pwa/` after).
-- **Why a separate tsconfig:** `pwa/src/wc/` and `src/wc/` in one program would declare `<db-diagram>` twice.
-- **`project.json`** (`pwa/src/config.ts`: type, validator, the format in its top comment) is the whole setup of
-  a project, in the root of its directory, every path relative to it and only downwards (`pathIssue()` of
-  `fs.ts`). The browser keeps only the list: IndexedDB, `store.ts` (id, the handle, copies of name and color).
-- **Documents** (`documents.ts`, `Session`): save mode per document (`auto`: 300 ms after a change, `manual`:
-  the button), one queue for everything touching the disk, watching = `FileSystemObserver` + focus + every 2 s,
-  all leading to one check comparing the text of each file with what the app last read or wrote. Conflicts and
-  invalid files are states of a document (`DocState`), drawn as bars by `ProjectView.tsx`.
-- **The extension** (`extension.ts`): `types` / `view` / `css` of `project.json`. A `.ts` is transpiled with
-  `sucrase` (the one npm package added for the app, a lazy chunk) to a `.js` next to it, `view.js` is imported
-  from a blob. It imports the component by the bare name `"db-diagram"`: the import map of `pwa/index.html`
-  points it to `pwa/public/db-diagram.js`, a shim re-exporting `globalThis.__dbDiagram`, which `main.tsx` sets to
-  the module `src/wc/index.ts`. The shim lists the runtime exports by hand: keep it in step with `index.ts`.
-  A change of an extension file replaces the `<db-diagram>` element (created by hand in `ProjectView.tsx`, not
-  rendered by React, for that reason).
-- **The address is the state** (`queryparams-react`): `p` the open project, `e=1` its form. A directory picked
-  but not a project yet is React state (a handle can't be in an address).
-- **Controls**: `gcp-css` (imported by `App.tsx`; the note "imported once by Demos.tsx" in that file is about
-  the demo pages, the app is another page). Tooltips: `interestfor` + `popover="hint" data-popover`, class
-  `gcp-tooltip`. No `title`.
-- **The examples** (`EXAMPLES` of `example.ts`: `plain` = `pwa/example-plain/`, `extension` = `pwa/example-extension/`)
-  are bundled into the app as texts (`import.meta.glob` with `?raw`, its options have to be a literal): the
-  dashboard writes one to a directory, the form uses the extension files of `pwa/example-extension/` as templates.
-  A change of how the app works with a project changes both directories and their READMEs in the same piece of
-  work. In `pwa/example-extension/` the buttons of the color of a row are moved to the hover menu of the row by its
-  `theme.css` alone (the user asked for it on 2026-12-21: not in the row, next to "write a note"): it overrides
-  the offsets of that menu from `db-diagram.css`, so a change of the menu there is repeated in that file.
-- **The test**: `xx pwa_test`. The dialog picking a directory can't be automated, so the test puts the example
-  in the private file system of the browser (OPFS, the same kind of handle) and goes on from there through the
-  modules of the app (`import("/src/...")` in the page). A new feature of the app gets a check there.
-- In `xx dev` (the dev server of the demos) the link "Open the app" of the tab "The app (PWA)" doesn't lead to the
-  app: it has its own dev server, `xx pwa_dev`. In the build it does (`dist/pwa/`).
+- `hardlinks.md` links every file of `src/wc/` (and of three skills of `src/demo/`) into `pwa/src/`: a file
+  added to, removed from or renamed in `src/wc/` gets its row there, a runtime export added to `src/wc/index.ts`
+  gets its line in `pwa/public/db-diagram.js`.
+- The build order (`xx build`, `pnpm build`): `vite.wc.config.ts`, hardlinks, `tsc -b`, the pages, the PWA.
+- The home page has the tab "The app (PWA)" (`src/demo/pwa/Pwa.tsx`) linking to it.
 
 ## Commands (xx)
 
