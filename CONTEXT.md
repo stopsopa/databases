@@ -581,7 +581,8 @@ when `xx build` runs is what the published demos show.
 `pwa/`: the component as a tool, an installable PWA for Chrome / Edge. A project is a directory of the disk
 holding the JSON files of a diagram, the app reads, edits and saves them in place (File System Access API) and
 remembers the projects. Published at https://stopsopa.github.io/databases/pwa/ and installed from there. The
-whole design, the screens and `project.json`: `PWA.md`. For a user: `pwa/example/README.md`.
+whole design, the screens and `project.json`: `PWA.md`. For a user: `pwa/example/README.md`. How to work on it day to day
+and how it is released: `pwa/DEV.md`.
 
 It is a project of its own inside of the repository (the user asked for it on 2026-12-21: everything in `pwa/`,
 what it needs from the rest linked with `hardlink.ts`):
@@ -650,6 +651,7 @@ FILE="$("$XX" "<name>" < /dev/null)" && /bin/bash "$FILE"
 | `dev`         | `vite`                                                                                                     | dev server with HMR, http://localhost:5173                                                                             |
 | `build`       | `vite build --config vite.wc.config.ts`, `hardlink`, `tsc -b`, `vite build`, the PWA, `cp -R cdn dist/cdn` | typecheck, static pages in `./dist` + `dist/cdn/db-diagram.js`, ready for any static host. What the pipeline publishes |
 | `hardlink`    | `node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore`                          | the files of `cdn/` linked to their originals again, see "Release"                                                     |
+| `pwa_help`    | prints the addresses of the app (dev, preview, published) and its commands                                 |                                                                                                                        |
 | `pwa_dev`     | hardlinks, `vite --config pwa/vite.config.ts`                                                              | dev server of the app, http://localhost:5174                                                                           |
 | `pwa_build`   | hardlinks, `tsc -p pwa/tsconfig.json`, `vite build --config pwa/vite.config.ts`                            | the app alone to `./dist/pwa`                                                                                          |
 | `pwa_preview` | `vite preview --config pwa/vite.config.ts`                                                                 | serves `./dist/pwa`, http://localhost:4174: the one Chrome offers to install                                           |

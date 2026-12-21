@@ -152,6 +152,29 @@ node bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore 
 `,
       description: `make the files of cdn/ hardlinks of their originals in build/ again, stale copies replaced. Pairs in hardlinks.md  [bash/hardlink/hardlink.ts hardlinks.md --aggressive --gitignore .gitignore]`,
     },
+    [`pwa_help`]: {
+      command: `
+set -e
+
+cat <<EEE
+
+  The PWA (pwa/), how to work on it: pwa/DEV.md
+
+  xx pwa_dev      dev server, a normal tab is enough  : http://localhost:5174
+  xx pwa_preview  the built one, the one to install   : http://localhost:4174   (xx pwa_build first)
+  published (every push to main), installed from here : https://stopsopa.github.io/databases/pwa/
+
+  xx pwa_build    typecheck + build to ./dist/pwa
+  xx pwa_test     smoke test in headless Chrome
+
+  Each of the three addresses keeps its own list of projects.
+
+EEE
+`,
+      description: `the PWA: its addresses (dev, preview, published) and its commands`,
+      source: false,
+      confirm: false,
+    },
     [`pwa_dev`]: {
       command: `
 set -e
