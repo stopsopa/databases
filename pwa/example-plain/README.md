@@ -2,7 +2,7 @@
 
 The smallest project there is: the three JSON files of a diagram and a `project.json` saying where they are.
 No extension: the diagram is drawn and edited the way the component does it by itself. The other example,
-[../example/](../example/), adds types and a view of its own.
+[../example-extension/](../example-extension/), adds types and a view of its own.
 
 ## Get it into the app
 
@@ -46,4 +46,4 @@ Replace `data/schema.json` with yours (or draw it in the app), change `name` and
 `meta.json` can be deleted: the app creates them when a table is moved and when a note is written.
 
 To extend the diagram later, add `extension` to `project.json`: the form of the project has "Create from
-template" for each of its files, and [../example/README.md](../example/README.md) explains them.
+template" for each of its files, and [../example-extension/README.md](../example-extension/README.md) explains them.

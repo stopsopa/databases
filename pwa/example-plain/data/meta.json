@@ -3,7 +3,18 @@
   "tables": {
     "posts": {
       "columns": {
-        "published_at": { "note": { "type": "text", "note": "Empty while the post is a draft" } }
+        "id": {
+          "note": {
+            "type": "markdown",
+            "note": "kjkjkjkk"
+          }
+        },
+        "published_at": {
+          "note": {
+            "type": "text",
+            "note": "Empty while the post is a draft"
+          }
+        }
       }
     }
   }

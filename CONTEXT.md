@@ -584,7 +584,7 @@ when `xx build` runs is what the published demos show.
 `pwa/`: the component as a tool, an installable PWA for Chrome / Edge. A project is a directory of the disk
 holding the JSON files of a diagram, the app reads, edits and saves them in place (File System Access API) and
 remembers the projects. Published at https://stopsopa.github.io/databases/pwa/ and installed from there. The
-whole design, the screens and `project.json`: `PWA.md`. For a user: `pwa/example/README.md`. How to work on it day to day
+whole design, the screens and `project.json`: `PWA.md`. For a user: `pwa/example-extension/README.md`. How to work on it day to day
 and how it is released: `pwa/DEV.md`.
 
 It is a project of its own inside of the repository (the user asked for it on 2026-12-21: everything in `pwa/`,
@@ -598,7 +598,7 @@ pwa/public/            manifest.webmanifest, icons, db-diagram.js (the shim, bel
 pwa/src/               the app, React. Every file starts with a comment explaining it
 pwa/src/wc/ gcp/ popover/ queryparams/     HARDLINKS of src/wc/, src/demo/gcp/..., not in git
 pwa/example-plain/     an example project with no extension: README.md, project.json, data/
-pwa/example/           an example project with an extension: the same + extension/ (types, view, css)
+pwa/example-extension/           an example project with an extension: the same + extension/ (types, view, css)
 pwa/test/smoke.ts      the smoke test, headless Chrome through the DevTools protocol, no package
 ```
 
@@ -628,11 +628,11 @@ pwa/test/smoke.ts      the smoke test, headless Chrome through the DevTools prot
 - **Controls**: `gcp-css` (imported by `App.tsx`; the note "imported once by Demos.tsx" in that file is about
   the demo pages, the app is another page). Tooltips: `interestfor` + `popover="hint" data-popover`, class
   `gcp-tooltip`. No `title`.
-- **The examples** (`EXAMPLES` of `example.ts`: `plain` = `pwa/example-plain/`, `extension` = `pwa/example/`)
+- **The examples** (`EXAMPLES` of `example.ts`: `plain` = `pwa/example-plain/`, `extension` = `pwa/example-extension/`)
   are bundled into the app as texts (`import.meta.glob` with `?raw`, its options have to be a literal): the
-  dashboard writes one to a directory, the form uses the extension files of `pwa/example/` as templates.
+  dashboard writes one to a directory, the form uses the extension files of `pwa/example-extension/` as templates.
   A change of how the app works with a project changes both directories and their READMEs in the same piece of
-  work. In `pwa/example/` the buttons of the color of a row are moved to the hover menu of the row by its
+  work. In `pwa/example-extension/` the buttons of the color of a row are moved to the hover menu of the row by its
   `theme.css` alone (the user asked for it on 2026-12-21: not in the row, next to "write a note"): it overrides
   the offsets of that menu from `db-diagram.css`, so a change of the menu there is repeated in that file.
 - **The test**: `xx pwa_test`. The dialog picking a directory can't be automated, so the test puts the example

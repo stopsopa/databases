@@ -60,7 +60,7 @@ A project is a directory of the disk with a `project.json` in it. Three ways to 
   you pick (for instance a new `~/dbdiagram-example`) and opening it:
   - **the plain one**, [example-plain/](example-plain/): the three JSON files in `data/` and `project.json`,
     nothing else;
-  - **with an extension**, [example/](example/): the same + `extension/types.ts` (a color kept with a column),
+  - **with an extension**, [example-extension/](example-extension/): the same + `extension/types.ts` (a color kept with a column),
     `extension/view.ts` (the button picking it, in the menu of a hovered row) and `extension/theme.css`.
 
   Each has a `README.md` explaining its files, the second one also how to add something of your own.
@@ -69,7 +69,7 @@ A project is a directory of the disk with a `project.json` in it. Three ways to 
   pick it. The form opens with the files it found filled in, "Create the project" writes `project.json`.
 - **An empty directory**: the same button. The form opens with default paths, and a starter schema is created.
 
-Adding `pwa/example/` of the repository itself as a project also works, and is handy for working on the example:
+Adding `pwa/example-extension/` of the repository itself as a project also works, and is handy for working on the example:
 mind that everything you do in the app is then written into the repository (moved tables, colors, and the
 generated `view.js` / `types.js`), and that this directory is what the dashboard hands out as the example.
 

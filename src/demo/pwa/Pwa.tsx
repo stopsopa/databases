@@ -64,8 +64,8 @@ export default function Pwa(props: { home: string }) {
           <a href={`${REPOSITORY}/example-plain`}>The plain one</a>: the three JSON files and <code>project.json</code>
         </li>
         <li>
-          <a href={`${REPOSITORY}/example`}>With an extension</a>: own types, a custom row and css, and a README
-          explaining how to write yours
+          <a href={`${REPOSITORY}/example-extension`}>With an extension</a>: own types, a custom row and css, and a
+          README explaining how to write yours
         </li>
       </ul>
       <p>The dashboard of the app can write each of them to a directory you pick.</p>

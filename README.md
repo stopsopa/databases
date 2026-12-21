@@ -21,7 +21,7 @@ Every demo there has a "How to build it" tab with the full code of that example,
 
 The component as a tool, installable as an app: a project is a directory of your disk with the JSON files of
 a diagram, the app reads, edits and saves them in place and remembers the projects. A project can extend the
-diagram with TypeScript files of its own. How: [pwa/example/README.md](pwa/example/README.md), the plan and the
+diagram with TypeScript files of its own. How: [pwa/example-extension/README.md](pwa/example-extension/README.md), the plan and the
 design: [PWA.md](PWA.md).
 
 ## In short

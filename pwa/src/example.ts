@@ -2,10 +2,10 @@
  * The example projects (real directories next to src/, each with a README.md) bundled into the app as texts:
  *
  *   "plain"       ../example-plain/   the three JSON files and project.json, no extension
- *   "extension"   ../example/         the same + own types, a custom row and css
+ *   "extension"   ../example-extension/         the same + own types, a custom row and css
  *
  *   - the dashboard: writeExample() writes one of them to a directory;
- *   - "Create from template" of the form: template() gives one file of the extension of ../example/.
+ *   - "Create from template" of the form: template() gives one file of the extension of ../example-extension/.
  *
  * Left out: the .js files the app itself generates when such directory is opened as a project, and wc/ (the
  * sources of the component somebody copied there for the types in the editor).
@@ -39,14 +39,14 @@ export const EXAMPLES = {
     title: "With an extension",
     text: "The same kind of project with own types and a custom row: a color kept with every column, picked in the menu of its row.",
     button: "Create the example with an extension in a directory...",
-    url: `${REPOSITORY}/example`,
+    url: `${REPOSITORY}/example-extension`,
     files: files(
-      import.meta.glob(["../example/**/*", "!../example/**/*.js", "!../example/wc/**"], {
+      import.meta.glob(["../example-extension/**/*", "!../example-extension/**/*.js", "!../example-extension/wc/**"], {
         query: "?raw",
         import: "default",
         eager: true,
       }) as Texts,
-      "../example/",
+      "../example-extension/",
     ),
   },
 };

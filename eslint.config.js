@@ -24,7 +24,7 @@ export default defineConfig([
     "pwa/src/wc",
     "pwa/src/queryparams",
     "pwa/public",
-    "pwa/example",
+    "pwa/example-extension",
   ]),
   {
     files: ["**/*.{ts,tsx}"],

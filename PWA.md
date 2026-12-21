@@ -1,7 +1,7 @@
 # The DbDiagram app (PWA)
 
 The plan of the app and what was built from it. Everything is in [`pwa/`](pwa/). For an agent working on it:
-"The app (PWA)" in [CONTEXT.md](CONTEXT.md). For a user: [pwa/example/README.md](pwa/example/README.md).
+"The app (PWA)" in [CONTEXT.md](CONTEXT.md). For a user: [pwa/example-extension/README.md](pwa/example-extension/README.md).
 
 ## What it is
 
@@ -154,7 +154,7 @@ src/
   example.ts           the example bundled as texts
   wc/ gcp/ popover/ queryparams/     hardlinks of files of this repository (hardlinks.md), not in git
 example-plain/         an example project: the JSON files and project.json only, with its README.md
-example/               an example project with an extension (types, view, css), with its README.md
+example-extension/               an example project with an extension (types, view, css), with its README.md
 test/smoke.ts          the smoke test in headless Chrome
 ```
 

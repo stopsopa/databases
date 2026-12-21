@@ -21,7 +21,7 @@ Any of the two:
 
 - On the dashboard press **"Create the example with an extension in a directory..."** and pick an empty directory: the files below
   are written there and the project opens.
-- Or copy this directory (`npx degit stopsopa/databases/pwa/example my-diagram`), press **"Add a directory"** and
+- Or copy this directory (`npx degit stopsopa/databases/pwa/example-extension my-diagram`), press **"Add a directory"** and
   pick it. A directory with a `project.json` is added as it is.
 
 The browser asks to allow reading and writing the directory. Choose "Allow on every visit" and it won't ask again.

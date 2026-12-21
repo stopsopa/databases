@@ -1,6 +1,6 @@
 /**
  * The extension of a project: files of its directory changing how the diagram draws and what it keeps
- * (`extension` of project.json, see ./config.ts and example/README.md).
+ * (`extension` of project.json, see ./config.ts and example-extension/README.md).
  *
  *   types   a .ts file with the types of the project. Only types: nothing of it runs
  *   view    a .ts file exporting any of: renderRow, renderTable, renderNote (the properties of <db-diagram>

@@ -4,8 +4,17 @@
   "color": "#1a73e8",
   "variant": "compact",
   "documents": {
-    "schema": { "file": "data/schema.json", "save": "auto" },
-    "positions": { "file": "data/positions.json", "save": "auto" },
-    "meta": { "file": "data/meta.json", "save": "auto" }
+    "schema": {
+      "file": "data/schema.json",
+      "save": "manual"
+    },
+    "positions": {
+      "file": "data/positions.json",
+      "save": "manual"
+    },
+    "meta": {
+      "file": "data/meta.json",
+      "save": "manual"
+    }
   }
 }
