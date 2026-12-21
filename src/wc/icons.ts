@@ -6,9 +6,13 @@
  *
  * They are decoration (aria-hidden): a button with only an icon in it needs aria-label and a tooltip.
  * A new icon: add its paths to ICONS, drawn in the 24 x 24 box with a 2px stroke like the others.
+ * An icon made of filled shapes (from a set of solid icons): { fill: [paths] } in place of the list, then its
+ * paths are filled with the color of the text and have no stroke.
  */
 
 import { s } from "./dom.ts";
+
+type Shape = string[] | { fill: string[] };
 
 const ICONS = {
   undo: ["M9 14 4 9l5-5", "M4 9h10.5a5.5 5.5 0 0 1 0 11H11"],
@@ -25,19 +29,25 @@ const ICONS = {
   zoom: ["M11 4a7 7 0 1 0 0 14 7 7 0 0 0 0-14Z", "m20 20-4-4"],
   chevron: ["m6 9 6 6 6-6"],
   close: ["M18 6 6 18", "m6 6 12 12"],
-  // PLACEHOLDER (a square with a question mark) until the user picks the icon of "edit as JSON": the buttons
-  // "Schema", "Positions", "Meta" of the toolbar. Replace only these paths
-  edit: [
-    "M6 3h12a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H6a3 3 0 0 1-3-3V6a3 3 0 0 1 3-3Z",
-    "M9.5 9.5a2.5 2.5 0 1 1 3.5 2.3c-.6.3-1 .8-1 1.5v.2",
-    "M12 16.5h.01",
-  ],
+  // a pencil over a sheet: "edit as JSON", the buttons "Schema", "Positions", "Meta" of the toolbar.
+  // bxs:edit of Boxicons Solid (MIT, https://github.com/box-icons/boxicons), picked by the user on 2026-12-21
+  edit: {
+    fill: [
+      "m18.988 2.012l3 3L19.701 7.3l-3-3zM8 16h3l7.287-7.287l-3-3L8 13z",
+      "M19 19H8.158c-.026 0-.053.01-.079.01c-.033 0-.066-.009-.1-.01H5V5h6.847l2-2H5c-1.103 0-2 .896-2 2v14c0 1.104.897 2 2 2h14a2 2 0 0 0 2-2v-8.668l-2 2z",
+    ],
+  },
   pencil: ["M12 20h9", "M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z"],
   // an arrow going around, counterclockwise
   reset: ["M3 12a9 9 0 1 0 3-6.7L3 8", "M3 3v5h5"],
-};
+} satisfies Record<string, Shape>;
 
 export type IconName = keyof typeof ICONS;
+
+const paths = (shape: Shape) =>
+  Array.isArray(shape)
+    ? shape.map((d) => s("path", { d }))
+    : shape.fill.map((d) => s("path", { d, fill: "currentColor", stroke: "none" }));
 
 export function icon(name: IconName): SVGSVGElement {
   return s(
@@ -52,6 +62,6 @@ export function icon(name: IconName): SVGSVGElement {
       "stroke-linejoin": "round",
       "aria-hidden": "true",
     },
-    ...ICONS[name].map((d) => s("path", { d })),
+    ...paths(ICONS[name]),
   );
 }

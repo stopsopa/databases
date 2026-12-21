@@ -256,7 +256,8 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
   Enter) validates it: not a JSON or not a valid document = said under the textarea, nothing changes, the
   dialog stays. A valid one replaces the document as one undoable operation (`applyJson()` of `db-diagram.ts`),
   keeping the documents in step like every operation: a schema takes with it the metadata and the lines of what
-  is gone from it, metadata loses what the schema doesn't have. Their icon (`edit` in `icons.ts`) is a PLACEHOLDER until the user picks one. `renderToolbar()` finds undo / redo by position and zoom as the last
+  is gone from it, metadata loses what the schema doesn't have. Their icon is `edit` in `icons.ts`: `bxs:edit`, picked by the user, a filled icon
+  (`{ fill: [...] }`, the others are drawn with a stroke). `renderToolbar()` finds undo / redo by position and zoom as the last
   button: a button added to the toolbar goes between them.
 - "Save" and "Load" (`io.ts`): what is saved is named by `generateName()` (default: time of saving +
   `_default_project_name`): one combined JSON `<name>.json`, a zip `<name>.zip` with `<name>/schema.json`... in
