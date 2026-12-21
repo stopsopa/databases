@@ -217,6 +217,8 @@ ul.app-error {
 .form-radios > span {
   display: flex;
   align-items: center;
+  /* the gap gcp-css gives between a radio and its label is of its grid: here each pair is in a span of its own */
+  gap: 8px;
 }
 
 .form-file {
