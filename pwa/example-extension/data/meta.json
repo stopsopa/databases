@@ -4,8 +4,20 @@
     "users": {
       "columns": {
         "email": {
-          "note": { "type": "text", "note": "Personal data: never show it in logs" },
-          "data": { "color": "#ff8800" }
+          "note": {
+            "type": "text",
+            "note": "Personal data: never show it in logs"
+          }
+        }
+      }
+    },
+    "orders": {
+      "columns": {
+        "created_at": {
+          "note": {
+            "type": "markdown",
+            "note": "fdasfdsa"
+          }
         }
       }
     }

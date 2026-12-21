@@ -4,107 +4,93 @@
   of the component, https://github.com/stopsopa/databases/blob/main/src/wc/db-diagram.css
 */
 
-/* ---- what view.ts adds to a row: the picker of its color and the button removing the color */
+/* ---- what view.ts adds to a row: the button of its color, and the palette it opens (.dbd-colors, the one of
+        the component, with its look) */
 
-.color-picker {
+.color-holder {
+  position: relative;
+  display: flex;
   flex: none;
-  width: 16px;
-  height: 16px;
+}
+
+.color-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 18px;
+  height: 18px;
   padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+/* the dot: the color of the row, a rainbow when it has none */
+.color-button::before {
+  content: "";
+  width: 11px;
+  height: 11px;
   border: 1px solid var(--dbd-line);
   border-radius: 50%;
-  background: none;
-  cursor: pointer;
-  overflow: hidden;
-}
-.color-picker::-webkit-color-swatch-wrapper {
-  padding: 0;
-}
-.color-picker::-webkit-color-swatch {
-  border: 0;
-  border-radius: 50%;
-}
-/* no color yet: a rainbow instead of the white the input would show */
-.color-picker.unset::-webkit-color-swatch {
-  background: conic-gradient(#f33, #fc0, #3c3, #0cc, #36f, #c3f, #f33) !important;
-}
-.color-clear {
-  padding: 0 2px;
-  border: 0;
-  background: none;
-  color: var(--dbd-text);
-  font-size: 14px;
-  line-height: 1;
-  cursor: pointer;
-}
-.color-clear[hidden] {
-  display: none !important;
+  background: var(--row-color, conic-gradient(#f33, #fc0, #3c3, #0cc, #36f, #c3f, #f33));
 }
 
 /*
   The look "compact" (the default one) keeps a row free of what is not set: its controls are a menu on the right
   of the table, there only while the row is hovered. From the table: remove, write a note, nullable, "= default".
-  The two buttons above go to that menu, right after "write a note", and what the menu has after that place
-  moves to the right to make room: by one button, or by two when the row has a color (the second one removes it).
-  The offsets are the ones of db-diagram.css (a button is 18px wide) plus that room.
-  In the look "comfortable" nothing of this applies: the buttons stay in the row, as styled above.
+  The button goes to that menu, right after "write a note", and what the menu has after that place moves to the
+  right to make room. The offsets are the ones of db-diagram.css (a button is 18px wide) plus that room.
+  In the look "comfortable" nothing of this applies: the button stays in the row, as styled above.
 */
-:host(:not([variant="comfortable"])) .dbd-row .color-picker,
-:host(:not([variant="comfortable"])) .dbd-row .color-clear {
+:host(:not([variant="comfortable"])) .dbd-row .color-holder {
+  /* the button and the palette are placed by the row, not by the holder */
+  position: static;
+  display: contents;
+}
+
+:host(:not([variant="comfortable"])) .dbd-row .color-button {
   position: absolute;
   top: 0;
+  left: calc(100% + 45px);
   display: none;
-  align-items: center;
-  justify-content: center;
-  width: 18px;
   height: 100%;
-  border: 0;
-  border-radius: 0;
   box-shadow: 0 0 0 1px var(--dbd-line);
   background: var(--dbd-surface);
 }
-:host(:not([variant="comfortable"])) .dbd-row .color-picker {
-  left: calc(100% + 45px);
-}
-:host(:not([variant="comfortable"])) .dbd-row .color-clear {
-  left: calc(100% + 63px);
-}
-:host(:not([variant="comfortable"])) .dbd-row .color-picker::-webkit-color-swatch-wrapper {
-  padding: 3px;
-}
-:host(:not([variant="comfortable"])) .dbd-row .color-clear:hover {
+
+:host(:not([variant="comfortable"])) .dbd-row .color-button:hover {
   background: var(--dbd-surface-2);
 }
-:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover .color-picker,
-:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover .color-clear {
-  display: inline-flex;
+
+:host(:not([variant="comfortable"])) .dbd-row .color-holder .dbd-colors {
+  left: calc(100% + 45px);
+  top: calc(100% + 4px);
 }
+
 /*
-  Pressing the picker opens the color window of the browser, and the mouse then leaves the row for that window:
-  the row is not hovered any more, and a picker which is hidden closes its window. So the two buttons also stay
-  while the picker has the focus (view.ts takes the focus away when a color was chosen).
+  Shown while the row is hovered, and for as long as the palette is open (class "open", view.ts): the mouse
+  leaves the row for the palette and for the picker of the browser, and what is hidden would close them.
 */
-:host(:not([variant="comfortable"])) .dbd-row .color-picker:focus,
-:host(:not([variant="comfortable"])) .dbd-row:has(.color-picker:focus) .color-clear {
+:host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover .color-button,
+:host(:not([variant="comfortable"])) .dbd-row .color-holder.open .color-button {
   display: inline-flex;
 }
 
-/* nullable and "= default" of the menu, moved */
+/* an open palette must not end up under the neighbours of its table (the same as for a hovered table) */
+.dbd-table:has(.color-holder.open) {
+  z-index: 99999 !important;
+}
+
+/* nullable and "= default" of the menu, moved by the width of the button */
 :host(:not([variant="comfortable"])) .dbd-row > .dbd-edit + .dbd-flag:not(.dbd-on) {
   left: calc(100% + 63px);
 }
+
 :host(:not([variant="comfortable"])) .dbd-row .dbd-column-default.dbd-unset:not(.dbd-input) {
   left: calc(100% + 81px);
 }
-:host(:not([variant="comfortable"])) .dbd-row:has(.color-picker:not(.unset)) > .dbd-edit + .dbd-flag:not(.dbd-on) {
-  left: calc(100% + 81px);
-}
-:host(:not([variant="comfortable"]))
-  .dbd-row:has(.color-picker:not(.unset))
-  .dbd-column-default.dbd-unset:not(.dbd-input) {
-  left: calc(100% + 99px);
-}
+
 /* what keeps the row hovered on the way over the menu: as wide as the menu is now */
 :host(:not([variant="comfortable"])) .dbd-viewport:not(.dbd-linking) .dbd-row:hover::before {
-  width: 99px;
+  width: 81px;
 }

@@ -5,26 +5,59 @@
       "name": "users",
       "comment": "People who can log in",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "email", "type": "varchar(255)", "unique": true },
-        { "name": "name", "type": "varchar(120)" }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "email",
+          "type": "varchar(255)",
+          "unique": true
+        },
+        {
+          "name": "name",
+          "type": "varchar(120)"
+        }
       ]
     },
     {
       "name": "orders",
       "color": "#e08a00",
       "columns": [
-        { "name": "id", "type": "int", "primaryKey": true, "autoIncrement": true },
-        { "name": "user_id", "type": "int" },
-        { "name": "total", "type": "decimal(10,2)", "default": 0 },
-        { "name": "created_at", "type": "datetime" }
+        {
+          "name": "id",
+          "type": "int",
+          "primaryKey": true,
+          "autoIncrement": true
+        },
+        {
+          "name": "user_id",
+          "type": "int"
+        },
+        {
+          "name": "total",
+          "type": "decimal(10,2)",
+          "default": 0
+        },
+        {
+          "name": "created_at",
+          "type": "datetime"
+        }
       ]
     }
   ],
   "relations": [
     {
-      "from": { "table": "orders", "column": "user_id" },
-      "to": { "table": "users", "column": "id" }
+      "from": {
+        "table": "orders",
+        "column": "user_id"
+      },
+      "to": {
+        "table": "users",
+        "column": "id"
+      }
     }
   ]
 }

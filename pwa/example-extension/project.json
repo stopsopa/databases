@@ -1,12 +1,21 @@
 {
   "version": 1,
   "name": "Example: colors of columns",
-  "color": "#2e7d32",
+  "color": "#e08a00",
   "variant": "compact",
   "documents": {
-    "schema": { "file": "data/schema.json", "save": "auto" },
-    "positions": { "file": "data/positions.json", "save": "auto" },
-    "meta": { "file": "data/meta.json", "save": "manual" }
+    "schema": {
+      "file": "data/schema.json",
+      "save": "auto"
+    },
+    "positions": {
+      "file": "data/positions.json",
+      "save": "auto"
+    },
+    "meta": {
+      "file": "data/meta.json",
+      "save": "auto"
+    }
   },
   "extension": {
     "types": "extension/types.ts",

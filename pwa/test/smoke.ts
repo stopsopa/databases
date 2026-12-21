@@ -8,7 +8,7 @@
  *
  *   CHROME=/path/to/chrome   another browser binary (default: Google Chrome of macOS, then the usual linux names)
  *   CHROME_ARGS="--a --b"    more arguments for it (Brave: --enable-features=FileSystemAccessAPI)
- *   SHOT=/path/shot.png      also saves a screenshot of the open project
+ *   SHOT=/path/shot.png      also saves a screenshot of the open project, the palette of a row open
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- messages of the DevTools protocol */
 import { spawn } from "node:child_process";
@@ -134,6 +134,51 @@ try {
     }
   };
 
+  // the project of the test: files written over the ones of the example
+  const FIXTURES = {
+    "project.json": {
+      version: 1,
+      name: "Example: colors of columns",
+      color: "#2e7d32",
+      variant: "compact",
+      documents: {
+        schema: { file: "data/schema.json", save: "auto" },
+        positions: { file: "data/positions.json", save: "auto" },
+        meta: { file: "data/meta.json", save: "manual" },
+      },
+      extension: { types: "extension/types.ts", view: "extension/view.ts", css: "extension/theme.css" },
+    },
+    "data/schema.json": {
+      version: 1,
+      tables: [
+        {
+          name: "users",
+          columns: [
+            { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+            { name: "email", type: "varchar(255)", unique: true },
+            { name: "name", type: "varchar(120)" },
+          ],
+        },
+        {
+          name: "orders",
+          color: "#e08a00",
+          columns: [
+            { name: "id", type: "int", primaryKey: true, autoIncrement: true },
+            { name: "user_id", type: "int" },
+            { name: "total", type: "decimal(10,2)", default: 0 },
+            { name: "created_at", type: "datetime" },
+          ],
+        },
+      ],
+      relations: [{ from: { table: "orders", column: "user_id" }, to: { table: "users", column: "id" } }],
+    },
+    "data/positions.json": { version: 1, tables: { users: { x: 40, y: 40 }, orders: { x: 360, y: 120 } } },
+    "data/meta.json": {
+      version: 1,
+      tables: { users: { columns: { email: { data: { color: "#ff8800" } } } } },
+    },
+  };
+
   // helpers living in the page
   const HELPERS = `
     const dir = async () => (await navigator.storage.getDirectory()).getDirectoryHandle("example", { create: true });
@@ -155,7 +200,12 @@ try {
       const { writeExample } = await import("/src/example.ts");
       const { parseConfig } = await import("/src/config.ts");
       const { addProject } = await import("/src/store.ts");
-      const config = parseConfig(await writeExample(await dir(), "extension"));
+      const written = parseConfig(await writeExample(await dir(), "extension"));
+      if (!written.ok) throw new Error(written.issues.join("; "));
+      // the extension of the example is what is tested. Its data and its settings are replaced with the ones
+      // of this test: the directory of the example is also used as a project, so they change
+      for (const [path, value] of Object.entries(${JSON.stringify(FIXTURES)})) await write(path, JSON.stringify(value, null, 2));
+      const config = parseConfig(await read("project.json"));
       if (!config.ok) throw new Error(config.issues.join("; "));
       const project = await addProject(await dir(), config.value.name, config.value.color);
       history.pushState(null, "", "?p=" + project.id);
@@ -199,15 +249,15 @@ try {
     await until("types.js", `${HELPERS} return (await read("extension/types.js")) !== undefined`);
   });
 
-  await check("the extension draws: a color picker for every row, kept out of the row by theme.css", async () => {
+  await check("the extension draws: a color button for every row, kept out of the row by theme.css", async () => {
     await until(
-      "7 pickers, hidden",
-      `${HELPERS} const pickers = [...diagram().shadowRoot.querySelectorAll(".color-picker")];
-       return pickers.length === 7 && pickers.every((picker) => getComputedStyle(picker).display === "none")`,
+      "7 buttons, hidden",
+      `${HELPERS} const buttons = [...diagram().shadowRoot.querySelectorAll(".color-button")];
+       return buttons.length === 7 && buttons.every((button) => getComputedStyle(button).display === "none")`,
     );
   });
 
-  await check("a hovered row shows the picker in its menu, after the note button", async () => {
+  await check("a hovered row shows the button in its menu, after the note button", async () => {
     const at = await page(`${HELPERS}
       const row = diagram().shadowRoot.querySelectorAll(".dbd-row")[2];
       const box = row.getBoundingClientRect();
@@ -215,32 +265,69 @@ try {
     `);
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: at.x, y: at.y }, sessionId);
     await until(
-      "the picker in the menu",
+      "the button in the menu",
       `${HELPERS}
        const row = diagram().shadowRoot.querySelectorAll(".dbd-row")[2];
-       const picker = row.querySelector(".color-picker").getBoundingClientRect();
+       const button = row.querySelector(".color-button").getBoundingClientRect();
        const note = row.querySelector(".dbd-note-button").getBoundingClientRect();
        const table = row.getBoundingClientRect();
-       return picker.width > 0 && picker.left >= table.right && Math.abs(picker.left - note.right) < 2`,
+       return button.width > 0 && button.left >= table.right && Math.abs(button.left - note.right) < 2`,
     );
   });
 
+  // the labels of the swatches of an open palette: the colors it offers
+  const OFFERED = `[...holder.querySelectorAll(".dbd-colors .dbd-swatch")].map((swatch) => swatch.getAttribute("aria-label"))`;
+
+  await check("the palette of a row offers the colors of the project: of the rows and of the headers", async () => {
+    const offered = await page(`${HELPERS}
+      const holder = diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".color-holder");
+      holder.querySelector(".color-button").click();
+      return ${OFFERED};
+    `);
+    // #ff8800: the row users.email (meta.json), #e08a00: the header of orders (schema.json)
+    for (const color of ["#ff8800", "#e08a00"]) {
+      if (!offered.includes(color)) throw new Error(`${color} is not offered: ${JSON.stringify(offered)}`);
+    }
+  });
+
+  // with the palette of a row open
   if (process.env.SHOT) {
     const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
     fs.writeFileSync(process.env.SHOT, Buffer.from(data, "base64"));
   }
 
-  await check("the picker stays while it has the focus (its color window is open), the mouse elsewhere", async () => {
-    await page(
-      `${HELPERS} diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".color-picker").focus();`,
-    );
+  await check("the open palette stays when the mouse leaves the row, and closes on a press elsewhere", async () => {
     await send("Input.dispatchMouseEvent", { type: "mouseMoved", x: 900, y: 600 }, sessionId);
-    const display = `${HELPERS}
-      return getComputedStyle(diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".color-picker")).display`;
     await sleep(300);
-    if ((await page(display)) === "none") throw new Error("the picker is hidden while it has the focus");
-    await page(`${HELPERS} diagram().shadowRoot.activeElement?.blur();`);
-    await until("the picker hidden again", `${display} === "none"`);
+    const shown = `${HELPERS}
+      const holder = diagram().shadowRoot.querySelectorAll(".dbd-row")[2].querySelector(".color-holder");
+      return !!holder.querySelector(".dbd-colors") && getComputedStyle(holder.querySelector(".color-button")).display !== "none"`;
+    if (!(await page(shown))) throw new Error("the palette or its button is gone");
+    await send(
+      "Input.dispatchMouseEvent",
+      { type: "mousePressed", x: 900, y: 600, button: "left", clickCount: 1 },
+      sessionId,
+    );
+    await send(
+      "Input.dispatchMouseEvent",
+      { type: "mouseReleased", x: 900, y: 600, button: "left", clickCount: 1 },
+      sessionId,
+    );
+    await until(
+      "the palette closed",
+      `${HELPERS} return !diagram().shadowRoot.querySelector(".color-holder .dbd-colors")`,
+    );
+  });
+
+  await check("the palette of a header of a table offers the colors of the rows too", async () => {
+    const offered = await page(`${HELPERS}
+      const holder = diagram().shadowRoot.querySelector(".dbd-header .dbd-color");
+      holder.querySelector(".dbd-color-dot").click();
+      const all = ${OFFERED};
+      holder.querySelector(".dbd-color-dot").click();
+      return all;
+    `);
+    if (!offered.includes("#ff8800")) throw new Error(`#ff8800 is not offered: ${JSON.stringify(offered)}`);
   });
 
   await check("a file changed on the disk shows in the diagram at once", async () => {
@@ -269,9 +356,12 @@ try {
   await check('a change of a document saved "manual" waits for its button', async () => {
     await page(`${HELPERS}
       window.__meta = await read("data/meta.json");
-      const picker = diagram().shadowRoot.querySelector(".color-picker");
-      picker.value = "#00ff00";
-      picker.dispatchEvent(new Event("change"));
+      // any color: the picker of the browser in the palette of the first row
+      const holder = diagram().shadowRoot.querySelector(".color-holder");
+      holder.querySelector(".color-button").click();
+      const wheel = holder.querySelector('input[type="color"]');
+      wheel.value = "#00ff00";
+      wheel.dispatchEvent(new Event("change"));
     `);
     await until("the dirty mark", `return !!document.querySelector(".view-save.dirty")`);
     await sleep(700);
@@ -299,11 +389,11 @@ try {
   await check("a change of view.ts loads the extension again", async () => {
     await page(`${HELPERS}
       const text = await read("extension/view.ts");
-      await write("extension/view.ts", text.replace('class: "color-picker"', 'class: "color-picker reloaded"'));
+      await write("extension/view.ts", text.replace('class: "color-button"', 'class: "color-button reloaded"'));
     `);
     await until(
       "the new rows",
-      `${HELPERS} return diagram().shadowRoot.querySelectorAll(".color-picker.reloaded").length > 0`,
+      `${HELPERS} return diagram().shadowRoot.querySelectorAll(".color-button.reloaded").length > 0`,
     );
   });
 

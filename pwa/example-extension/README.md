@@ -2,9 +2,15 @@
 
 A project of the app is **a directory**: the JSON files of a diagram, a `project.json` saying where they are, and
 (optionally) files extending the diagram. This directory is a complete one. It shows a small schema and an
-extension: a row can be given a color, kept with its column. Hover a row: the color button is in the menu shown
-on the right of the table, after "write a note" (and next to it, when the row has a color, the button removing
-it). A plain project with no extension: [../example-plain/](../example-plain/).
+extension: colors picked from one palette of the project, so a color used once is one click away everywhere.
+
+- **A row** can be given a color, kept with its column. Hover a row: its color button is in the menu shown on the
+  right of the table, after "write a note". It opens the palette: no color, every color already used in the
+  project (by a row or by a header of a table), and any other color.
+- **A header of a table**: the dot in it opens the palette the diagram has by itself (the colors of the tables).
+  Here it offers the colors of the rows too.
+
+A plain project with no extension: [../example-plain/](../example-plain/).
 
 ## 1. Install the app
 

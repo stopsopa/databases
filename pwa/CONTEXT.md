@@ -149,12 +149,22 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   when the directory itself is opened as a project, which the user does) and `wc/`. The dashboard writes one to
   a directory (`writeExample()`, refuses a directory with a `project.json`), the form uses the extension files
   as templates (`template()`).
-- **The hover menu of `example-extension/`**: the buttons of the color of a row are not in the row but in the
-  menu shown next to a hovered row, after "write a note" (the user asked for it on 2026-12-21). Done by its
-  `theme.css` alone: it overrides the offsets of that menu from `db-diagram.css` (compact variant), so a change
-  of the menu in the component is repeated in that file. The picker also stays shown while it has the focus:
-  pressing it opens the color window of the browser, the mouse leaves the row for it, and a hidden picker would
-  close its window (it happened, 2026-12-21). `view.ts` blurs it after a color was chosen.
+- **The colors of `example-extension/`** (`extension/view.ts`, `theme.css`): one palette of the project for rows
+  and for headers of tables (the user asked for it on 2026-12-21: choose from the colors already used in the
+  project, to reuse them). `projectColors()` reads them from the diagram the element is in
+  (`getRootNode().host`: `schemas` for the colors of tables, `meta` for `data.color` of columns).
+  - a table: `renderTable` is the default one given a longer `palette` (the colors of the rows added);
+  - a row: a button opening a palette built with the classes of the one of a table (`dbd-colors`, `dbd-swatch`):
+    no color, the colors of the project, any color (the picker of the browser);
+  - the button is not in the row but in the menu shown next to a hovered row, after "write a note" (asked for
+    the same day). `theme.css` does it alone: it overrides the offsets of that menu from `db-diagram.css`
+    (compact variant), so a change of the menu in the component is repeated in that file;
+  - the button and the palette stay shown while the palette is open (class `open` of `.color-holder`, not of
+    the row: the diagram owns the attributes of a row). The mouse leaves the row for the palette and for the
+    picker of the browser, and what is hidden would close them (it happened).
+- **The smoke test brings its own data** (`FIXTURES` in `test/smoke.ts`): it uses the extension files of
+  `example-extension/` and writes its own `project.json` and `data/` over the rest, because the user opens
+  that directory as a project and its data changes.
 
 ## The smoke test
 
