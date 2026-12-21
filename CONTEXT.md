@@ -259,6 +259,12 @@ positions: DbPositions; meta: DbMeta }`. `DbSchema<TableExtra, ColumnExtra>` typ
   is gone from it, metadata loses what the schema doesn't have. Their icon is `edit` in `icons.ts`: `bxs:edit`, picked by the user, a filled icon
   (`{ fill: [...] }`, the others are drawn with a stroke). `renderToolbar()` finds undo / redo by position and zoom as the last
   button: a button added to the toolbar goes between them.
+  The text is edited in `<ace-editor>` (the `ace-editor-web-component` skill in cdn mode, asked for the same
+  day): `json.ts` loads the element and Ace from their CDNs when the dialog is first opened (`import()` of
+  a full address, nothing added to the package, still no npm package for it). Until they are there, and with no
+  network, the text is in a plain `<textarea>`. A page which already registered `<ace-editor>` (the demo pages
+  bundle `src/demo/ace/`) keeps its own: `json.ts` only loads when the element is not defined. The element has
+  its own shadow root and brings the css of Ace into it, so it works inside of the shadow root of the diagram.
 - "Save" and "Load" (`io.ts`): what is saved is named by `generateName()` (default: time of saving +
   `_default_project_name`): one combined JSON `<name>.json`, a zip `<name>.zip` with `<name>/schema.json`... in
   it, or separate files in a directory `<name>/` (the user picks where, `showDirectoryPicker`; browsers without

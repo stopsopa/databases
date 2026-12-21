@@ -12,6 +12,7 @@
  *   SHOT_NOTE=/path/n.png    and one of the dialog of a note
  *   SHOT_HEADER=/path/h.png  and one of the menu of a hovered header of a table
  *   SHOT_TIP=/path/t.png     and one of the tooltip of a note
+ *   SHOT_JSON=/path/j.png    and one of the dialog of a document as JSON
  */
 /* eslint-disable @typescript-eslint/no-explicit-any -- messages of the DevTools protocol */
 import { spawn } from "node:child_process";
@@ -492,6 +493,18 @@ try {
         `${HELPERS} ${JSON_DIALOG}
        return modal.matches(":popover-open") && JSON.parse(text.value).tables.length === diagram().schemas.tables.length`,
       );
+      // needs the network: <ace-editor> and Ace come from their CDNs, the textarea is there only until then
+      await until(
+        "<ace-editor> in place of the textarea, with the same text",
+        `${HELPERS} ${JSON_DIALOG}
+       return text.tagName === "ACE-EDITOR" && !!text.getEditor?.() && JSON.parse(text.value).tables.length > 0`,
+        15000,
+      );
+      if (process.env.SHOT_JSON) {
+        await sleep(500);
+        const { data } = await send("Page.captureScreenshot", { format: "png" }, sessionId);
+        fs.writeFileSync(process.env.SHOT_JSON, Buffer.from(data, "base64"));
+      }
       // not a JSON, then a JSON which is not a schema: said under the text, nothing changes, the dialog stays
       for (const wrong of ["{ nope", '{"version":1,"tables":"none","relations":[]}']) {
         await page(`${HELPERS} ${JSON_DIALOG} text.value = ${JSON.stringify(wrong)}; apply.click();`);

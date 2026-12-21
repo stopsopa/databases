@@ -805,6 +805,12 @@
   outline: none;
 }
 
+/* <ace-editor> in place of the textarea: as tall as its text (the body of the modal scrolls), the look is its own */
+.dbd-json-ace {
+  display: block;
+  width: 100%;
+}
+
 .dbd-json-text:focus {
   border-color: var(--dbd-accent);
 }
