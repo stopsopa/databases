@@ -1,0 +1,25 @@
+/* the tab "The app (PWA)" of the home page (./Pwa.tsx) */
+
+.pwa-tab {
+  max-width: 760px;
+  line-height: 1.5;
+
+  h2 {
+    display: flex;
+    align-items: center;
+
+    .demos-icon {
+      width: 28px;
+      height: 28px;
+    }
+  }
+
+  h3 {
+    margin: 24px 0 4px;
+    font-size: 16px;
+  }
+
+  code {
+    font-size: 13px;
+  }
+}

@@ -106,6 +106,7 @@ src/
     ace/              ace-web-component.js of the ace-editor-web-component skill, used by page/Code.tsx
     gcp/              gcp-css.css of the gcp-css skill: form controls of demo pages, imported by Demos.tsx
     install/          Install.tsx: the tab "Install the skill" of the home page
+    pwa/              Pwa.tsx: the tab "The app (PWA)" of the home page, and the icon of the app
     popover/          popover-react.d.ts of the popover-react-tooltip skill (types of interestfor)
     queryparams/      the queryparams-react skill: state of the home page in the address
     Icon.tsx          the React / JS icon before links, in the filter and before the names of skills
@@ -301,15 +302,17 @@ The home page (`<List>` in `Demos.tsx`), from the top:
   `"react"`) in BOTH tabs. Hiding both makes no sense, so unticking the only one ticked ticks the other one
   instead. Styled by the `gcp-css` skill: `src/demo/gcp/gcp-css.css`, imported once in `Demos.tsx`, read the
   comment on its top before using it for another control of a demo page.
-- **Two tabs** of the `vanilla-tabs` skill: "Demos" (`<DemoList>`: the groups of links) and "Install the skill"
-  (`src/demo/install/Install.tsx`).
+- **Three tabs** of the `vanilla-tabs` skill: "Demos" (`<DemoList>`: the groups of links), "Install the skill"
+  (`src/demo/install/Install.tsx`) and "The app (PWA)" with the icon of the app in its label
+  (`src/demo/pwa/Pwa.tsx`: what the app is, the link to it, how to install it; the user asked for it on
+  2026-12-21). The last one is not filtered by the checkboxes.
 - **The install tab**: the checkbox "Install globally (-g)" adds `-g` to the end of every command, then one box
   for each skill of `skills/` (icon, name, what it is, its name and its two `npx skills add` commands, links to
   GitHub) and one for both at once. Everything to copy has a button copying it to the clipboard, with a tooltip
   of the `popover-react-tooltip` skill (`interestfor` + `popover="hint" data-popover`, look: `gcp-tooltip`)
   which says "Copied" for a moment. A new skill: add it to `SKILLS` in `Install.tsx`.
 - **The state is in the address** (the `queryparams-react` skill, `src/demo/queryparams/`, the config is in
-  `Demos.tsx`): `t` the open tab (`install`, the back button returns), `v` / `r` the two checkboxes of the
+  `Demos.tsx`): `t` the open tab (`install`, `pwa`, the back button returns), `v` / `r` the two checkboxes of the
   filter (`0` when unticked), `g` "Install globally" (`1`). A value equal to its default is not in the address.
   New state of the home page goes there too, never into `useState`.
 
@@ -635,7 +638,7 @@ pwa/test/smoke.ts      the smoke test, headless Chrome through the DevTools prot
 - **The test**: `xx pwa_test`. The dialog picking a directory can't be automated, so the test puts the example
   in the private file system of the browser (OPFS, the same kind of handle) and goes on from there through the
   modules of the app (`import("/src/...")` in the page). A new feature of the app gets a check there.
-- In `xx dev` (the dev server of the demos) the link "the DbDiagram app" of the home page doesn't lead to the
+- In `xx dev` (the dev server of the demos) the link "Open the app" of the tab "The app (PWA)" doesn't lead to the
   app: it has its own dev server, `xx pwa_dev`. In the build it does (`dist/pwa/`).
 
 ## Commands (xx)

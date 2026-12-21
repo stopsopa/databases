@@ -30,6 +30,7 @@ import "interestfor";
 import { Icon } from "./Icon.tsx";
 import type { IconName, Shown } from "./Icon.tsx";
 import Install from "./install/Install.tsx";
+import Pwa, { PwaIcon } from "./pwa/Pwa.tsx";
 import { createUseQueryParams } from "./queryparams/react/useQueryParams.ts";
 import { Tab, Tabs } from "./tabs/Tabs.tsx";
 import "./tabs/vanilla-tabs.css";
@@ -324,7 +325,7 @@ const KINDS: { icon: IconName; label: string }[] = [
 // What the home page keeps in the address (the queryparams-react skill, ./queryparams/): the open tab, the two
 // checkboxes of the filter and "Install globally". A link to the page opens it in the same state, a value equal
 // to its default is not in the address at all. Short keys: ?t=install&v=0&g=1
-const TABS = ["demos", "install"] as const;
+const TABS = ["demos", "install", "pwa"] as const;
 
 const flag = (fallback: boolean) => ({
   default: fallback,
@@ -339,7 +340,7 @@ const { useQueryParams } = createUseQueryParams({
     key: "t",
     history: "push",
     encode: (value) => value,
-    decode: (value) => (value === "install" ? "install" : "demos"),
+    decode: (value) => (TABS.includes(value as (typeof TABS)[number]) ? (value as (typeof TABS)[number]) : "demos"),
   },
   vanilla: { ...flag(true), key: "v" },
   react: { ...flag(true), key: "r" },
@@ -364,12 +365,6 @@ function List(props: { home: string; missing?: string }) {
     <main className="demos">
       <h1>DbDiagram</h1>
       <p className="demos-lead">Demos of the component drawing a relational database from JSON.</p>
-      {/* the PWA (pwa/, a build of its own, see "The app (PWA)" in CONTEXT.md). In "xx dev" this link doesn't
-          lead to it: the app has its own dev server, "xx pwa_dev" */}
-      <p className="demos-lead">
-        Or use it as a tool: <a href="pwa/">the DbDiagram app</a> (Chrome) keeps diagrams as JSON files in directories
-        of your disk and can be installed.
-      </p>
       {/* the markup of the gcp-css skill: one wrapper for one checkbox, the label right after the input */}
       <div className="demos-filter gcp-css">
         {KINDS.map((kind) => (
@@ -398,6 +393,17 @@ function List(props: { home: string; missing?: string }) {
         </Tab>
         <Tab label="Install the skill">
           <Install shown={shown} global={params.global} onGlobal={(value) => setParam("global", value)} />
+        </Tab>
+        {/* the app in pwa/: not a demo and not filtered by the checkboxes above */}
+        <Tab
+          label={
+            <>
+              <PwaIcon />
+              The app (PWA)
+            </>
+          }
+        >
+          <Pwa home={home} />
         </Tab>
       </Tabs>
     </main>
