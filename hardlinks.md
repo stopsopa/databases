@@ -66,6 +66,7 @@ Files of skills the pages of the app use (`gcp-css`, `popover-react-tooltip`, `q
 
 <!-- prettier-ignore-start -->
 [src/demo/gcp/gcp-css.css](./src/demo/gcp/gcp-css.css) -> [pwa/src/gcp/gcp-css.css](./pwa/src/gcp/gcp-css.css)
+[src/demo/gcp/gcp-tooltip.css](./src/demo/gcp/gcp-tooltip.css) -> [pwa/src/gcp/gcp-tooltip.css](./pwa/src/gcp/gcp-tooltip.css)
 [src/demo/popover/popover-react.d.ts](./src/demo/popover/popover-react.d.ts) -> [pwa/src/popover/popover-react.d.ts](./pwa/src/popover/popover-react.d.ts)
 [src/demo/queryparams/core/locationStore.ts](./src/demo/queryparams/core/locationStore.ts) -> [pwa/src/queryparams/core/locationStore.ts](./pwa/src/queryparams/core/locationStore.ts)
 [src/demo/queryparams/core/queryParams.ts](./src/demo/queryparams/core/queryParams.ts) -> [pwa/src/queryparams/core/queryParams.ts](./pwa/src/queryparams/core/queryParams.ts)

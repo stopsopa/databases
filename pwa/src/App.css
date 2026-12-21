@@ -214,11 +214,12 @@ ul.app-error {
   gap: 20px;
 }
 
-.form-radios > span {
+/* gcp-css gives the look of the radio only: the label around it and the gap to its text are ours */
+.form-radios > label {
   display: flex;
   align-items: center;
-  /* the gap gcp-css gives between a radio and its label is of its grid: here each pair is in a span of its own */
-  gap: 8px;
+  gap: 5px;
+  cursor: pointer;
 }
 
 .form-file {
@@ -238,11 +239,13 @@ ul.app-error {
   The row is aligned to its top, where the input is (under it is its helper text): "Pick..." is as high as the
   input, and the checkbox with its label gets that height too, centered in it
 */
-.form-file .checkbox-wrapper {
+.form-auto {
+  display: flex;
   align-items: center;
-  align-content: center;
+  gap: 5px;
   height: 32px;
-  margin-bottom: 0;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
 .form-buttons {

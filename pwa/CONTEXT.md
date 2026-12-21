@@ -36,8 +36,10 @@ Published at https://stopsopa.github.io/databases/pwa/ by every push to `main`, 
 - **A change of how the app works with a project** changes both example directories, their READMEs, `../PWA.md`
   and the smoke test in the same piece of work.
 - **A new feature gets a check in `test/smoke.ts`.**
-- **Controls**: the `gcp-css` skill (inside of class `gcp-css`). **Hints**: the `popover-react-tooltip` skill
-  (`interestfor` + `popover="hint" data-popover`, class `gcp-tooltip`). No `title`.
+- **Controls**: the `gcp-css` skill (inside of class `gcp-css`; the current version: `option-row` or a control
+  inside of its `<label>`, never `checkbox-wrapper` / `radio-wrapper`). **Hints**: the
+  `popover-react-tooltip` skill (`interestfor` + `popover="hint" data-popover`, class `gcp-tooltip`: its look is
+  `gcp/gcp-tooltip.css`, a file of this repository, not of gcp-css any more). No `title`.
 - **Commands of the app are registered in `../xx.ts` with the prefix `pwa_`** (the user asked for it on
   2026-12-21), and listed by `pwa_help`.
 

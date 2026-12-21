@@ -1,0 +1,52 @@
+/*
+  The look of a tooltip: class "gcp-tooltip" (dark gray box, small white text), used with the
+  popover-react-tooltip skill: <span id popover="hint" data-popover class="bottom gcp-tooltip">.
+
+  A file of this project, not of a skill: gcp-css.css had these rules until its copy here was updated on
+  2026-12-21 (the newer version of the skill has no tooltip, while the tooltip skill still names the class).
+  They are kept here as they were, with the three variables they use. The class is only the look, independent
+  of the rest of gcp-css: no .gcp-css around it is needed.
+
+  Imported next to gcp-css.css: by src/demo/Demos.tsx, and (its hardlink, hardlinks.md) by pwa/src/App.tsx.
+*/
+
+:root {
+  --gcp-css-tooltip-bg: #3c4043;
+  --gcp-css-tooltip-text: #ffffff;
+  --gcp-css-tooltip-offset: 6px;
+}
+
+/* =============================================================
+   TOOLTIP - outside of the @scope above on purpose: .gcp-tooltip works anywhere, see TOOLTIP at the top
+   ============================================================= */
+/* the look. No "display" here: it would make a closed popover visible */
+.gcp-tooltip {
+  box-sizing: border-box;
+  max-width: 300px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background-color: var(--gcp-css-tooltip-bg);
+  color: var(--gcp-css-tooltip-text);
+  font-family: inherit;
+  font-size: var(--gcp-css-small-font-size);
+  font-weight: 400;
+  line-height: 16px;
+  text-align: left;
+  overflow-wrap: break-word;
+}
+
+/*
+  Default placement of a tooltip which is a popover: below the element which opened it, centered,
+  above when there is no room below.
+  :where() = no specificity, any other rule wins. :not([data-popover]) = with popover.css of the popover
+  skill (https://github.com/stopsopa/popover) that file places it, not this rule.
+*/
+:where(.gcp-tooltip[popover]:not([data-popover])) {
+  position-anchor: auto; /* the element which opened it. Has to be explicit since Chrome 151 */
+  inset: auto; /* [popover] is centered in the window by default */
+  margin: 0;
+  top: calc(anchor(bottom) + var(--gcp-css-tooltip-offset));
+  justify-self: anchor-center;
+  position-try-fallbacks: flip-block, flip-inline;
+}

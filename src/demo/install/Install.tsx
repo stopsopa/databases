@@ -54,17 +54,22 @@ export default function Install(props: { shown: Shown; global: boolean; onGlobal
     <div className="install">
       <h2>Install the agent skills</h2>
 
-      {/* the markup of the gcp-css skill: the label right after the input, then the helper text */}
+      {/* the markup of the gcp-css skill, "option-row": the control in the first div, its texts in the second */}
       <div className="gcp-css">
-        <div className="checkbox-wrapper">
-          <input
-            type="checkbox"
-            id={`${id}-global`}
-            checked={global}
-            onChange={(e) => props.onGlobal(e.target.checked)}
-          />
-          <label htmlFor={`${id}-global`}>Install globally (-g)</label>
-          <div className="helper-text">Adds -g at the end of every npx skills add command below.</div>
+        <div className="option-row">
+          <div>
+            <input
+              type="checkbox"
+              id={`${id}-global`}
+              data-testid="install-global"
+              checked={global}
+              onChange={(e) => props.onGlobal(e.target.checked)}
+            />
+          </div>
+          <div>
+            <label htmlFor={`${id}-global`}>Install globally (-g)</label>
+            <div className="helper-text">Adds -g at the end of every npx skills add command below.</div>
+          </div>
         </div>
       </div>
 

@@ -104,7 +104,8 @@ src/
     split/            Split.tsx: the layout of every demo (diagram | draggable bar | JSON in tabs)
     tabs/             Tabs.tsx + css of the vanilla-tabs skill, used by page/ and split/
     ace/              ace-web-component.js of the ace-editor-web-component skill, used by page/Code.tsx
-    gcp/              gcp-css.css of the gcp-css skill: form controls of demo pages, imported by Demos.tsx
+    gcp/              gcp-css.css of the gcp-css skill: form controls of demo pages, imported by Demos.tsx.
+                      gcp-tooltip.css: the look of tooltips, a file of ours (see its top comment)
     install/          Install.tsx: the tab "Install the skill" of the home page
     pwa/              Pwa.tsx: the tab "The app (PWA)" of the home page, and the icon of the app
     popover/          popover-react.d.ts of the popover-react-tooltip skill (types of interestfor)
@@ -305,7 +306,11 @@ The home page (`<List>` in `Demos.tsx`), from the top:
   listed in), both ticked. Unticking one hides everything of that kind (`icon` of a demo / of a skill: `"js"` /
   `"react"`) in BOTH tabs. Hiding both makes no sense, so unticking the only one ticked ticks the other one
   instead. Styled by the `gcp-css` skill: `src/demo/gcp/gcp-css.css`, imported once in `Demos.tsx`, read the
-  comment on its top before using it for another control of a demo page.
+  comment on its top before using it for another control of a demo page. The copy was updated to the current
+  version of the skill on 2026-12-21 (the user decided): `checkbox-wrapper` / `radio-wrapper` are gone, a
+  checkbox is written inside of its `<label>` or in an `option-row`; buttons have `gcp-small`, `button-group`,
+  icons. That version has no tooltip: the look `gcp-tooltip` lives on in `src/demo/gcp/gcp-tooltip.css`, a file
+  of ours imported next to it. `ai.md` in the root says where the files of the skill are.
 - **Three tabs** of the `vanilla-tabs` skill: "Demos" (`<DemoList>`: the groups of links), "Install the skill"
   (`src/demo/install/Install.tsx`) and "The app (PWA)" with the icon of the app in its label
   (`src/demo/pwa/Pwa.tsx`: what the app is, the link to it, how to install it; the user asked for it on
@@ -525,13 +530,13 @@ of `eslint.config.js`: don't format them, and don't edit them beyond the patches
 
 Outside of `src/wc/`, for demo pages only:
 
-| Skill                      | Files in the project                                                                      | Used for                                          | State |
-| -------------------------- | ----------------------------------------------------------------------------------------- | ------------------------------------------------- | ----- |
-| `vanilla-tabs`             | `src/demo/tabs/Tabs.tsx`, `vanilla-tabs.css`                                              | every `<Tabs>` of the demo pages                  | as is |
-| `ace-editor-web-component` | `src/demo/ace/ace-web-component.js` (+ own `.d.ts`)                                       | `<ace-editor>`: the code in "How to" tabs         | as is |
-| `gcp-css`                  | `src/demo/gcp/gcp-css.css`                                                                | checkboxes of the home page, look of its tooltips | as is |
-| `popover-react-tooltip`    | `src/demo/popover/popover-react.d.ts` (+ `src/wc/popover/popover.css`, npm `interestfor`) | tooltips of the demo pages (copy buttons)         | as is |
-| `queryparams-react`        | `src/demo/queryparams/` (`core/`, `react/`)                                               | state of the home page in the address             | as is |
+| Skill                      | Files in the project                                                                      | Used for                                                                               | State |
+| -------------------------- | ----------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------- | ----- |
+| `vanilla-tabs`             | `src/demo/tabs/Tabs.tsx`, `vanilla-tabs.css`                                              | every `<Tabs>` of the demo pages                                                       | as is |
+| `ace-editor-web-component` | `src/demo/ace/ace-web-component.js` (+ own `.d.ts`)                                       | `<ace-editor>`: the code in "How to" tabs                                              | as is |
+| `gcp-css`                  | `src/demo/gcp/gcp-css.css`                                                                | checkboxes of the home page (the look of tooltips: `gcp-tooltip.css` next to it, ours) | as is |
+| `popover-react-tooltip`    | `src/demo/popover/popover-react.d.ts` (+ `src/wc/popover/popover.css`, npm `interestfor`) | tooltips of the demo pages (copy buttons)                                              | as is |
+| `queryparams-react`        | `src/demo/queryparams/` (`core/`, `react/`)                                               | state of the home page in the address                                                  | as is |
 
 `ace-web-component.js` is bundled, so `page/Code.tsx` calls `setDataMainAce(url)` instead of a script tag with
 `data-main-ace`. Ace itself comes from cdnjs when the first editor gets layout (the tab is opened). The file is

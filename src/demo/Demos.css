@@ -28,8 +28,17 @@
   margin: 0 0 20px;
 }
 
+/* gcp-css styles only the checkbox itself here (no option-row): the text of its label is ours */
 .demos-filter label {
+  display: inline-flex;
+  align-items: center;
+  color: var(--text-h);
+  font-size: 14px;
   cursor: pointer;
+}
+
+.demos-filter input {
+  margin-right: 10px;
 }
 
 .demos-filter .demos-icon {

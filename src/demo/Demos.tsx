@@ -23,6 +23,8 @@ import { lazy, Suspense } from "react";
 import type { ComponentType, LazyExoticComponent } from "react";
 // the gcp-css skill: the look of the checkboxes of the filter. Imported here and nowhere else
 import "./gcp/gcp-css.css";
+// the look of the tooltips (class "gcp-tooltip"): a file of this project, see its top comment
+import "./gcp/gcp-tooltip.css";
 // the popover-react-tooltip skill (./popover/popover-react.d.ts): placement of the tooltips of the demo pages,
 // the same file the diagram has in its shadow root, and the polyfill of interestfor
 import "../wc/popover/popover.css";
@@ -365,21 +367,20 @@ function List(props: { home: string; missing?: string }) {
     <main className="demos">
       <h1>DbDiagram</h1>
       <p className="demos-lead">Demos of the component drawing a relational database from JSON.</p>
-      {/* the markup of the gcp-css skill: one wrapper for one checkbox, the label right after the input */}
+      {/* the markup of the gcp-css skill, a checkbox without a row: the input inside of its label */}
       <div className="demos-filter gcp-css">
         {KINDS.map((kind) => (
-          <div key={kind.icon} className="checkbox-wrapper">
+          <label key={kind.icon}>
             <input
               type="checkbox"
               id={`demos-show-${kind.icon}`}
+              data-testid={`demos-show-${kind.icon}`}
               checked={shown[kind.icon]}
               onChange={() => toggle(kind.icon)}
             />
-            <label htmlFor={`demos-show-${kind.icon}`}>
-              <Icon icon={kind.icon} />
-              {kind.label}
-            </label>
-          </div>
+            <Icon icon={kind.icon} />
+            {kind.label}
+          </label>
         ))}
       </div>
       {/* the tabs of the vanilla-tabs skill (./tabs/): the demos, and how to install the skills */}

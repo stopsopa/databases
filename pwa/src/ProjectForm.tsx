@@ -158,18 +158,20 @@ export default function ProjectForm(props: Props) {
 
         <div className="form-row">
           <span className="form-label">Look</span>
-          <div className="radio-wrapper form-radios">
+          {/* gcp-css, a radio without a row: the input inside of its label */}
+          <div className="form-radios">
             {VARIANTS.map((value) => (
-              <span key={value}>
+              <label key={value}>
                 <input
                   type="radio"
                   id={`${id}-variant-${value}`}
+                  data-testid={`form-variant-${value}`}
                   name={`${id}-variant`}
                   checked={variant === value}
                   onChange={() => setVariant(value)}
                 />
-                <label htmlFor={`${id}-variant-${value}`}>{value}</label>
-              </span>
+                {value}
+              </label>
             ))}
           </div>
         </div>
@@ -201,15 +203,17 @@ export default function ProjectForm(props: Props) {
             >
               Pick...
             </button>
-            <div className="checkbox-wrapper">
+            {/* gcp-css, a checkbox without a row: the input inside of its label */}
+            <label className="form-auto">
               <input
                 type="checkbox"
                 id={`${id}-${kind}-auto`}
+                data-testid={`form-auto-${kind}`}
                 checked={documents[kind].save === "auto"}
                 onChange={(e) => setDocument(kind, { save: e.target.checked ? "auto" : "manual" })}
               />
-              <label htmlFor={`${id}-${kind}-auto`}>save automatically</label>
-            </div>
+              save automatically
+            </label>
           </div>
         ))}
       </fieldset>
