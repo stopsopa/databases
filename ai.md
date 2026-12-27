@@ -9,11 +9,14 @@ gcp-css is used). The look of tooltips, class `gcp-tooltip`, is a file of this p
 
 Directory where to copy icon svg files in this project is `svg`
 
-- [copy, duplicate, clipboard, clone](svg/coolicons-copy.svg) `coolicons:copy`
-- [trash, delete, remove](svg/gg-trash.svg) `gg:trash`
-- [npm](svg/logos-npm.svg) `logos:npm`
-- [edit, pencil, pen](svg/fa7-solid-edit.svg) `fa7-solid:edit`
-- [detach, remove from projects](svg/uix-sharp-detach.svg) `uix-sharp:detach`
-- [paperclip, unlink, attach, add to projects](svg/fa6-solid-paperclip.svg) `fa6-solid:paperclip`
+- [bug](svg/coolicons-bug.svg) `coolicons:bug`
+- [copy](svg/coolicons-copy.svg) `coolicons:copy`
+- [detach](svg/uix-sharp-detach.svg) `uix-sharp:detach`
+- [edit](svg/fa7-solid-edit.svg) `fa7-solid:edit`
 - [github](svg/bxl-github.svg) `bxl:github`
-- [debug, bug, step into](svg/coolicons-bug.svg) `coolicons:bug`
+- [npm](svg/logos-npm-icon.svg) `logos:npm-icon`
+- [paperclip](svg/fa6-solid-paperclip.svg) `fa6-solid:paperclip`
+- [pause, hold, suspend](svg/boxicons-pause.svg) `boxicons:pause`
+- [power off, reset](svg/boxicons-power.svg) `boxicons:power`
+- [restart, replay, refresh, reload](svg/humbleicons-restart.svg) `humbleicons:restart`
+- [trash](svg/gg-trash.svg) `gg:trash`
