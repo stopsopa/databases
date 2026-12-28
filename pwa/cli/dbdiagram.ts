@@ -18,9 +18,11 @@
  *   2. builds the link;
  *   3. opens it: `open` on macOS, `xdg-open` on linux, `rundll32` on Windows. With `--print` it only prints it.
  *
- * What happens in the app: a project it knows (by that directory, or by that name) is opened. For any other
- * the app shows the path and asks to pick that directory once (a page can't open a directory by its path),
- * then opens it when it has a project.json, or shows the form of a new project filled in from the options.
+ * What happens in the app: a project it knows (by that directory, or by that name) is opened, in the window
+ * of the app which is already there (`--new`: in a new one). Options asking for other settings than its
+ * project.json has open the form of its settings with them filled in, to be saved by hand. For any other
+ * directory the app shows the path and asks to pick that directory once (a page can't open a directory by its
+ * path), then shows the form of a new project filled in from the options.
  *
  * Examples:
  *
@@ -36,6 +38,9 @@
  *
  *   DBDIAGRAM_VARIANT=comfortable DBDIAGRAM_META_SAVE=manual node dbdiagram.ts
  *       the same options given as env vars
+ *
+ *   node dbdiagram.ts --new
+ *       the project in a new window of the app, the windows which are open stay as they are
  *
  *   node dbdiagram.ts --print
  *       prints the link and opens nothing, to put it in a README or to give it to another tool
@@ -97,6 +102,8 @@ ${rows.join("\n")}
 
   --app <url>   open this address of the app in the default browser, instead of the installed app
                 (no protocol needed), for example http://localhost:5174/
+  --new         a new window of the app for the project (env var DBDIAGRAM_NEW=1). Without it the window
+                of the app which is already open takes the project
   --print       print the link, open nothing
   -h, --help    this text
 
@@ -110,13 +117,15 @@ What the app does with the link:
                                                           is opened, with none the form of a new project is
                                                           shown, filled in from the options
 
-All options but --name and --dir only fill that form: a project.json which exists is never changed.
+A project which exists and options asking for other settings than its project.json has: the form of
+its settings is shown with them filled in, "Save" there writes them. The cli alone changes no file.
 
 Examples:
 
   node dbdiagram.ts
   node dbdiagram.ts --dir ~/shop --name "Shop database" --color "#2e7d32" --schema db/schema.json
   DBDIAGRAM_VARIANT=comfortable DBDIAGRAM_META_SAVE=manual node dbdiagram.ts
+  node dbdiagram.ts --new
   node dbdiagram.ts --print
   node dbdiagram.ts --app http://localhost:5174/
 `;
@@ -131,6 +140,7 @@ function read() {
   const options: Record<string, { type: "string" | "boolean"; short?: string }> = {
     app: { type: "string" },
     print: { type: "boolean" },
+    new: { type: "boolean" },
     help: { type: "boolean", short: "h" },
   };
   for (const option of OPTIONS) options[option.flag] = { type: "string" };
@@ -171,6 +181,8 @@ if (!params.has("name")) {
   const name = nameOf(params.get("dir")!);
   if (name) params.set("name", name);
 }
+
+if (values.new || process.env.DBDIAGRAM_NEW === "1") params.set("window", "new");
 
 const link = `${PROTOCOL}://open?${params}`;
 

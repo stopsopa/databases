@@ -22,6 +22,7 @@
  *   schema, positions, meta                 the file of each document, relative to the directory
  *   schema_save, positions_save, meta_save  "auto" | "manual"
  *   types, view, css                        the files of the extension, relative to the directory
+ *   window                                  "new": a new window of the app for it (./launch.ts). Not a setting
  *
  * A link alone never writes a project.json: the parameters fill a form, the user saves it. For a directory
  * which is not a project yet it is the form of a new project, for a project which exists the form of its
@@ -62,8 +63,11 @@ export function parseLink(text: string): Link {
   return link;
 }
 
+// parameters of a link which are not settings of a project (`name` is one: it is the name in project.json too)
+const NOT_SETTINGS = ["dir", "window"];
+
 // does the link ask for settings of the project, or only names a directory
-export const hasOptions = (link: Link) => Object.keys(link.values).some((key) => key !== "dir");
+export const hasOptions = (link: Link) => Object.keys(link.values).some((key) => !NOT_SETTINGS.includes(key));
 
 // the last part of a path, of unix and of windows
 export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
@@ -75,7 +79,7 @@ export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
 export function applyLink(config: ProjectConfig, link: Link): { config: ProjectConfig; ignored: string[] } {
   const next: ProjectConfig = structuredClone(config);
   const ignored: string[] = [];
-  const known = new Set(["name", "dir"]);
+  const known = new Set(["name", ...NOT_SETTINGS]);
 
   const take = (key: string, apply: (value: string) => string | undefined) => {
     known.add(key);

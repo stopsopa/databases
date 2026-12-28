@@ -185,6 +185,15 @@ function Card(props: { project: Project; onOpen: () => void; onEdit: () => void;
           <button type="button" onClick={onOpen}>
             Open
           </button>
+          {/* opened right in the click (a window opened later is blocked): the new window asks for access itself */}
+          <button
+            type="button"
+            className="secondary"
+            data-testid="card-new-window"
+            onClick={() => window.open(`?p=${encodeURIComponent(project.id)}`, "_blank")}
+          >
+            Open in new window
+          </button>
           <button type="button" className="secondary" onClick={onEdit}>
             Edit
           </button>

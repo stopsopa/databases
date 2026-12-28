@@ -9,6 +9,8 @@ import { createRoot } from "react-dom/client";
 import * as component from "./wc/index.ts";
 import App from "./App.tsx";
 import { BUILTIN } from "./builtin.ts";
+// a link opened while the app is running: this window takes it, no new one
+import "./launch.ts";
 
 // What the files a project brings (view.ts) get when they import "db-diagram": public/db-diagram.js reads it
 // from here, so they work with the same instance of the component as the app. Before anything is rendered.

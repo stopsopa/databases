@@ -747,7 +747,8 @@ try {
     await send("Page.navigate", { url: base }, sessionId);
     await until(
       "the card",
-      `return document.querySelector(".dash-card")?.textContent.includes("Example: with an extension")`,
+      `return document.querySelector(".dash-card")?.textContent.includes("Example: with an extension")
+         && !!document.querySelector('.dash-card [data-testid="card-new-window"]')`,
     );
     await until("the title of the app", `return document.title === "DbDiagram"`);
   });
