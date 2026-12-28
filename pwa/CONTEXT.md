@@ -44,6 +44,12 @@ Published at https://stopsopa.github.io/databases/pwa/ by every push to `main`, 
 - **A box saying what needs attention** is `<alert-box type alert>` of the `alert-webcomponent` skill
   (`src/alert/alert-box.js`, imported once in `App.tsx`; the user asked for it on 2026-12-28, first on the
   screen of a link). The file is in `.prettierignore`, don't edit it.
+- **An icon in a button**: `<span class="gcp-icon" data-icon="name">` of gcp-css, the name added to
+  `src/gcp-icons.css` (how: its top comment). An icon only button has `aria-label` (gcp-css makes it square by
+  it) and a tooltip. Red: `class="gcp-error"`.
+- **A button which removes something** is the red bin guarded by the `popover-react-popconfirm` skill (a card
+  of the dashboard has it, the user asked for it on 2026-12-28): the button only opens the question
+  (`popoverTarget`), "Remove" in it does the work, `.popconfirm` in `App.css`.
 - **Editing a document as JSON** is of the component (the buttons "Schema", "Positions", "Meta" of its toolbar,
   `wc/json.ts`), not of the app: the app only gets the events, as for any other change.
 - **Commands of the app are registered in `../xx.ts` with the prefix `pwa_`** (the user asked for it on
@@ -74,6 +80,7 @@ src/
   documents.ts         Session: the three documents, save modes, watching, conflicts
   extension.ts         transpile, load
   builtin.ts           what the app adds to every diagram (colors, notes in markdown): BUILTIN
+  gcp-icons.css        the icons of buttons of gcp-css (data-icon="trash", "edit"): the list of the app
   builtin.diagram.css  its css of the diagram (given as a text), builtin.css: its css of the page
   example.ts           EXAMPLES: the two example directories bundled as texts
   link.ts              links web+dbdiagram://...: parseLink(), applyLink() (the parameters over a config)

@@ -753,6 +753,20 @@ try {
     await until("the title of the app", `return document.title === "DbDiagram"`);
   });
 
+  await check("the bin of a card asks before removing, Cancel keeps the project", async () => {
+    await page(`document.querySelector('[data-testid="card-remove"]').click()`);
+    await until(
+      "the question",
+      `return document.querySelector('[data-testid="card-remove-confirm"]').matches(":popover-open")`,
+    );
+    await page(`document.querySelector('[data-testid="card-remove-no"]').click()`);
+    await until(
+      "the question closed, the card still there",
+      `return !document.querySelector('[data-testid="card-remove-confirm"]').matches(":popover-open")
+         && !!document.querySelector(".dash-card") && !!document.querySelector('[data-testid="card-edit"] .gcp-icon')`,
+    );
+  });
+
   await check("no error was thrown in the page", async () => {
     if (errors.length) throw new Error(errors.join("\n        "));
   });

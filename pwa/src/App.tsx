@@ -18,6 +18,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import "./gcp/gcp-css.css";
 // the look of the tooltips (class "gcp-tooltip"): a file of this repository, see its top comment
 import "./gcp/gcp-tooltip.css";
+// the icons of buttons (<span class="gcp-icon" data-icon="...">): the list of the app
+import "./gcp-icons.css";
 // the popover-react-tooltip skill (./popover/popover-react.d.ts): placement of the tooltips, and the polyfill
 // of interestfor. The same css file the diagram has in its shadow root
 import "./wc/popover/popover.css";

@@ -5,7 +5,7 @@
  * A card shows what is known without touching the disk (name and color are copies kept in the list). When the
  * directory is still accessible its project.json is read and the card says if something is wrong with it.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 
 import { CONFIG_FILE, parseConfig } from "./config.ts";
 import { EXAMPLE_IDS, EXAMPLES } from "./example.ts";
@@ -138,7 +138,9 @@ function Card(props: { project: Project; onOpen: () => void; onEdit: () => void;
   const [status, setStatus] = useState<Status>();
   const [name, setName] = useState(project.name);
   const [color, setColor] = useState(project.color);
-  const [removing, setRemoving] = useState(false);
+  // ids of the popovers of this card: unique for each card
+  const id = useId();
+  const confirm = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let dead = false;
@@ -170,38 +172,84 @@ function Card(props: { project: Project; onOpen: () => void; onEdit: () => void;
         <span className="dash-card-dir">directory: {project.handle.name}</span>
         <span className={status?.bad ? "dash-card-status bad" : "dash-card-status"}>{status?.text ?? "\u00a0"}</span>
       </div>
-      {removing ? (
-        <div className="dash-card-buttons">
-          <span>Remove from this list? The files stay on the disk.</span>
-          <button type="button" onClick={onRemove}>
-            Remove
-          </button>
-          <button type="button" className="secondary" onClick={() => setRemoving(false)}>
-            Cancel
-          </button>
+      <div className="dash-card-buttons">
+        <button type="button" onClick={onOpen}>
+          Open
+        </button>
+        {/* opened right in the click (a window opened later is blocked): the new window asks for access itself */}
+        <button
+          type="button"
+          className="secondary"
+          data-testid="card-new-window"
+          onClick={() => window.open(`?p=${encodeURIComponent(project.id)}`, "_blank")}
+        >
+          Open in new window
+        </button>
+        <button
+          type="button"
+          className="secondary"
+          aria-label="Edit the settings"
+          data-testid="card-edit"
+          interestfor={`${id}-edit-tip`}
+          onClick={onEdit}
+        >
+          <span className="gcp-icon" data-icon="edit" />
+        </button>
+        <span id={`${id}-edit-tip`} popover="hint" data-popover="" className="top gcp-tooltip">
+          Edit the settings of the project
+        </span>
+        {/* the popover-react-popconfirm skill: the button opens the question next to itself, nothing is removed by it */}
+        <button
+          type="button"
+          className="gcp-error"
+          aria-label="Remove from the list"
+          data-testid="card-remove"
+          popoverTarget={`${id}-remove`}
+          interestfor={`${id}-remove-tip`}
+        >
+          <span className="gcp-icon" data-icon="trash" />
+        </button>
+        <span id={`${id}-remove-tip`} popover="hint" data-popover="" className="top gcp-tooltip">
+          Remove from the list
+        </span>
+        <div
+          ref={confirm}
+          id={`${id}-remove`}
+          popover="auto"
+          data-popover=""
+          className="top-right popconfirm"
+          data-testid="card-remove-confirm"
+        >
+          <p>
+            Remove "{name}" from this list?
+            <br />
+            The files stay on the disk.
+          </p>
+          <div className="popconfirm-buttons">
+            <button
+              type="button"
+              className="secondary"
+              data-testid="card-remove-no"
+              popoverTarget={`${id}-remove`}
+              popoverTargetAction="hide"
+              autoFocus
+            >
+              Cancel
+            </button>
+            <button
+              type="button"
+              className="gcp-error"
+              data-testid="card-remove-yes"
+              onClick={() => {
+                confirm.current?.hidePopover();
+                onRemove();
+              }}
+            >
+              Remove
+            </button>
+          </div>
         </div>
-      ) : (
-        <div className="dash-card-buttons">
-          <button type="button" onClick={onOpen}>
-            Open
-          </button>
-          {/* opened right in the click (a window opened later is blocked): the new window asks for access itself */}
-          <button
-            type="button"
-            className="secondary"
-            data-testid="card-new-window"
-            onClick={() => window.open(`?p=${encodeURIComponent(project.id)}`, "_blank")}
-          >
-            Open in new window
-          </button>
-          <button type="button" className="secondary" onClick={onEdit}>
-            Edit
-          </button>
-          <button type="button" className="secondary" onClick={() => setRemoving(true)}>
-            Remove
-          </button>
-        </div>
-      )}
+      </div>
     </li>
   );
 }

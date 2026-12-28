@@ -177,6 +177,27 @@ ul.app-error {
   font-size: 14px;
 }
 
+/* the question of the bin of a card (the popover-react-popconfirm skill). No display here: a closed popover
+   has to stay hidden */
+.popconfirm {
+  padding: 12px 16px;
+  border: 1px solid #dadce0;
+  border-radius: 8px;
+  box-shadow: 0 2px 6px rgb(0 0 0 / 0.15);
+  font-size: 14px;
+  line-height: 1.5;
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  .popconfirm-buttons {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+  }
+}
+
 /* ---- the form of a project */
 
 .form-lead,
