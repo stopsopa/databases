@@ -334,7 +334,8 @@ The home page (`<List>` in `Demos.tsx`), from the top:
 - **Three tabs** of the `vanilla-tabs` skill: "Demos" (`<DemoList>`: the groups of links), "Install the skill"
   (`src/demo/install/Install.tsx`) and "The app (PWA)" with the icon of the app in its label
   (`src/demo/pwa/Pwa.tsx`: what the app is, the link to it, how to install it; the user asked for it on
-  2026-12-21). The last one is not filtered by the checkboxes.
+  2026-12-21; at its end, after a `<hr />`, "Emergency procedure: reinstall the app", step by step, asked for on
+  2026-12-28 when an installed app didn't take a new manifest). The last one is not filtered by the checkboxes.
 - **The install tab**: the checkbox "Install globally (-g)" adds `-g` to the end of every command, then one box
   for each skill of `skills/` (icon, name, what it is, its name and its two `npx skills add` commands, links to
   GitHub) and one for both at once. Everything to copy has a button copying it to the clipboard, with a tooltip

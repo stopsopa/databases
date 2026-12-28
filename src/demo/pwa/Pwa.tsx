@@ -69,6 +69,34 @@ export default function Pwa(props: { home: string }) {
         </li>
       </ul>
       <p>The dashboard of the app can write each of them to a directory you pick.</p>
+      {/*
+        Why it is here: the browser applies a new manifest to an installed app late, or never. It happened on
+        2026-12-28: the published manifest had "protocol_handlers" and the installed app still didn't handle the links
+      */}
+      <hr />
+      <h3>Emergency procedure: reinstall the app</h3>
+      <p>
+        When the installed app doesn't do what the published one does. The usual case: a link{" "}
+        <code>web+dbdiagram://...</code> (or the cli, <code>node dbdiagram.ts</code>) ends with "No application knows
+        how to open URL". The installed app is then an old one: the browser didn't take the new version of it yet.
+        Installing it again does.
+      </p>
+      <ol>
+        <li>Close every window of the installed app.</li>
+        <li>
+          In Chrome go to <code>chrome://apps</code> (Edge: <code>edge://apps</code>): type it in the address bar.
+        </li>
+        <li>Right click "DbDiagram" there and choose "Uninstall".</li>
+        <li>
+          In the dialog leave "Also clear data from Chrome" <strong>not ticked</strong>, then confirm. This way the list
+          of your projects stays. The directories of the projects are never touched.
+        </li>
+        <li>Open the app in a tab (the button "Open the app" above) and reload the page once.</li>
+        <li>Install it again, as described in "Install it" above.</li>
+        <li>
+          Open the link (or run the cli) again. The browser asks once whether the app may open such links: allow it.
+        </li>
+      </ol>
     </div>
   );
 }
