@@ -26,14 +26,14 @@ import "interestfor";
 import "./alert/alert-box.js";
 import "./App.css";
 
-import { CONFIG_FILE, defaultConfig, KINDS, parseConfig } from "./config.ts";
+import { CONFIG_FILE, defaultConfig, KINDS, parseConfig, pretty } from "./config.ts";
 import type { ProjectConfig } from "./config.ts";
 import Dashboard from "./Dashboard.tsx";
 import { writeExample } from "./example.ts";
 import type { ExampleId } from "./example.ts";
 import { access, listJson, message, pickDirectory, readText, supported } from "./fs.ts";
 import type { Dir } from "./fs.ts";
-import { applyLink, baseName, parseLink } from "./link.ts";
+import { applyLink, baseName, hasOptions, parseLink } from "./link.ts";
 import type { Link } from "./link.ts";
 import ProjectForm from "./ProjectForm.tsx";
 import ProjectView from "./ProjectView.tsx";
@@ -106,7 +106,23 @@ export default function App() {
 
   const link = useMemo(() => (params.link ? parseLink(params.link) : null), [params.link]);
 
+  // a link opened this project and asks for settings (name, color, files...): they wait here until the project
+  // is given access to, then its form shows them (<Edit from>). State, not the address: asked for once
+  const [pending, setPending] = useState<{ id: string; link: Link } | null>(null);
+
   const open = useCallback((id: string) => setParams({ project: id, edit: false, link: null }), [setParams]);
+  const openLinked = useCallback(
+    (id: string, from: Link) => {
+      setPending(hasOptions(from) ? { id, link: from } : null);
+      open(id);
+    },
+    [open],
+  );
+  // the form of an open project is left: saved or cancelled
+  const done = useCallback(() => {
+    setPending(null);
+    setParams({ edit: false });
+  }, [setParams]);
   const home = useCallback(() => setParams({ project: null, edit: null, link: null }), [setParams]);
 
   // a directory was picked: an existing project is opened, one with a project.json is added, any other gets
@@ -116,11 +132,14 @@ export default function App() {
     if (existing) {
       // remembered, for the next link with this path
       if (from?.dir && existing.path !== from.dir) await putProject({ ...existing, path: from.dir });
-      return open(existing.id);
+      return from ? openLinked(existing.id, from) : open(existing.id);
     }
     const text = await readText(handle, CONFIG_FILE);
     const result = parseConfig(text);
-    if (result.ok) return open((await addProject(handle, result.value.name, result.value.color, from?.dir)).id);
+    if (result.ok) {
+      const added = await addProject(handle, result.value.name, result.value.color, from?.dir);
+      return from ? openLinked(added.id, from) : open(added.id);
+    }
     const guessed = await guessConfig(handle);
     const applied = from ? applyLink(guessed, from) : { config: guessed, ignored: [] };
     const notices: string[] = [];
@@ -191,7 +210,7 @@ export default function App() {
     );
   }
 
-  if (link) return <Linked link={link} error={error} onOpen={open} onPick={onLinkPick} onCancel={home} />;
+  if (link) return <Linked link={link} error={error} onOpen={openLinked} onPick={onLinkPick} onCancel={home} />;
 
   if (params.project) {
     return (
@@ -200,7 +219,9 @@ export default function App() {
         id={params.project}
         edit={params.edit}
         onHome={home}
+        from={pending?.id === params.project ? pending.link : undefined}
         onEdit={(edit) => setParams({ edit })}
+        onDone={done}
       />
     );
   }
@@ -224,7 +245,7 @@ export default function App() {
 function Linked(props: {
   link: Link;
   error?: string;
-  onOpen: (id: string) => void;
+  onOpen: (id: string, from: Link) => void;
   onPick: () => void;
   onCancel: () => void;
 }) {
@@ -241,7 +262,7 @@ function Linked(props: {
       if (found) {
         // found by its name: the path is remembered, for a link which has only the path
         if (link.dir && !found.path) await putProject({ ...found, path: link.dir });
-        onOpen(found.id);
+        onOpen(found.id, link);
       } else {
         setMissing(true);
       }
@@ -298,8 +319,16 @@ function Linked(props: {
 }
 
 // One project of the address: found in the list, given access to, then shown or edited
-function Opened(props: { id: string; edit: boolean; onHome: () => void; onEdit: (edit: boolean) => void }) {
-  const { id, edit, onHome, onEdit } = props;
+// from: the link which opened it, when it asks for settings. onDone: the form was left
+function Opened(props: {
+  id: string;
+  edit: boolean;
+  from?: Link;
+  onHome: () => void;
+  onEdit: (edit: boolean) => void;
+  onDone: () => void;
+}) {
+  const { id, edit, from, onHome, onEdit, onDone } = props;
   // undefined: looking for it, null: there is no such project
   const [project, setProject] = useState<Project | null>();
   // undefined: checking
@@ -350,32 +379,51 @@ function Opened(props: { id: string; edit: boolean; onHome: () => void; onEdit: 
     );
   }
 
-  if (edit) return <Edit project={project} onDone={() => onEdit(false)} />;
+  if (edit || from) return <Edit project={project} from={from} onDone={onDone} />;
 
   return <ProjectView project={project} onDashboard={onHome} onEdit={() => onEdit(true)} />;
 }
 
 // the settings of an existing project: its project.json in the form
-function Edit(props: { project: Project; onDone: () => void }) {
-  const { project, onDone } = props;
+/**
+ * from: a link asking for settings of this project (./link.ts). They are put over its project.json and shown
+ * in the form, for the user to save or to cancel: a link alone never writes a project.json. When they change
+ * nothing the form is not shown at all (onDone).
+ */
+function Edit(props: { project: Project; from?: Link; onDone: () => void }) {
+  const { project, from, onDone } = props;
   const [loaded, setLoaded] = useState<{ config: ProjectConfig; notice?: string }>();
 
   useEffect(() => {
     let dead = false;
     (async () => {
       const result = parseConfig(await readText(project.handle, CONFIG_FILE));
-      const next = result.ok
-        ? { config: result.value }
-        : {
-            config: { ...(await guessConfig(project.handle)), name: project.name, color: project.color },
-            notice: `The ${CONFIG_FILE} of this project can't be used (${result.issues.join("; ")}). Saving this form writes a new one.`,
-          };
-      if (!dead) setLoaded(next);
+      let config: ProjectConfig;
+      const notices: string[] = [];
+      if (result.ok) {
+        config = result.value;
+      } else {
+        config = { ...(await guessConfig(project.handle)), name: project.name, color: project.color };
+        notices.push(
+          `The ${CONFIG_FILE} of this project can't be used (${result.issues.join("; ")}). Saving this form writes a new one.`,
+        );
+      }
+      if (from) {
+        const applied = applyLink(config, from);
+        // the link asks for what the project already has: nothing to show
+        if (result.ok && pretty(applied.config) === pretty(config)) return void (!dead && onDone());
+        config = applied.config;
+        notices.push(
+          `The link which opened this project asks for other settings than its ${CONFIG_FILE} has: they are filled in below. "Save" writes them to ${CONFIG_FILE}, "Cancel" opens the project as it is.`,
+        );
+        if (applied.ignored.length) notices.push(`Not used from the link: ${applied.ignored.join("; ")}.`);
+      }
+      if (!dead) setLoaded({ config, notice: notices.length ? notices.join(" ") : undefined });
     })().catch((e) => !dead && setLoaded({ config: defaultConfig(project.name), notice: message(e) }));
     return () => {
       dead = true;
     };
-  }, [project]);
+  }, [project, from, onDone]);
 
   if (!loaded) return <Message>Loading...</Message>;
 

@@ -681,12 +681,30 @@ try {
   const linked = (query: string) => `${base}?link=${encodeURIComponent(`web+dbdiagram://open?${query}`)}`;
 
   await check("a link with the name of a known project opens it", async () => {
-    await send("Page.navigate", { url: linked("name=Example%3A+with+an+extension&color=%23000000") }, sessionId);
+    await send("Page.navigate", { url: linked("name=Example%3A+with+an+extension&color=%232e7d32") }, sessionId);
     await until(
       "the project, the link gone from the address",
       `return !!document.querySelector("db-diagram") && location.search.startsWith("?p=") && !location.search.includes("link=")`,
     );
   });
+
+  await check(
+    "a link asking for other settings of a known project shows its form with them, saved by hand",
+    async () => {
+      await send("Page.navigate", { url: linked("name=Example%3A+with+an+extension&color=%23123456") }, sessionId);
+      await until(
+        "the form with the color of the link and the notice",
+        `return document.querySelector(".form .app-error")?.textContent.includes("The link which opened this project")
+         && document.querySelector('.form input[type="color"]')?.value === "#123456"`,
+      );
+      const before = await page(`${HELPERS} return read("project.json")`);
+      if (!before.includes("#2e7d32")) throw new Error("project.json was changed by the link alone");
+      await page(
+        `[...document.querySelectorAll(".form-buttons button")].find((b) => b.textContent === "Cancel").click()`,
+      );
+      await until("the project as it is", `return !!document.querySelector("db-diagram")`);
+    },
+  );
 
   await check("a link to a directory the app doesn't know asks to pick it, showing its path", async () => {
     await send("Page.navigate", { url: linked("name=Shop&dir=%2Ftmp%2Fnowhere%2Fshop%2F") }, sessionId);

@@ -23,8 +23,10 @@
  *   schema_save, positions_save, meta_save  "auto" | "manual"
  *   types, view, css                        the files of the extension, relative to the directory
  *
- * All but `name` and `dir` only fill the form of a project which doesn't exist yet: a project.json which is
- * already there is never changed by a link.
+ * A link alone never writes a project.json: the parameters fill a form, the user saves it. For a directory
+ * which is not a project yet it is the form of a new project, for a project which exists the form of its
+ * settings, shown only when the link asks for something else than its project.json has (the user asked for it
+ * on 2026-12-28: `--name "Other"` on an existing project was expected to rename it).
  */
 
 import { EXTENSION_KEYS, KINDS } from "./config.ts";
@@ -59,6 +61,9 @@ export function parseLink(text: string): Link {
   if (dir) link.dir = dir;
   return link;
 }
+
+// does the link ask for settings of the project, or only names a directory
+export const hasOptions = (link: Link) => Object.keys(link.values).some((key) => key !== "dir");
 
 // the last part of a path, of unix and of windows
 export const baseName = (path: string) => path.split(/[\\/]/).pop() ?? path;
