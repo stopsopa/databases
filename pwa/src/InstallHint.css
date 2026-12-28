@@ -27,10 +27,12 @@
 
   max-width: 300px;
   padding: 12px 16px;
-  border: 0;
+  /* white with the texts and the buttons of gcp-css as they are: the bubble is inside of class "gcp-css",
+     whose colors of texts and buttons win over the ones set here (a blue bubble had dark text on it) */
+  border: 2px solid #1a73e8;
   border-radius: 8px;
-  background: #1a73e8;
-  color: #fff;
+  background: #fff;
+  color: #202124;
   font-size: 14px;
   line-height: 1.45;
   box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
@@ -46,7 +48,7 @@
     height: 20px;
     padding: 2px;
     border-radius: 50%;
-    background: #fff;
+    background: #e8f0fe;
     color: #1a73e8;
     vertical-align: middle;
   }
@@ -54,25 +56,14 @@
   .install-hint-buttons {
     display: flex;
     gap: 8px;
-
-    /* on the blue of the bubble the buttons of gcp-css are turned around */
-    button {
-      background: #fff;
-      color: #1a73e8;
-    }
-
-    button.secondary {
-      background: transparent;
-      color: #fff;
-      border-color: rgb(255 255 255 / 0.6);
-    }
   }
 
   /* an arrow going up to the address bar, moving: the thing which has to be noticed */
   .install-hint-arrow {
     position: absolute;
     right: 18px;
-    bottom: 100%;
+    /* over the border of the bubble */
+    bottom: calc(100% + 2px);
     width: 20px;
     height: 20px;
     background: #1a73e8;
