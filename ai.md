@@ -10,7 +10,7 @@ gcp-css is used). The look of tooltips, class `gcp-tooltip`, is a file of this p
 Directory where to copy icon svg files in this project is `svg`
 
 - [bug](svg/coolicons-bug.svg) `coolicons:bug`
-- [copy](svg/coolicons-copy.svg) `coolicons:copy`
+- [copy](svg/boxicons-copy.svg) `boxicons:copy`
 - [detach](svg/uix-sharp-detach.svg) `uix-sharp:detach`
 - [edit](svg/fa7-solid-edit.svg) `fa7-solid:edit`
 - [github](svg/bxl-github.svg) `bxl:github`
@@ -19,4 +19,4 @@ Directory where to copy icon svg files in this project is `svg`
 - [pause, hold, suspend](svg/boxicons-pause.svg) `boxicons:pause`
 - [power off, reset](svg/boxicons-power.svg) `boxicons:power`
 - [restart, replay, refresh, reload](svg/humbleicons-restart.svg) `humbleicons:restart`
-- [trash](svg/gg-trash.svg) `gg:trash`
+- [trash](svg/gg-trash.svg) `gg:trash` 
