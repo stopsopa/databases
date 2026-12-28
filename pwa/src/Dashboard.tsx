@@ -11,6 +11,8 @@ import { CONFIG_FILE, parseConfig } from "./config.ts";
 import { EXAMPLE_IDS, EXAMPLES } from "./example.ts";
 import type { ExampleId } from "./example.ts";
 import { access, message, readText } from "./fs.ts";
+import { useInstall } from "./install.ts";
+import InstallHint, { InstallIcon } from "./InstallHint.tsx";
 import { listProjects, putProject, removeProject } from "./store.ts";
 import type { Project } from "./store.ts";
 
@@ -26,6 +28,8 @@ export default function Dashboard(props: Props) {
   const { error, onAdd, onExample, onOpen, onEdit } = props;
   const [projects, setProjects] = useState<Project[]>();
   const [failed, setFailed] = useState<string>();
+  // undefined: the browser doesn't offer installing (installed already, or this is the installed app)
+  const install = useInstall();
 
   const refresh = () =>
     listProjects()
@@ -45,6 +49,7 @@ export default function Dashboard(props: Props) {
 
   return (
     <div className="dash gcp-css">
+      <InstallHint />
       <header className="dash-header">
         <h1>DbDiagram</h1>
         <p>Database diagrams kept as JSON files in directories of your disk.</p>
@@ -112,10 +117,15 @@ export default function Dashboard(props: Props) {
       <section>
         <h2>Install as an app</h2>
         <p>
-          In Chrome: the "Install" icon on the right of the address bar (or the menu ⋮, "Cast, save and share", "Install
-          page as app"). The app then has a window and an icon of its own and starts with no network. The projects are
-          remembered either way, by this browser profile.
+          In Chrome: the "Install" icon <InstallIcon /> on the right of the address bar (or the menu ⋮, "Cast, save and
+          share", "Install page as app"). The app then has a window and an icon of its own and starts with no network.
+          The projects are remembered either way, by this browser profile.
         </p>
+        {install && (
+          <button type="button" data-testid="dash-install" onClick={install}>
+            Install
+          </button>
+        )}
       </section>
     </div>
   );

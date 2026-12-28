@@ -104,6 +104,13 @@ ul.app-error {
   gap: 16px;
 }
 
+/* the drawing of the "Install" icon of the browser inside of a text (./InstallHint.tsx) */
+.dash .install-icon {
+  width: 18px;
+  height: 18px;
+  vertical-align: text-bottom;
+}
+
 .dash-empty {
   color: #5f6368;
 }

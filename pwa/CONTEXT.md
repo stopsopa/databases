@@ -61,6 +61,8 @@ src/
   main.tsx             the entry: the component on globalThis for the shim, the service worker, <App />
   App.tsx, App.css     which screen is shown (the address), adding a directory, guessConfig()
   Dashboard.tsx        the list of projects, the examples, how to install
+  InstallHint.tsx      the bubble pointing at the "Install" icon of the address bar, + its css
+  install.ts           useInstall(): the event of the browser offering to install, kept, and its prompt()
   ProjectForm.tsx      create / edit: every field of project.json
   ProjectView.tsx      the header (name, save buttons), the bars, the <db-diagram> element
   config.ts            project.json: type, validator, defaults, STARTER_SCHEMA, pretty()
@@ -125,6 +127,16 @@ Prettier (`xx style:fix`), `xx pwa_test`.
 - **Screens** (`App.tsx`), the address is the state (`queryparams-react`): nothing = dashboard, `p=<id>` the
   project, `p=<id>&e=1` its form. A directory picked but not a project yet is React state (`draft`): a handle
   can't be in an address.
+- **The hint of installing** (`InstallHint.tsx`, its top comment has the reasoning; the user asked for it on
+  2026-12-28): on the dashboard a bubble under the address bar with a moving arrow pointing up at the "Install"
+  icon of the browser, with "Install" and "Got it" (remembered: `localStorage`). A page can't know where the
+  icon is, so the arrow aims at the usual place (`--install-hint-right` of `InstallHint.css`) and the bubble
+  shows a drawing of the icon. It can know that the icon is there: `beforeinstallprompt`, caught at the load of
+  `install.ts` and kept (it comes once). So no bubble when the app is installed, in a browser which can't
+  install, and in the installed app itself (`display-mode: standalone`). `useInstall()` gives the function
+  opening the dialog of the browser (`prompt()`, from a click, usable once), also for the button of the section
+  "Install as an app". The bubble is the coach mark of the `popover-react-coach-mark` skill: `popover="manual"`,
+  `showPopover({ source })` against an empty element fixed at the top.
 - **Links** (`link.ts`, its top comment has the format; the user asked for it on 2026-12-27, with the cli):
   `protocol_handlers` of the manifest makes the installed app open `./?link=<link>` for `web+dbdiagram://...`.
   The param `link` of the address (`App.tsx`, `history: "replace"`) shows `<Linked>`: `findLinked()` of

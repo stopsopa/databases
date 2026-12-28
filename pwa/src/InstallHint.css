@@ -1,0 +1,98 @@
+/*
+  The bubble pointing at the "Install" icon of the address bar (./InstallHint.tsx). Placement is done by
+  popover.css of the popover-react-coach-mark skill (class "bottom-right": under the anchor, right edges
+  aligned), here is the anchor, the look and the arrow.
+
+  --install-hint-right: how far from the right edge of the window the arrow points. A guess, a page can't know
+  where the icon is: it is the usual distance in Chrome with no pinned extensions.
+*/
+
+:root {
+  --install-hint-right: 132px;
+}
+
+/* nothing to see: the place under the address bar the bubble hangs from */
+.install-hint-anchor {
+  position: fixed;
+  top: 0;
+  /* the arrow is 28px from the right edge of the bubble, in its middle */
+  right: calc(var(--install-hint-right) - 28px);
+  width: 1px;
+  height: 1px;
+  pointer-events: none;
+}
+
+.install-hint {
+  --popover-offset: 22px;
+
+  max-width: 300px;
+  padding: 12px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: #1a73e8;
+  color: #fff;
+  font-size: 14px;
+  line-height: 1.45;
+  box-shadow: 0 4px 16px rgb(0 0 0 / 0.3);
+  /* the arrow is drawn outside of the box */
+  overflow: visible;
+
+  p {
+    margin: 0 0 10px;
+  }
+
+  .install-icon {
+    width: 20px;
+    height: 20px;
+    padding: 2px;
+    border-radius: 50%;
+    background: #fff;
+    color: #1a73e8;
+    vertical-align: middle;
+  }
+
+  .install-hint-buttons {
+    display: flex;
+    gap: 8px;
+
+    /* on the blue of the bubble the buttons of gcp-css are turned around */
+    button {
+      background: #fff;
+      color: #1a73e8;
+    }
+
+    button.secondary {
+      background: transparent;
+      color: #fff;
+      border-color: rgb(255 255 255 / 0.6);
+    }
+  }
+
+  /* an arrow going up to the address bar, moving: the thing which has to be noticed */
+  .install-hint-arrow {
+    position: absolute;
+    right: 18px;
+    bottom: 100%;
+    width: 20px;
+    height: 20px;
+    background: #1a73e8;
+    clip-path: polygon(50% 0, 100% 55%, 68% 55%, 68% 100%, 32% 100%, 32% 55%, 0 55%);
+    animation: install-hint-bounce 1s ease-in-out infinite;
+  }
+}
+
+@keyframes install-hint-bounce {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .install-hint .install-hint-arrow {
+    animation: none;
+  }
+}

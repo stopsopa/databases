@@ -205,6 +205,34 @@ try {
     await until("the empty list", `return !!document.querySelector(".dash-empty")`);
   });
 
+  // the browser offering to install the app: its event can't be made to happen, a made up one stands for it
+  await check("the hint pointing at the Install icon shows when the browser offers installing", async () => {
+    const before = await page(`return document.querySelector('[data-testid="install-hint"]').matches(":popover-open")`);
+    if (before) throw new Error("the hint is shown with nothing offered");
+    await page(`
+      window.__prompted = 0;
+      const event = new Event("beforeinstallprompt");
+      event.prompt = async () => { window.__prompted += 1; };
+      dispatchEvent(event);
+    `);
+    await until(
+      "the hint and the button of the dashboard",
+      `return document.querySelector('[data-testid="install-hint"]').matches(":popover-open")
+         && !!document.querySelector('[data-testid="dash-install"]')`,
+    );
+    await page(`document.querySelector('[data-testid="install-hint-dismiss"]').click()`);
+    await until(
+      "the hint gone, the button of the dashboard still there",
+      `return !document.querySelector('[data-testid="install-hint"]').matches(":popover-open")
+         && !!document.querySelector('[data-testid="dash-install"]')`,
+    );
+    await page(`document.querySelector('[data-testid="dash-install"]').click()`);
+    await until(
+      "the dialog of the browser asked for, the button gone",
+      `return window.__prompted === 1 && !document.querySelector('[data-testid="dash-install"]')`,
+    );
+  });
+
   await check("the example is written to a directory and becomes a project", async () => {
     await page(`${HELPERS}
       const { writeExample } = await import("/src/example.ts");
