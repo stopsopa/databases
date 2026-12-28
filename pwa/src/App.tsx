@@ -22,6 +22,8 @@ import "./gcp/gcp-tooltip.css";
 // of interestfor. The same css file the diagram has in its shadow root
 import "./wc/popover/popover.css";
 import "interestfor";
+// the alert-webcomponent skill: registers <alert-box>, the boxes saying what needs attention
+import "./alert/alert-box.js";
 import "./App.css";
 
 import { CONFIG_FILE, defaultConfig, KINDS, parseConfig } from "./config.ts";
@@ -262,22 +264,26 @@ function Linked(props: {
               {link.dir}
             </code>
           </p>
-          <p>
-            A page can't open a directory by its path, so pick it in the dialog of the browser. The path is copied to
-            the clipboard when the button below is pressed: paste it in the dialog (macOS: cmd + shift + G first).
-          </p>
+          <alert-box type="important" alert="You have to pick this directory yourself, once" data-testid="link-alert">
+            A browser doesn't let a page open a directory by its path: only you can give it, in the dialog of the
+            browser. The button below copies the path to the clipboard and opens that dialog: paste the path there
+            (macOS: cmd + shift + G first). The next link to this directory opens the project with no question.
+          </alert-box>
         </>
       ) : (
-        <p>A link asks for this project and it is not on the list of this browser. Pick its directory.</p>
+        <alert-box type="important" alert="You have to pick its directory yourself" data-testid="link-alert">
+          A link asks for this project and it is not on the list of this browser. A browser gives a page a directory
+          only when you pick it, in the dialog the button below opens.
+        </alert-box>
       )}
       <p>
         A directory with a {CONFIG_FILE} is opened right away, any other gets the form of a new project, filled in from
         the link.
       </p>
       {error && (
-        <p className="app-error" data-testid="link-error">
+        <alert-box type="caution" alert="Not this directory" data-testid="link-error">
           {error}
-        </p>
+        </alert-box>
       )}
       <button type="button" data-testid="link-pick" onClick={onPick}>
         Pick the directory

@@ -693,7 +693,8 @@ try {
     await until(
       "the path and the button",
       `return document.querySelector('[data-testid="link-dir"]')?.textContent === "/tmp/nowhere/shop"
-         && !!document.querySelector('[data-testid="link-pick"]')`,
+         && !!document.querySelector('[data-testid="link-pick"]')
+         && !!document.querySelector('alert-box[data-testid="link-alert"]')?.shadowRoot`,
     );
     await page(`document.querySelector('[data-testid="link-cancel"]').click()`);
     await until("the dashboard", `return !!document.querySelector(".dash") && location.search === ""`);

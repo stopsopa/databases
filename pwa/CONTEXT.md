@@ -41,6 +41,9 @@ Published at https://stopsopa.github.io/databases/pwa/ by every push to `main`, 
   are the small ones (`gcp-small` on `.view-buttons`, the user asked for it on 2026-12-21). **Hints**: the
   `popover-react-tooltip` skill (`interestfor` + `popover="hint" data-popover`, class `gcp-tooltip`: its look is
   `gcp/gcp-tooltip.css`, a file of this repository, not of gcp-css any more). No `title`.
+- **A box saying what needs attention** is `<alert-box type alert>` of the `alert-webcomponent` skill
+  (`src/alert/alert-box.js`, imported once in `App.tsx`; the user asked for it on 2026-12-28, first on the
+  screen of a link). The file is in `.prettierignore`, don't edit it.
 - **Editing a document as JSON** is of the component (the buttons "Schema", "Positions", "Meta" of its toolbar,
   `wc/json.ts`), not of the app: the app only gets the events, as for any other change.
 - **Commands of the app are registered in `../xx.ts` with the prefix `pwa_`** (the user asked for it on
@@ -75,6 +78,7 @@ src/
   example.ts           EXAMPLES: the two example directories bundled as texts
   link.ts              links web+dbdiagram://...: parseLink(), applyLink() (the parameters over a config)
   wc/ gcp/ popover/ queryparams/     hardlinks, see the rules
+  alert/               alert-box.js of the alert-webcomponent skill, copied as it is (not a hardlink), + its .d.ts
 example-plain/         an example project: project.json and data/ only
 example-extension/     an example project with extension/ (types.ts, view.ts, theme.css)
 test/smoke.ts          the smoke test

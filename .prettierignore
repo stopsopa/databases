@@ -23,5 +23,6 @@ vite.config.*
 /pwa/src/gcp/
 /pwa/src/popover/
 /pwa/src/queryparams/
+/pwa/src/alert/alert-box.js
 /pwa/public/sw.js
 /pwa/public/db-diagram.js
