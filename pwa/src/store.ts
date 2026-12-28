@@ -17,6 +17,9 @@ export type Project = {
   handle: Dir;
   name: string;
   color: string;
+  // the absolute path of the directory, known only when a link gave it (./link.ts): a handle doesn't tell it.
+  // What the next link with the same `dir` finds the project by
+  path?: string;
   // timestamps, the dashboard lists the project opened last first
   added: number;
   opened: number;
@@ -56,9 +59,10 @@ export const putProject = (project: Project) => run("readwrite", (store) => stor
 // from the list only: nothing in the directory is touched
 export const removeProject = (id: string) => run("readwrite", (store) => store.delete(id));
 
-export async function addProject(handle: Dir, name: string, color: string): Promise<Project> {
+export async function addProject(handle: Dir, name: string, color: string, path?: string): Promise<Project> {
   const now = Date.now();
   const project: Project = { id: crypto.randomUUID(), handle, name, color, added: now, opened: now };
+  if (path) project.path = path;
   await putProject(project);
   return project;
 }
@@ -68,5 +72,17 @@ export async function findProject(handle: Dir): Promise<Project | undefined> {
   for (const project of await listProjects()) {
     if (await project.handle.isSameEntry(handle)) return project;
   }
+  return undefined;
+}
+
+/**
+ * The project a link (./link.ts) is about: the one remembered with the path of the link, then the one of that
+ * name. A project remembered with another path is not it, also when it has the same name.
+ */
+export async function findLinked(name?: string, path?: string): Promise<Project | undefined> {
+  const projects = await listProjects();
+  const byPath = path ? projects.find((project) => project.path === path) : undefined;
+  if (byPath) return byPath;
+  if (name) return projects.find((project) => project.name === name && (!path || !project.path));
   return undefined;
 }

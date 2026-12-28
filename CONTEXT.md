@@ -142,7 +142,7 @@ eslint.config.js      ESLint config
 tsconfig.json         only references the two below and pwa/tsconfig.json
 tsconfig.app.json     browser code: include ["src"] without src/demo/*/howto, DOM lib, types vite/client
 tsconfig.node.json    node code: include ["vite.config.ts", "vite.wc.config.ts", "pwa/vite.config.ts",
-                      "pwa/test/smoke.ts", "server.ts", "api.ts"], types node
+                      "pwa/test/smoke.ts", "pwa/cli/dbdiagram.ts", "server.ts", "api.ts"], types node
 ```
 
 ## Application

@@ -77,6 +77,20 @@ To change a project later: "Edit" in its header or on its card (the same form), 
 hand, the app watches it. To try the extension: edit `extension/view.ts` of the project in your editor and save,
 the diagram is drawn again by itself.
 
+## Links and the CLI
+
+`web+dbdiagram://...` is handled only by the installed app. To try a link with the dev server, no installing:
+
+```sh
+node pwa/cli/dbdiagram.ts --help
+node pwa/cli/dbdiagram.ts --app http://localhost:5174/ --dir pwa/example-plain
+```
+
+The second one opens `http://localhost:5174/?link=...` in the default browser: what the installed app is given
+by the browser. With the real protocol: `xx pwa_preview`, install the app from http://localhost:4174, then the
+same command without `--app`. When more than one installed app handles the protocol (preview and published),
+the browser asks which one.
+
 ## Each address has its own list of projects
 
 The dashboard is kept by the browser per address. So `localhost:5174` (dev), `localhost:4174` (preview) and

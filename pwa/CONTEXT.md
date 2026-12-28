@@ -53,7 +53,7 @@ index.html             the page: the import map (first in <head>, keep it there)
 vite.config.ts         root pwa/, static files pwa/public/, output ../dist/pwa/, dev port 5174, preview 4174
 tsconfig.json          include ["src"]: a typecheck of its own, referenced by ../tsconfig.json
 public/
-  manifest.webmanifest start_url and scope "./": the installed app is pwa/ only
+  manifest.webmanifest start_url and scope "./": the installed app is pwa/ only. protocol_handlers: web+dbdiagram
   icon.svg, icon-192.png, icon-512.png     the pngs were rendered once from the svg (headless Chrome)
   db-diagram.js        the shim: what "db-diagram" resolves to for the files of an extension
   sw.js                the service worker: network first, cache only with no network. Registered in the build only
@@ -71,10 +71,12 @@ src/
   builtin.ts           what the app adds to every diagram (colors, notes in markdown): BUILTIN
   builtin.diagram.css  its css of the diagram (given as a text), builtin.css: its css of the page
   example.ts           EXAMPLES: the two example directories bundled as texts
+  link.ts              links web+dbdiagram://...: parseLink(), applyLink() (the parameters over a config)
   wc/ gcp/ popover/ queryparams/     hardlinks, see the rules
 example-plain/         an example project: project.json and data/ only
 example-extension/     an example project with extension/ (types.ts, view.ts, theme.css)
 test/smoke.ts          the smoke test
+cli/dbdiagram.ts       the cli for a user: builds a link from flags / env vars and opens it. No dependencies
 CONTEXT.md, DEV.md     this file, the same for the human
 ```
 
@@ -122,6 +124,22 @@ Prettier (`xx style:fix`), `xx pwa_test`.
 - **Screens** (`App.tsx`), the address is the state (`queryparams-react`): nothing = dashboard, `p=<id>` the
   project, `p=<id>&e=1` its form. A directory picked but not a project yet is React state (`draft`): a handle
   can't be in an address.
+- **Links** (`link.ts`, its top comment has the format; the user asked for it on 2026-12-27, with the cli):
+  `protocol_handlers` of the manifest makes the installed app open `./?link=<link>` for `web+dbdiagram://...`.
+  The param `link` of the address (`App.tsx`, `history: "replace"`) shows `<Linked>`: `findLinked()` of
+  `store.ts` looks for the project by `path` (the `dir` of an earlier link, kept in the list with the project:
+  a handle doesn't tell its path), then by name. Found: `open()`, which also removes `link` from the address.
+  Not found: the path is shown, "Pick the directory" copies it to the clipboard and opens the picker (a page
+  can't open a directory by its path, don't try), then `add(handle, link)`: known directory or valid
+  `project.json` = opened, `path` remembered; otherwise the form with `applyLink()` over `guessConfig()`, what
+  was not usable is in the notice of the form. `link` stays in the address while the form is shown (a draft is
+  state): a reload asks to pick again. A link never changes an existing `project.json`.
+  **The list of parameters is in four places, change them together**: `link.ts`, `OPTIONS` of
+  `cli/dbdiagram.ts`, "CLI" of `../README.md`, "Links" of `../PWA.md`.
+- **The cli** (`cli/dbdiagram.ts`): a tool of the user, not of the repository (so not in `xx`). One file,
+  imports only `node:*`: it is downloaded alone (raw.githubusercontent.com) and run by node, keep it that way.
+  Typechecked by `../tsconfig.node.json`. `--app <url>` opens `<url>?link=...` in the browser: the way to try
+  a link with the dev server (`node pwa/cli/dbdiagram.ts --app http://localhost:5174/`).
 - **Adding a directory**: known → opened; valid `project.json` → added; otherwise the form, pre-filled by
   `guessConfig()` (the JSON files of the root and one level down, recognised by `readFiles()` of `wc/io.ts`).
   Saving the form writes `project.json`, and `STARTER_SCHEMA` when the file of the schema doesn't exist.
@@ -226,7 +244,9 @@ through the DevTools protocol over a WebSocket, with no package.
 - `SHOT=/abs/path.png` saves a screenshot of the open project (delete it after looking, don't commit it).
 - Brave: `CHROME="/Applications/Brave Browser.app/Contents/MacOS/Brave Browser"
 CHROME_ARGS="--enable-features=FileSystemAccessAPI"`.
-- Not covered, only by hand: the real directory picker, "Pick..." of the form, installing, a restart of the
+- Links are tested through the address `?link=...` (what the browser opens for the protocol) and by calling
+  `applyLink()` in the page.
+- Not covered, only by hand: the protocol itself (needs the installed app), the cli, the real directory picker, "Pick..." of the form, installing, a restart of the
   installed app.
 
 ## Things found out the hard way

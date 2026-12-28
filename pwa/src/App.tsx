@@ -6,10 +6,13 @@
  *   ?p=<id>&e=1  <ProjectForm />    the settings of a project (its project.json)
  *   (no address) <ProjectForm />    a directory picked on the dashboard which is not a project yet: the form
  *                                   creating its project.json. Kept in state, a handle can't be in an address
+ *   ?link=<link> <Linked />         a link web+dbdiagram://... (./link.ts) brought here: a known project is
+ *                                   opened (the address becomes ?p=<id>), for any other its directory is
+ *                                   picked first
  *
  * The address is the state (the queryparams-react skill, ./queryparams/), so the back button works.
  */
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 
 // the gcp-css skill: the look of buttons, inputs and tooltips. Nothing is styled outside of class "gcp-css"
 import "./gcp/gcp-css.css";
@@ -28,10 +31,12 @@ import { writeExample } from "./example.ts";
 import type { ExampleId } from "./example.ts";
 import { access, listJson, message, pickDirectory, readText, supported } from "./fs.ts";
 import type { Dir } from "./fs.ts";
+import { applyLink, baseName, parseLink } from "./link.ts";
+import type { Link } from "./link.ts";
 import ProjectForm from "./ProjectForm.tsx";
 import ProjectView from "./ProjectView.tsx";
 import { createUseQueryParams } from "./queryparams/react/useQueryParams.ts";
-import { addProject, findProject, getProject, putProject } from "./store.ts";
+import { addProject, findLinked, findProject, getProject, putProject } from "./store.ts";
 import type { Project } from "./store.ts";
 import { readFiles } from "./wc/io.ts";
 
@@ -49,6 +54,14 @@ const { useQueryParams } = createUseQueryParams({
     history: "push",
     encode: (value: boolean) => (value ? "1" : "0"),
     decode: (value: string) => value === "1",
+  },
+  // the whole link web+dbdiagram://..., as the browser gives it to the handler of the protocol
+  link: {
+    default: "",
+    key: "link",
+    history: "replace",
+    encode: (value: string) => value,
+    decode: (value: string) => value,
   },
 });
 
@@ -81,30 +94,46 @@ async function guessConfig(dir: Dir): Promise<ProjectConfig> {
   return config;
 }
 
-type Draft = { handle: Dir; config: ProjectConfig; notice?: string };
+// path: the path of the directory a link gave, kept with the project when it is created
+type Draft = { handle: Dir; config: ProjectConfig; notice?: string; path?: string };
 
 export default function App() {
   const { params, setParams } = useQueryParams();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string>();
 
-  const open = useCallback((id: string) => setParams({ project: id, edit: false }), [setParams]);
-  const home = useCallback(() => setParams({ project: null, edit: null }), [setParams]);
+  const link = useMemo(() => (params.link ? parseLink(params.link) : null), [params.link]);
 
-  // a directory was picked: an existing project is opened, one with a project.json is added, any other gets the form
-  const add = async (handle: Dir) => {
+  const open = useCallback((id: string) => setParams({ project: id, edit: false, link: null }), [setParams]);
+  const home = useCallback(() => setParams({ project: null, edit: null, link: null }), [setParams]);
+
+  // a directory was picked: an existing project is opened, one with a project.json is added, any other gets
+  // the form. from: the link the directory was picked for, its parameters fill the form
+  const add = async (handle: Dir, from?: Link) => {
     const existing = await findProject(handle);
-    if (existing) return open(existing.id);
+    if (existing) {
+      // remembered, for the next link with this path
+      if (from?.dir && existing.path !== from.dir) await putProject({ ...existing, path: from.dir });
+      return open(existing.id);
+    }
     const text = await readText(handle, CONFIG_FILE);
     const result = parseConfig(text);
-    if (result.ok) return open((await addProject(handle, result.value.name, result.value.color)).id);
+    if (result.ok) return open((await addProject(handle, result.value.name, result.value.color, from?.dir)).id);
+    const guessed = await guessConfig(handle);
+    const applied = from ? applyLink(guessed, from) : { config: guessed, ignored: [] };
+    const notices: string[] = [];
+    if (text !== undefined) {
+      notices.push(
+        `The ${CONFIG_FILE} of this directory is not valid (${result.issues.join("; ")}). Saving this form replaces it.`,
+      );
+    }
+    if (from) notices.push("Filled in from the link.");
+    if (applied.ignored.length) notices.push(`Not used from the link: ${applied.ignored.join("; ")}.`);
     setDraft({
       handle,
-      config: await guessConfig(handle),
-      notice:
-        text === undefined
-          ? undefined
-          : `The ${CONFIG_FILE} of this directory is not valid (${result.issues.join("; ")}). Saving this form replaces it.`,
+      config: applied.config,
+      notice: notices.length ? notices.join(" ") : undefined,
+      path: from?.dir,
     });
   };
 
@@ -116,6 +145,18 @@ export default function App() {
   const onAdd = guarded(async () => {
     const handle = await pickDirectory();
     if (handle) await add(handle);
+  });
+
+  // the directory of a link: the path can't be given to the dialog, so it goes to the clipboard to be pasted there
+  const onLinkPick = guarded(async () => {
+    if (!link) return;
+    if (link.dir) await navigator.clipboard.writeText(link.dir).catch(() => undefined);
+    const handle = await pickDirectory();
+    if (!handle) return;
+    if (link.dir && baseName(link.dir) !== handle.name) {
+      throw new Error(`The link is about the directory "${baseName(link.dir)}", "${handle.name}" was picked.`);
+    }
+    await add(handle, link);
   });
 
   const onExample = (id: ExampleId) =>
@@ -140,13 +181,15 @@ export default function App() {
         submit="Create the project"
         onCancel={() => setDraft(null)}
         onSaved={async (config) => {
-          const project = await addProject(draft.handle, config.name, config.color);
+          const project = await addProject(draft.handle, config.name, config.color, draft.path);
           setDraft(null);
           open(project.id);
         }}
       />
     );
   }
+
+  if (link) return <Linked link={link} error={error} onOpen={open} onPick={onLinkPick} onCancel={home} />;
 
   if (params.project) {
     return (
@@ -168,6 +211,76 @@ export default function App() {
       onOpen={open}
       onEdit={(id) => setParams({ project: id, edit: true })}
     />
+  );
+}
+
+/**
+ * A link brought the user here (./link.ts). The project it is about is looked for in the list: found = opened.
+ * Not found (or the link is about a directory this browser never saw): the user picks the directory, which
+ * a page can't do for them, with the path of the link shown and copied to the clipboard.
+ */
+function Linked(props: {
+  link: Link;
+  error?: string;
+  onOpen: (id: string) => void;
+  onPick: () => void;
+  onCancel: () => void;
+}) {
+  const { link, error, onOpen, onPick, onCancel } = props;
+  const [missing, setMissing] = useState(false);
+
+  useEffect(() => {
+    let dead = false;
+    (async () => {
+      // a link with nothing to look for only opens the app
+      if (!link.name && !link.dir) return onCancel();
+      const found = await findLinked(link.name, link.dir);
+      if (dead) return;
+      if (found) onOpen(found.id);
+      else setMissing(true);
+    })().catch(() => !dead && setMissing(true));
+    return () => {
+      dead = true;
+    };
+  }, [link, onOpen, onCancel]);
+
+  if (!missing) return <Message>Loading...</Message>;
+
+  return (
+    <Message>
+      <h1 className="app-message-title">{link.name ? `Open "${link.name}"` : "Open a project"}</h1>
+      {link.dir ? (
+        <>
+          <p>A link asks for the project in the directory:</p>
+          <p>
+            <code className="app-path" data-testid="link-dir">
+              {link.dir}
+            </code>
+          </p>
+          <p>
+            A page can't open a directory by its path, so pick it in the dialog of the browser. The path is copied to
+            the clipboard when the button below is pressed: paste it in the dialog (macOS: cmd + shift + G first).
+          </p>
+        </>
+      ) : (
+        <p>A link asks for this project and it is not on the list of this browser. Pick its directory.</p>
+      )}
+      <p>
+        A directory with a {CONFIG_FILE} is opened right away, any other gets the form of a new project, filled in from
+        the link.
+      </p>
+      {error && (
+        <p className="app-error" data-testid="link-error">
+          {error}
+        </p>
+      )}
+      <button type="button" data-testid="link-pick" onClick={onPick}>
+        Pick the directory
+      </button>{" "}
+      <button type="button" className="secondary" data-testid="link-cancel" onClick={onCancel}>
+        Dashboard
+      </button>
+    </Message>
   );
 }
 

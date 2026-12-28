@@ -79,11 +79,12 @@ Access: the browser asks when a project is opened after a restart, unless "Allow
 
 ## Screens
 
-| Address       | Screen                                                                                                              |
-| ------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `?`           | Dashboard: cards of the projects (Open, Edit, Remove from the list), "Add a directory", the example, how to install |
-| `?p=<id>`     | The project: header + the diagram in everything under it                                                            |
-| `?p=<id>&e=1` | The form of the project (`project.json`)                                                                            |
+| Address        | Screen                                                                                                                 |
+| -------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| `?`            | Dashboard: cards of the projects (Open, Edit, Remove from the list), "Add a directory", the example, how to install    |
+| `?p=<id>`      | The project: header + the diagram in everything under it                                                               |
+| `?p=<id>&e=1`  | The form of the project (`project.json`)                                                                               |
+| `?link=<link>` | A link `web+dbdiagram://...` brought here: a known project is opened, for another its directory is picked. See "Links" |
 
 - **Add a directory**: with a valid `project.json` it is added as it is. Without one the form opens, pre-filled:
   the JSON files of the directory (root and one level down) are recognised as schema / positions / meta by
@@ -95,6 +96,31 @@ Access: the browser asks when a project is opened after a restart, unless "Allow
   document with its state (auto / saved / not saved / error), "Save all" (ctrl / cmd + S), Edit, Dashboard.
   Bars under the header for what needs attention: a conflict, a file which is not valid, an error of the
   extension, leaving with changes not saved. Closing the window with changes not saved asks.
+
+## Links: `web+dbdiagram://` and the CLI (`pwa/src/link.ts`, `pwa/cli/dbdiagram.ts`)
+
+Asked for on 2026-12-27: to open the app, or a project, from outside of it, a terminal first of all.
+
+- `protocol_handlers` of the manifest: the installed app is the handler of `web+dbdiagram://` (a web app can
+  only have a protocol starting with `web+`), the browser opens `./?link=<the whole link, encoded>` in it. It
+  asks once whether the app may handle such links. Only the installed app: for a tab the same address is opened
+  by hand (`--app` of the CLI).
+- The link: `web+dbdiagram://open?name=Shop&dir=/Users/me/shop&color=%232e7d32&schema=db/schema.json...`.
+  Parameters: `name`, `dir` (absolute), `color`, `variant`, `schema` / `positions` / `meta` (files),
+  `schema_save` / `positions_save` / `meta_save` (`auto` / `manual`), `types` / `view` / `css`.
+- **A page can't open a directory by its path.** So:
+  - a project the app knows is opened: found by the path a link gave before (kept in the list of the browser
+    with the project), then by the name;
+  - any other: a screen shows the path and "Pick the directory" (the path is copied to the clipboard, to be
+    pasted in the dialog). A picked directory of another name than the last part of the path is refused. With
+    a valid `project.json` it is added and opened, with none the form of a new project opens, filled in from
+    the link (over what was guessed from the files of the directory). Parameters which can't be used are
+    listed in the form.
+- A link never changes a `project.json` which exists: its parameters only fill the form of a new project.
+- The CLI, `pwa/cli/dbdiagram.ts`: one file with no dependencies, downloaded alone and run by node. Every
+  parameter is a flag (`--schema-save`) and an env var (`DBDIAGRAM_SCHEMA_SAVE`), `--dir` defaults to the
+  current directory, `--print` only prints the link, `--app <url>` opens an address of the app instead of the
+  protocol, `--help` lists everything. For the user: "CLI" of the README.
 
 ## Documents: saving and watching (`pwa/src/documents.ts`)
 

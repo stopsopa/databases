@@ -24,6 +24,41 @@ a diagram, the app reads, edits and saves them in place and remembers the projec
 diagram with TypeScript files of its own. How: [pwa/example-extension/README.md](pwa/example-extension/README.md), the plan and the
 design: [PWA.md](PWA.md).
 
+### CLI
+
+Opens the installed app on a project from a terminal: a link `web+dbdiagram://open?...` which the app handles.
+One file, no dependencies, node >= 22.18:
+
+```sh
+curl -o dbdiagram.ts https://raw.githubusercontent.com/stopsopa/databases/main/pwa/cli/dbdiagram.ts
+
+node dbdiagram.ts --help     # every option, its env var, examples
+node dbdiagram.ts            # the project of the current directory
+node dbdiagram.ts --dir ~/shop --name "Shop database" --color "#2e7d32" --schema db/schema.json
+node dbdiagram.ts --print    # only prints the link
+```
+
+In a clone of this repository: `node pwa/cli/dbdiagram.ts --help`.
+
+- A project the app knows (by that directory, or by that name) is opened.
+- A directory it doesn't know: the app shows the path and asks to pick that directory once (a page can't open
+  a directory by its path, the path is copied to the clipboard to paste it in the dialog). With a `project.json`
+  in it the project is opened, with none the form of a new project is shown, filled in from the options.
+- Every option is also an env var (`--schema-save manual` = `DBDIAGRAM_SCHEMA_SAVE=manual`, the flag wins):
+
+| Option                                             | What                                                           |
+| -------------------------------------------------- | -------------------------------------------------------------- |
+| `--name`                                           | the name of the project, also what a known project is found by |
+| `--dir`                                            | its directory (default: the current one)                       |
+| `--color`, `--variant`                             | `#rrggbb`, `compact` / `comfortable`                           |
+| `--schema`, `--positions`, `--meta`                | the file of each document, relative to the directory           |
+| `--schema-save`, `--positions-save`, `--meta-save` | `auto` / `manual`                                              |
+| `--types`, `--view`, `--css`                       | the files of the extension                                     |
+| `--app <url>`                                      | open that address of the app in the browser, no protocol       |
+
+The link can be written by hand too, the same names with `_` for `-`:
+`web+dbdiagram://open?name=Shop&dir=/Users/me/shop&schema_save=manual`.
+
 ## In short
 
 A plain html page, nothing to install:

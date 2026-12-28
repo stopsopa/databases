@@ -648,6 +648,54 @@ try {
     );
   });
 
+  // links (src/link.ts): the address the browser opens for web+dbdiagram://..., the protocol itself needs
+  // the installed app
+  const linked = (query: string) => `${base}?link=${encodeURIComponent(`web+dbdiagram://open?${query}`)}`;
+
+  await check("a link with the name of a known project opens it", async () => {
+    await send("Page.navigate", { url: linked("name=Example%3A+with+an+extension&color=%23000000") }, sessionId);
+    await until(
+      "the project, the link gone from the address",
+      `return !!document.querySelector("db-diagram") && location.search.startsWith("?p=") && !location.search.includes("link=")`,
+    );
+  });
+
+  await check("a link to a directory the app doesn't know asks to pick it, showing its path", async () => {
+    await send("Page.navigate", { url: linked("name=Shop&dir=%2Ftmp%2Fnowhere%2Fshop%2F") }, sessionId);
+    await until(
+      "the path and the button",
+      `return document.querySelector('[data-testid="link-dir"]')?.textContent === "/tmp/nowhere/shop"
+         && !!document.querySelector('[data-testid="link-pick"]')`,
+    );
+    await page(`document.querySelector('[data-testid="link-cancel"]').click()`);
+    await until("the dashboard", `return !!document.querySelector(".dash") && location.search === ""`);
+  });
+
+  await check("the parameters of a link fill the config of a new project, wrong ones are listed", async () => {
+    const result = await page(`
+      const { applyLink, parseLink } = await import("/src/link.ts");
+      const { defaultConfig, validateConfig } = await import("/src/config.ts");
+      const link = parseLink("web+dbdiagram://open?name=Shop&dir=/a/shop&color=2E7D32&variant=comfortable"
+        + "&schema=db/schema.json&meta_save=manual&view=extension/view.ts&positions=../up.json&nope=1");
+      const { config, ignored } = applyLink(defaultConfig("shop"), link);
+      return { config, ignored, valid: validateConfig(config).ok };
+    `);
+    const { config, ignored, valid } = result;
+    const got = [
+      config.name,
+      config.color,
+      config.variant,
+      config.documents.schema.file,
+      config.documents.meta.save,
+      config.extension?.view,
+      config.documents.positions.file,
+    ].join();
+    const expected = "Shop,#2e7d32,comfortable,db/schema.json,manual,extension/view.ts,positions.json";
+    if (got !== expected) throw new Error(`the config is: ${got}`);
+    if (!valid) throw new Error("the config is not valid");
+    if (ignored.length !== 2) throw new Error(`ignored: ${JSON.stringify(ignored)}`);
+  });
+
   await check("the project is remembered: on the dashboard after a reload", async () => {
     await send("Page.navigate", { url: base }, sessionId);
     await until(

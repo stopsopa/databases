@@ -56,6 +56,17 @@ ul.app-error {
   font-size: 24px;
 }
 
+/* the path of the directory a link asks for: to be read and selected */
+.app-path {
+  display: block;
+  padding: 8px 12px;
+  border-radius: 6px;
+  background: #f1f3f4;
+  font-size: 14px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
 /* ---- dashboard */
 
 .dash,

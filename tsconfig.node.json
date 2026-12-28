@@ -19,5 +19,13 @@
     "erasableSyntaxOnly": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["vite.config.ts", "vite.wc.config.ts", "pwa/vite.config.ts", "pwa/test/smoke.ts", "server.ts", "api.ts"]
+  "include": [
+    "vite.config.ts",
+    "vite.wc.config.ts",
+    "pwa/vite.config.ts",
+    "pwa/test/smoke.ts",
+    "pwa/cli/dbdiagram.ts",
+    "server.ts",
+    "api.ts"
+  ]
 }
