@@ -26,3 +26,4 @@ vite.config.*
 /pwa/src/alert/alert-box.js
 /pwa/public/sw.js
 /pwa/public/db-diagram.js
+/__linked/

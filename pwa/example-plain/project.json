@@ -10,7 +10,7 @@
     },
     "positions": {
       "file": "data/positions.json",
-      "save": "manual"
+      "save": "auto"
     },
     "meta": {
       "file": "data/meta.json",

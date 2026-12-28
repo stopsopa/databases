@@ -1,6 +1,6 @@
 {
   "version": 1,
-  "name": "Example: with an extension",
+  "name": "Extension, from the cli",
   "color": "#e08a00",
   "variant": "compact",
   "documents": {

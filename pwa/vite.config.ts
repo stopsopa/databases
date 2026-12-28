@@ -15,7 +15,7 @@ export default defineConfig({
   // relative addresses of everything: works from any directory of any host
   base: './',
   plugins: [react()],
-  server: { port: 5174 },
+  server: { watch: { ignored: ['**/__linked/**', '**/build/**', '**/cdn/**'] }, port: 5174 },
   preview: { port: 4174 },
   build: {
     outDir: '../dist/pwa',
