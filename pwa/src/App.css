@@ -49,6 +49,20 @@ ul.app-error {
   margin: 15vh auto 0;
   padding: 0 24px;
   line-height: 1.5;
+
+  /* the screen of a link: its path has to be above the dialog of the browser, which opens in the middle */
+  &.top {
+    max-width: 860px;
+    margin-top: 12px;
+
+    .app-message-title {
+      margin-bottom: 4px;
+    }
+
+    p {
+      margin: 6px 0;
+    }
+  }
 }
 
 .app-message-title {

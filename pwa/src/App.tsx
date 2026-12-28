@@ -253,8 +253,10 @@ function Linked(props: {
 
   if (!missing) return <Message>Loading...</Message>;
 
+  // at the very top of the window: the dialog picking a directory opens in the middle of it, and the path to
+  // pick has to stay readable above the dialog
   return (
-    <Message>
+    <Message top>
       <h1 className="app-message-title">{link.name ? `Open "${link.name}"` : "Open a project"}</h1>
       {link.dir ? (
         <>
@@ -393,8 +395,9 @@ function Edit(props: { project: Project; onDone: () => void }) {
   );
 }
 
-function Message(props: { children: React.ReactNode }) {
-  return <div className="app-message gcp-css">{props.children}</div>;
+// top: at the top of the window, not lowered towards its middle
+function Message(props: { children: React.ReactNode; top?: boolean }) {
+  return <div className={props.top ? "app-message top gcp-css" : "app-message gcp-css"}>{props.children}</div>;
 }
 
 function Unsupported() {

@@ -148,7 +148,8 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   a handle doesn't tell its path), then by name (the cli sends the name of `project.json` of the directory
   when none was given, so a project added by hand before is found; its `path` is then remembered). Found:
   `open()`, which also removes `link` from the address.
-  Not found: the path is shown, "Pick the directory" copies it to the clipboard and opens the picker (a page
+  Not found: the path is shown (the screen starts at the very top of the window, `<Message top>`: the dialog
+  of the browser opens in the middle and must not cover the path, the user asked for it on 2026-12-28), "Pick the directory" copies it to the clipboard and opens the picker (a page
   can't open a directory by its path, don't try), then `add(handle, link)`: known directory or valid
   `project.json` = opened, `path` remembered; otherwise the form with `applyLink()` over `guessConfig()`, what
   was not usable is in the notice of the form. `link` stays in the address while the form is shown (a draft is
