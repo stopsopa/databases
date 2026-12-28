@@ -6,14 +6,25 @@ Commands for `pwa/cli/dbdiagram.ts`, run from the root of the repository. Every 
 Each of the two sections goes **from the least to the most detailed command**: every step adds one thing to
 the step before it.
 
-Two things to know before reading the commands:
+> [!IMPORTANT]
+> **Before trying each next command, make the example a new project again**, both things:
+>
+> 1. remove the project from the app: its dashboard, "Remove" on the card of the project (only the list of the
+>    app changes, no file is touched);
+> 2. delete `project.json` of the example: `rm pwa/example-plain/project.json` (or
+>    `pwa/example-extension/project.json`).
+>
+> Everything but `--dir` only fills the form of a NEW project. A project the app already has is simply opened,
+> and a `project.json` which exists is never changed by a link: with either of the two left in place the
+> options of the command are ignored. Step 1 of each section is the exception: it shows the example as it is.
 
-- **Everything but `--dir` only fills the form of a NEW project**: a directory with no `project.json`. Both
-  examples have one, and a `project.json` which exists is never changed by a link. So step 1 of each section
-  works on the example as it is, and the steps after it are shown on a copy of the example without its
-  `project.json`.
-- **A directory the app sees for the first time has to be picked once** in the dialog of the browser (its path
-  is copied to the clipboard). After that the same command opens the project right away.
+> [!NOTE]
+> A directory the app sees for the first time has to be picked once in the dialog of the browser (its path is
+> copied to the clipboard). After removing the project from the app it is "the first time" again.
+
+> [!TIP]
+> When done, `git restore pwa/example-plain/project.json pwa/example-extension/project.json` brings back the
+> `project.json` of both examples as they are in the repository.
 
 ## 1. `pwa/example-plain`
 
@@ -35,14 +46,17 @@ node ../cli/dbdiagram.ts
 cd ../..
 ```
 
-### The copy for the next steps
+### Before each of the next steps
 
-No `project.json` in it, so the app shows the form of a new project, filled in from the options:
-
-```sh
-mkdir -p /tmp/dbd-plain
-cp -R pwa/example-plain/data /tmp/dbd-plain/data
-```
+> [!IMPORTANT]
+> Remove "Example: plain" (or the name you gave it) from the dashboard of the app, then:
+>
+> ```sh
+> rm -f pwa/example-plain/project.json
+> ```
+>
+> With no `project.json` the app shows the form of a new project, filled in from the options. Pressing "Create
+> the project" there writes a new `project.json`: that is why both are repeated before every step.
 
 ### 1.2 The directory: the app guesses the rest
 
@@ -50,13 +64,13 @@ The name is the name of the directory, the color is the first one of the palette
 their content.
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain
+node pwa/cli/dbdiagram.ts --dir pwa/example-plain
 ```
 
 ### 1.3 + the name of the project
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
+node pwa/cli/dbdiagram.ts --dir pwa/example-plain \
   --name "Plain, from the cli"
 ```
 
@@ -66,7 +80,7 @@ The theme color of the project in the app: the line under its header, the backgr
 of its card on the dashboard. `#rrggbb`, quoted (`#` starts a comment in a shell), or without the `#`.
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
+node pwa/cli/dbdiagram.ts --dir pwa/example-plain \
   --name "Plain, from the cli" \
   --color "#2e7d32"
 ```
@@ -85,7 +99,7 @@ The colors the form offers, any other can be given too:
 `compact` (the default: small tables, straight lines) or `comfortable` (bigger tables, curves).
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
+node pwa/cli/dbdiagram.ts --dir pwa/example-plain \
   --name "Plain, from the cli" \
   --color "#2e7d32" \
   --variant comfortable
@@ -97,7 +111,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
 the schema.
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
+node pwa/cli/dbdiagram.ts --dir pwa/example-plain \
   --name "Plain, from the cli" \
   --color "#2e7d32" \
   --variant comfortable \
@@ -109,7 +123,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
 Every path of a file is relative to `--dir` and can't leave it.
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
+node pwa/cli/dbdiagram.ts --dir pwa/example-plain \
   --name "Plain, from the cli" \
   --color "#2e7d32" \
   --variant comfortable \
@@ -123,7 +137,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
 `auto`: written after every change. `manual`: written when its save button (or "Save all") is pressed.
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
+node pwa/cli/dbdiagram.ts --dir pwa/example-plain \
   --name "Plain, from the cli" \
   --color "#2e7d32" \
   --variant comfortable \
@@ -132,7 +146,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-plain \
   --meta data/meta.json --meta-save manual
 ```
 
-Pressing "Create the project" in the form writes `project.json` to `/tmp/dbd-plain`: from then on it is
+Pressing "Create the project" in the form writes `project.json` to `pwa/example-plain`: from then on it is
 a project, and only `--dir` matters (step 1.1).
 
 ## 2. `pwa/example-extension`
@@ -153,26 +167,27 @@ node ../cli/dbdiagram.ts
 cd ../..
 ```
 
-### The copy for the next steps
+### Before each of the next steps
 
-```sh
-mkdir -p /tmp/dbd-extension
-cp -R pwa/example-extension/data /tmp/dbd-extension/data
-cp -R pwa/example-extension/extension /tmp/dbd-extension/extension
-```
+> [!IMPORTANT]
+> Remove "Example: with an extension" (or the name you gave it) from the dashboard of the app, then:
+>
+> ```sh
+> rm -f pwa/example-extension/project.json
+> ```
 
 ### 2.2 The directory: the app guesses the documents
 
 The files of an extension are never guessed: with this command the diagram is the one of the app as it is.
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension
+node pwa/cli/dbdiagram.ts --dir pwa/example-extension
 ```
 
 ### 2.3 + the name and the color of the project
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
+node pwa/cli/dbdiagram.ts --dir pwa/example-extension \
   --name "Extension, from the cli" \
   --color "#e08a00"
 ```
@@ -180,7 +195,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
 ### 2.4 + the look and the three documents
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
+node pwa/cli/dbdiagram.ts --dir pwa/example-extension \
   --name "Extension, from the cli" \
   --color "#e08a00" \
   --variant compact \
@@ -202,7 +217,7 @@ Each is an option of its own and can be given alone. Steps 2.5 - 2.8 add them on
 ### 2.5 + the css: the default rows and tables, restyled
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
+node pwa/cli/dbdiagram.ts --dir pwa/example-extension \
   --name "Extension, from the cli" \
   --color "#e08a00" \
   --schema data/schema.json \
@@ -216,7 +231,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
 The mark "PII" of a column, drawn by `view.ts`, with no css of its own.
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
+node pwa/cli/dbdiagram.ts --dir pwa/example-extension \
   --name "Extension, from the cli" \
   --color "#e08a00" \
   --schema data/schema.json \
@@ -228,7 +243,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
 ### 2.7 + the types: the format of the data and what draws it
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
+node pwa/cli/dbdiagram.ts --dir pwa/example-extension \
   --name "Extension, from the cli" \
   --color "#e08a00" \
   --schema data/schema.json \
@@ -241,7 +256,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
 ### 2.8 The whole extension: types, view and css
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
+node pwa/cli/dbdiagram.ts --dir pwa/example-extension \
   --name "Extension, from the cli" \
   --color "#e08a00" \
   --schema data/schema.json \
@@ -255,7 +270,7 @@ node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
 ### 2.9 Everything at once: every option of the cli
 
 ```sh
-node pwa/cli/dbdiagram.ts --dir /tmp/dbd-extension \
+node pwa/cli/dbdiagram.ts --dir pwa/example-extension \
   --name "Extension, from the cli" \
   --color "#e08a00" \
   --variant compact \
@@ -279,7 +294,7 @@ They work with every command above.
 Every flag has one: `--schema-save` is `DBDIAGRAM_SCHEMA_SAVE`. A flag wins over its env var.
 
 ```sh
-DBDIAGRAM_DIR=/tmp/dbd-extension \
+DBDIAGRAM_DIR=pwa/example-extension \
 DBDIAGRAM_NAME="Extension, from the cli" \
 DBDIAGRAM_COLOR="#e08a00" \
 DBDIAGRAM_SCHEMA=data/schema.json \
@@ -303,11 +318,11 @@ Printed, nothing is opened: to put it in a README or to give it to another tool.
 node pwa/cli/dbdiagram.ts --print --dir pwa/example-plain --color "#2e7d32"
 ```
 
-## Starting again
+## Putting the examples back
 
-A copy which became a project (its `project.json` was written) ignores the options from then on. To try them
-again: remove the project from the dashboard of the app ("Remove from the list") and delete the copy.
+The steps above replace `project.json` of the examples with the ones written by the form. To get the ones of
+the repository back: remove both projects from the dashboard of the app, then
 
 ```sh
-rm -rf /tmp/dbd-plain /tmp/dbd-extension
+git restore pwa/example-plain/project.json pwa/example-extension/project.json
 ```
