@@ -15,8 +15,9 @@ Directory where to copy icon svg files in this project is `svg`
 - [edit](svg/fa7-solid-edit.svg) `fa7-solid:edit`
 - [github](svg/bxl-github.svg) `bxl:github`
 - [npm](svg/logos-npm-icon.svg) `logos:npm-icon`
+- [open](svg/majesticons-open.svg) `majesticons:open`
 - [paperclip](svg/fa6-solid-paperclip.svg) `fa6-solid:paperclip`
 - [pause, hold, suspend](svg/boxicons-pause.svg) `boxicons:pause`
 - [power off, reset](svg/boxicons-power.svg) `boxicons:power`
 - [restart, replay, refresh, reload](svg/humbleicons-restart.svg) `humbleicons:restart`
-- [trash](svg/gg-trash.svg) `gg:trash` 
+- [trash](svg/gg-trash.svg) `gg:trash`

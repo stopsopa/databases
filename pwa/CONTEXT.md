@@ -80,7 +80,7 @@ src/
   documents.ts         Session: the three documents, save modes, watching, conflicts
   extension.ts         transpile, load
   builtin.ts           what the app adds to every diagram (colors, notes in markdown): BUILTIN
-  gcp-icons.css        the icons of buttons of gcp-css (data-icon="trash", "edit"): the list of the app
+  gcp-icons.css        the icons of buttons of gcp-css (data-icon="trash", "edit", "open"): the list of the app
   builtin.diagram.css  its css of the diagram (given as a text), builtin.css: its css of the page
   example.ts           EXAMPLES: the two example directories bundled as texts
   link.ts              links web+dbdiagram://...: parseLink(), applyLink() (the parameters over a config)

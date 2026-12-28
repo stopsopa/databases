@@ -173,7 +173,8 @@ function Card(props: { project: Project; onOpen: () => void; onEdit: () => void;
         <span className={status?.bad ? "dash-card-status bad" : "dash-card-status"}>{status?.text ?? "\u00a0"}</span>
       </div>
       <div className="dash-card-buttons">
-        <button type="button" onClick={onOpen}>
+        <button type="button" data-testid="card-open" onClick={onOpen}>
+          <span className="gcp-icon" data-icon="open" />
           Open
         </button>
         {/* opened right in the click (a window opened later is blocked): the new window asks for access itself */}

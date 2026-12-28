@@ -1,8 +1,8 @@
 {
   "version": 1,
-  "name": "Example: plain",
-  "color": "#1a73e8",
-  "variant": "compact",
+  "name": "Plain, from the cli",
+  "color": "#2e7d32",
+  "variant": "comfortable",
   "documents": {
     "schema": {
       "file": "data/schema.json",
