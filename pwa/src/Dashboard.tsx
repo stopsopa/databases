@@ -174,7 +174,6 @@ function Card(props: { project: Project; onOpen: () => void; onEdit: () => void;
       </div>
       <div className="dash-card-buttons">
         <button type="button" data-testid="card-open" onClick={onOpen}>
-          <span className="gcp-icon" data-icon="open" />
           Open
         </button>
         {/* opened right in the click (a window opened later is blocked): the new window asks for access itself */}
@@ -184,6 +183,7 @@ function Card(props: { project: Project; onOpen: () => void; onEdit: () => void;
           data-testid="card-new-window"
           onClick={() => window.open(`?p=${encodeURIComponent(project.id)}`, "_blank")}
         >
+          <span className="gcp-icon" data-icon="open" />
           Open in new window
         </button>
         <button
