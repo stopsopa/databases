@@ -80,9 +80,11 @@ src/
   documents.ts         Session: the three documents, save modes, watching, conflicts
   extension.ts         transpile, load
   builtin.ts           what the app adds to every diagram (colors, notes in markdown): BUILTIN
-  gcp-icons.css        the icons of buttons of gcp-css (data-icon="trash", "edit", "open"): the list of the app
+  gcp-icons.css        the icons of buttons of gcp-css (data-icon="trash", "edit", "open", arrows, "reload", "copy"): the list of the app
   builtin.diagram.css  its css of the diagram (given as a text), builtin.css: its css of the page
   example.ts           EXAMPLES: the two example directories bundled as texts
+  UrlBar.tsx           the address bar at the top of the window: back / forward, the link, reload, copy. + its css
+  address.ts           linkOfPage() / pageOfAddress(): the page <-> the link shown and typed in the bar
   link.ts              links web+dbdiagram://...: parseLink(), applyLink() (the parameters over a config)
   launch.ts            a link opened while the app runs: the window already open takes it (window.launchQueue)
   wc/ gcp/ popover/ queryparams/     hardlinks, see the rules
@@ -149,6 +151,16 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   opening the dialog of the browser (`prompt()`, from a click, usable once), also for the button of the section
   "Install as an app". The bubble is the coach mark of the `popover-react-coach-mark` skill: `popover="manual"`,
   `showPopover({ source })` against an empty element fixed at the top.
+- **The address bar** (`UrlBar.tsx`, `address.ts`: their top comments have the behaviour and the table of
+  translations; the user asked for it on 2026-12-28, a port of `URL_BAR.md` of AgentsMD Studio, in
+  `__linked/`): rendered by `App` over every screen, fixed, `body` has `padding-top: --app-urlbar-height`
+  (`UrlBar.css`), so everything under it still fills "100%". It shows a link of the protocol, not `?p=<id>`
+  (an id means nothing outside of this browser): `name` and, when a link gave it, `dir`. Enter goes with
+  `location.assign()` (a real navigation: changes not saved ask), the address is understood in the page, there
+  is no server. It follows the page by wrapping `history.pushState` / `replaceState` once (event
+  `app_urlbar_change`): `queryparams` writes the address with them. Back / forward are enabled by
+  `navigation.canGoBack` / `canGoForward`. Not ported: the 404 screen and everything of express, there is no
+  server here (a project not on the list has its own message already).
 - **Links** (`link.ts`, its top comment has the format; the user asked for it on 2026-12-27, with the cli):
   `protocol_handlers` of the manifest makes the installed app open `./?link=<link>` for `web+dbdiagram://...`.
   The param `link` of the address (`App.tsx`, `history: "replace"`) shows `<Linked>`: `findLinked()` of

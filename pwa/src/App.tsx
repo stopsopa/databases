@@ -11,6 +11,7 @@
  *                                   picked first
  *
  * The address is the state (the queryparams-react skill, ./queryparams/), so the back button works.
+ * Over every screen: <UrlBar />, the address bar of the app (./UrlBar.tsx).
  */
 import { useCallback, useEffect, useMemo, useState } from "react";
 
@@ -39,6 +40,7 @@ import { applyLink, baseName, hasOptions, parseLink } from "./link.ts";
 import type { Link } from "./link.ts";
 import ProjectForm from "./ProjectForm.tsx";
 import ProjectView from "./ProjectView.tsx";
+import UrlBar from "./UrlBar.tsx";
 import { createUseQueryParams } from "./queryparams/react/useQueryParams.ts";
 import { addProject, findLinked, findProject, getProject, putProject } from "./store.ts";
 import type { Project } from "./store.ts";
@@ -101,7 +103,17 @@ async function guessConfig(dir: Dir): Promise<ProjectConfig> {
 // path: the path of the directory a link gave, kept with the project when it is created
 type Draft = { handle: Dir; config: ProjectConfig; notice?: string; path?: string };
 
+// the address bar over whatever screen is shown
 export default function App() {
+  return (
+    <>
+      <UrlBar />
+      <Screens />
+    </>
+  );
+}
+
+function Screens() {
   const { params, setParams } = useQueryParams();
   const [draft, setDraft] = useState<Draft | null>(null);
   const [error, setError] = useState<string>();

@@ -1,0 +1,130 @@
+/*
+  The address bar of the app (./UrlBar.tsx): fixed at the top of the window, a flex row. The input takes what
+  is left, the buttons keep their size. "Glued": the input has no right border and only its left corners
+  round, the last button (copy) has the opposite ones, reload sits between them with no round corners.
+  Plain css, not a field of gcp-css (those have a floating label and are higher). Only back / forward are
+  gcp-css (a button-group), here they get their place.
+
+  --app-urlbar-height is also the padding-top of body, so the fixed bar covers nothing.
+*/
+
+:root {
+  --app-urlbar-height: 38px;
+}
+
+body {
+  box-sizing: border-box;
+  padding-top: var(--app-urlbar-height);
+}
+
+.app_urlbar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 10;
+  box-sizing: border-box;
+  height: var(--app-urlbar-height);
+  display: flex;
+  align-items: stretch;
+  padding: 5px 8px;
+  background: #f1f3f4;
+  border-bottom: 1px solid #dadce0;
+
+  .app_urlbar_history {
+    align-self: center;
+    margin-right: 8px;
+    flex: none;
+  }
+
+  > input {
+    flex: 1 1 0;
+    min-width: 0;
+    box-sizing: border-box;
+    padding: 0 10px;
+    border: 1px solid #dadce0;
+    border-right: 0;
+    border-radius: 4px 0 0 4px;
+    background: #fff;
+    color: #202124;
+    font:
+      13px ui-monospace,
+      SFMono-Regular,
+      Menlo,
+      Consolas,
+      monospace;
+    outline: none;
+
+    &:focus {
+      border-color: #1a73e8;
+      box-shadow: inset 0 0 0 1px #1a73e8;
+    }
+
+    &.app_urlbar_refused {
+      border-color: #d93025;
+      box-shadow: inset 0 0 0 1px #d93025;
+      color: #a50e0e;
+    }
+  }
+
+  /* reload and copy. The buttons of the group are not direct children: these rules don't reach them */
+  > button {
+    flex: none;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    padding: 0;
+    border: 1px solid #dadce0;
+    border-radius: 0 4px 4px 0;
+    background: #fff;
+    color: #5f6368;
+    cursor: pointer;
+
+    &:hover {
+      background: #e8f0fe;
+      color: #1a73e8;
+    }
+
+    &.app_urlbar_reload {
+      border-right: 0;
+      border-radius: 0;
+    }
+
+    /* outside of an area of gcp-css its icon has no look: the same mask, drawn here */
+    > .gcp-icon {
+      width: 16px;
+      height: 16px;
+      background-color: currentColor;
+      mask: var(--gcp-icon) center / 16px no-repeat;
+    }
+  }
+}
+
+/* shown from code, under the button / the input. No display here: a closed popover has to stay hidden */
+.app_urlbar_tip {
+  --popover-offset: 6px;
+
+  max-width: 480px;
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 4px;
+  background: #3c4043;
+  color: #fff;
+  font-size: 12px;
+  line-height: 1.4;
+
+  &.app_urlbar_tip_error {
+    background: #d93025;
+  }
+}
+
+@media print {
+  .app_urlbar {
+    display: none;
+  }
+
+  body {
+    padding-top: 0;
+  }
+}

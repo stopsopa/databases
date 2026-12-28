@@ -263,6 +263,15 @@ try {
     if (!ok) throw new Error("project.json of example-plain is not valid, or has an extension");
   });
 
+  const BAR = `const bar = document.querySelector('[data-testid="urlbar-input"]');`;
+
+  await check("the address bar shows the open project as a link of the protocol, by its name", async () => {
+    await until(
+      "the link",
+      `${BAR} return bar.value === "web+dbdiagram://open?name=" + encodeURIComponent("Example: with an extension").replaceAll("%20", "+")`,
+    );
+  });
+
   await check("the header shows the name of the project and its save buttons", async () => {
     await until(
       "name + buttons",
@@ -751,6 +760,53 @@ try {
          && !!document.querySelector('.dash-card [data-testid="card-new-window"]')`,
     );
     await until("the title of the app", `return document.title === "DbDiagram"`);
+  });
+
+  await check("the address bar: the dashboard, what it accepts, a foreign address refused in red", async () => {
+    await until("the link of the dashboard", `${BAR} return bar.value === "web+dbdiagram://open"`);
+    const pages = await page(`
+      const { pageOfAddress } = await import("/src/address.ts");
+      const here = new URL("https://stopsopa.github.io/databases/pwa/?p=1");
+      return [
+        "web+dbdiagram://open",
+        "web+dbdiagram://open?p=abc",
+        "web+dbdiagram://open?name=Shop&dir=/a/shop",
+        "?p=abc&e=1",
+        "http://localhost:5174/?p=abc",
+        "https://stopsopa.github.io/databases/pwa/?p=xyz",
+        "https://github.com/stopsopa",
+        "plain text",
+      ].map((text) => {
+        const result = pageOfAddress(text, here);
+        return result.ok ? result.search : "refused";
+      });
+    `);
+    const expected = [
+      "",
+      "?p=abc",
+      "?link=" + encodeURIComponent("web+dbdiagram://open?name=Shop&dir=/a/shop"),
+      "?p=abc&e=1",
+      "?p=abc",
+      "?p=xyz",
+      "refused",
+      "refused",
+    ];
+    if (JSON.stringify(pages) !== JSON.stringify(expected)) throw new Error(`got: ${JSON.stringify(pages)}`);
+    // typed as React sees it: the native setter of the value, then the event
+    await page(`${BAR}
+      bar.focus();
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value").set.call(bar, "https://github.com/stopsopa");
+      bar.dispatchEvent(new Event("input", { bubbles: true }));
+      bar.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", bubbles: true }));
+    `);
+    await until(
+      "the red input and its tooltip, the window where it was",
+      `${BAR} return bar.classList.contains("app_urlbar_refused")
+         && document.querySelector('[data-testid="urlbar-error"]').matches(":popover-open")
+         && location.search === ""`,
+    );
+    await page(`${BAR} bar.blur();`);
+    await until("back to the link of the page", `${BAR} return bar.value === "web+dbdiagram://open"`);
   });
 
   await check("the bin of a card asks before removing, Cancel keeps the project", async () => {

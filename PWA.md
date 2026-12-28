@@ -97,6 +97,20 @@ Access: the browser asks when a project is opened after a restart, unless "Allow
   Bars under the header for what needs attention: a conflict, a file which is not valid, an error of the
   extension, leaving with changes not saved. Closing the window with changes not saved asks.
 
+## The address bar (`pwa/src/UrlBar.tsx`, `pwa/src/address.ts`)
+
+Asked for on 2026-12-28: the installed app is a window without the address bar of a browser. At the top of
+every screen: back / forward, an input, reload, copy.
+
+- It shows where the window is as a link of the protocol: `web+dbdiagram://open` on the dashboard,
+  `web+dbdiagram://open?name=Shop&dir=/Users/me/shop` in a project (`dir` only when a link gave it before).
+  Not the real address: `?p=<id>` is an id of the list of this browser and means nothing elsewhere.
+- Copy puts it in the clipboard. Pasted into the bar of another window, or opened from a terminal
+  (`open "web+dbdiagram://..."`), it leads to the same project.
+- Enter goes to what was typed: a link of the protocol, the address of the app (also `http://localhost:<port>`)
+  or a query (`?p=<id>`). Anything else is refused: a red input and the reason under it.
+- First click selects all, cmd / ctrl + L focuses it, Esc gives the address of the page back.
+
 ## Links: `web+dbdiagram://` and the CLI (`pwa/src/link.ts`, `pwa/cli/dbdiagram.ts`)
 
 Asked for on 2026-12-27: to open the app, or a project, from outside of it, a terminal first of all.
