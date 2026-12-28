@@ -262,6 +262,9 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   (of the page), not `builtin.diagram.css` (a text, `?raw`, for the property `css`). `<zero-md>` and the tabs
   (css + esm js) come from CDNs (`import()` of a full address, not a chunk of the app), loaded on first use,
   with fallbacks when there is no network (plain tooltip, the built-in dialog).
+  The tooltip of a note is at most 80% of the window high and scrolls inside (`noteMaxHeight = "80vh"` set in
+  `mount()` of `ProjectView.tsx`, the user asked for it on 2026-12-28; the default of the component stays
+  "as high as its text").
   The tooltip of a note is white with padding (`.dbd-tip.dbd-tip-note` in `builtin.diagram.css`) and its
   markdown is at 75% of its size (`zoom: 0.75` of `<zero-md>`: its css is in its own shadow root, in px; a half was too small), both
   asked for on 2026-12-21. `MARKDOWN_LOOK` (a `<template>` in `<zero-md>`) gives the light theme always: the

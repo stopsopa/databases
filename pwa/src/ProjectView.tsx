@@ -67,6 +67,9 @@ export default function ProjectView(props: Props) {
       element?.remove();
       const next = document.createElement("db-diagram");
       next.variant = current.variant;
+      // a long note: its tooltip is at most 80% of the window high and scrolls inside (the default of the
+      // component is "as high as its text", which went off the screen)
+      next.noteMaxHeight = "80vh";
       // before the documents: a tooltip of a note is filled when the note is first drawn
       // what the extension doesn't draw is drawn the way of the app (./builtin.ts), not of the bare component
       next.renderNote = extension.renderNote ?? BUILTIN.renderNote;

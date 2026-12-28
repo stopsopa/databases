@@ -453,11 +453,11 @@ try {
     );
   });
 
-  await check("the tooltip of a long note is at most half of the window wide", async () => {
+  await check("the tooltip of a long note is at most half of the window wide, 80% high, and scrolls", async () => {
     await page(`${HELPERS}
       const before = diagram().meta;
       const users = before.tables.users;
-      const note = { type: "markdown", note: "# Long\\n\\n" + "a note which goes on and on ".repeat(60) };
+      const note = { type: "markdown", note: "# Long\\n\\n" + "a note which goes on and on ".repeat(600) };
       window.__metaBefore = before;
       diagram().meta = {
         ...before,
@@ -473,10 +473,17 @@ try {
       tip.showPopover();
       await new Promise((done) => setTimeout(done, 300));
       const width = tip.getBoundingClientRect().width;
+      const height = tip.getBoundingClientRect().height;
+      const scrolls = tip.scrollHeight > tip.clientHeight && ["auto", "scroll"].includes(getComputedStyle(tip).overflowY);
       tip.hidePopover();
       diagram().meta = window.__metaBefore;
-      return { width, window: innerWidth };
+      return { width, height, scrolls, window: innerWidth, viewport: innerHeight };
     `);
+    if (size.height > size.viewport * 0.8 + 1 || !size.scrolls) {
+      throw new Error(
+        `the tooltip is ${size.height}px high in a window of ${size.viewport}px: ${JSON.stringify(size)}`,
+      );
+    }
     if (size.width > size.window / 2 + 1 || size.width < size.window / 4) {
       throw new Error(`the tooltip is ${size.width}px wide in a window of ${size.window}px`);
     }
