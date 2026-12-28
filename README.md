@@ -40,6 +40,9 @@ node dbdiagram.ts --print    # only prints the link
 
 In a clone of this repository: `node pwa/cli/dbdiagram.ts --help`.
 
+A guide, the cli shown on the two example projects, from the simplest command to every option at once:
+**[pwa/EXAMPLES.md](pwa/EXAMPLES.md)**.
+
 - A project the app knows (by that directory, or by that name) is opened.
 - A directory it doesn't know: the app shows the path and asks to pick that directory once (a page can't open
   a directory by its path, the path is copied to the clipboard to paste it in the dialog). With a `project.json`
