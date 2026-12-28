@@ -110,7 +110,8 @@ Asked for on 2026-12-27: to open the app, or a project, from outside of it, a te
   `schema_save` / `positions_save` / `meta_save` (`auto` / `manual`), `types` / `view` / `css`.
 - **A page can't open a directory by its path.** So:
   - a project the app knows is opened: found by the path a link gave before (kept in the list of the browser
-    with the project), then by the name;
+    with the project), then by the name (the CLI sends the name of `project.json` of the directory when none
+    was given). The directory is picked once in the life of a project in a browser, never again;
   - any other: a screen shows the path and "Pick the directory" (the path is copied to the clipboard, to be
     pasted in the dialog). A picked directory of another name than the last part of the path is refused. With
     a valid `project.json` it is added and opened, with none the form of a new project opens, filled in from

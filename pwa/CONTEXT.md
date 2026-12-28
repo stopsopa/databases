@@ -129,7 +129,9 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   `protocol_handlers` of the manifest makes the installed app open `./?link=<link>` for `web+dbdiagram://...`.
   The param `link` of the address (`App.tsx`, `history: "replace"`) shows `<Linked>`: `findLinked()` of
   `store.ts` looks for the project by `path` (the `dir` of an earlier link, kept in the list with the project:
-  a handle doesn't tell its path), then by name. Found: `open()`, which also removes `link` from the address.
+  a handle doesn't tell its path), then by name (the cli sends the name of `project.json` of the directory
+  when none was given, so a project added by hand before is found; its `path` is then remembered). Found:
+  `open()`, which also removes `link` from the address.
   Not found: the path is shown, "Pick the directory" copies it to the clipboard and opens the picker (a page
   can't open a directory by its path, don't try), then `add(handle, link)`: known directory or valid
   `project.json` = opened, `path` remembered; otherwise the form with `applyLink()` over `guessConfig()`, what

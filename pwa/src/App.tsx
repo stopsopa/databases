@@ -236,8 +236,13 @@ function Linked(props: {
       if (!link.name && !link.dir) return onCancel();
       const found = await findLinked(link.name, link.dir);
       if (dead) return;
-      if (found) onOpen(found.id);
-      else setMissing(true);
+      if (found) {
+        // found by its name: the path is remembered, for a link which has only the path
+        if (link.dir && !found.path) await putProject({ ...found, path: link.dir });
+        onOpen(found.id);
+      } else {
+        setMissing(true);
+      }
     })().catch(() => !dead && setMissing(true));
     return () => {
       dead = true;

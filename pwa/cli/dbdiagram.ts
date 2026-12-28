@@ -13,7 +13,8 @@
  *
  * What it does:
  *   1. reads every option from its flag, then from its env var (the flag wins), `--dir` defaults to the
- *      current directory;
+ *      current directory. With no name given, the name of project.json of the directory is taken: the app
+ *      finds a project it already has by its name, and then asks for nothing;
  *   2. builds the link;
  *   3. opens it: `open` on macOS, `xdg-open` on linux, `rundll32` on Windows. With `--print` it only prints it.
  *
@@ -45,6 +46,7 @@
  * The options are OPTIONS below: KEEP IN STEP with ../src/link.ts, the README and ../../PWA.md.
  */
 import { spawn } from "node:child_process";
+import fs from "node:fs";
 import path from "node:path";
 import { parseArgs } from "node:util";
 
@@ -52,7 +54,11 @@ const PROTOCOL = "web+dbdiagram";
 
 // flag: --<flag>, also the parameter of the link (with "_" for "-") and the env var DBDIAGRAM_<FLAG>
 const OPTIONS = [
-  { flag: "name", value: "<text>", help: "the name of the project. Also what a project the app knows is found by" },
+  {
+    flag: "name",
+    value: "<text>",
+    help: "the name of the project (default: the one of project.json of the directory)",
+  },
   { flag: "dir", value: "<path>", help: "the directory of the project (default: the current directory)" },
   { flag: "color", value: "<#rrggbb>", help: "the color of the project in the app" },
   { flag: "variant", value: "<look>", help: 'the look of the diagram: "compact" or "comfortable"' },
@@ -98,8 +104,9 @@ What the app does with the link:
 
   a project it knows (by the directory, or by the name)   opened
   a directory it doesn't know                             the app shows the path and asks to pick that
-                                                          directory once: a page can't open a directory
-                                                          by its path. With a project.json in it the project
+                                                          directory, once for a directory: a browser gives
+                                                          a page no directory without the user picking it.
+                                                          With a project.json in it the project
                                                           is opened, with none the form of a new project is
                                                           shown, filled in from the options
 
@@ -148,6 +155,21 @@ for (const option of OPTIONS) {
   // the app can't resolve a path: it gets the absolute one
   if (option.flag === "dir") value = path.resolve(value || ".");
   if (value) params.set(option.flag.replaceAll("-", "_"), value);
+}
+
+// the name of a project which exists: what the app finds it by when it never got a link with this directory
+function nameOf(dir: string): string | undefined {
+  try {
+    const config = JSON.parse(fs.readFileSync(path.join(dir, "project.json"), "utf8"));
+    return typeof config?.name === "string" && config.name.trim() ? config.name.trim() : undefined;
+  } catch {
+    return undefined;
+  }
+}
+
+if (!params.has("name")) {
+  const name = nameOf(params.get("dir")!);
+  if (name) params.set("name", name);
 }
 
 const link = `${PROTOCOL}://open?${params}`;
