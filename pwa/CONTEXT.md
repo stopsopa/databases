@@ -78,6 +78,7 @@ example-extension/     an example project with extension/ (types.ts, view.ts, th
 test/smoke.ts          the smoke test
 cli/dbdiagram.ts       the cli for a user: builds a link from flags / env vars and opens it. No dependencies
 CONTEXT.md, DEV.md     this file, the same for the human
+EXAMPLES.md            for the human: the commands opening the two example projects with cli/dbdiagram.ts
 ```
 
 Every file of `src/` starts with a comment explaining it: read that before the code.
