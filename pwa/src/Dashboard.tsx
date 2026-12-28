@@ -218,7 +218,7 @@ function Card(props: { project: Project; onOpen: () => void; onEdit: () => void;
           id={`${id}-remove`}
           popover="auto"
           data-popover=""
-          className="top-right popconfirm"
+          className="bottom-right popconfirm"
           data-testid="card-remove-confirm"
         >
           <p>
