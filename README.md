@@ -43,7 +43,9 @@ In a clone of this repository: `node pwa/cli/dbdiagram.ts --help`.
 A guide, the cli shown on the two example projects, from the simplest command to every option at once:
 **[pwa/EXAMPLES.md](pwa/EXAMPLES.md)**.
 
-- A project the app knows (by that directory, or by that name) is opened.
+- A project the app knows (by that directory, or by that name) is opened, in the window of the app which is
+  already there (`--new`: in a new one). Options asking for other settings than its `project.json` has (another
+  name, color, file...) open the form of its settings with them filled in: "Save" there writes them.
 - A directory it doesn't know: the app shows the path and asks to pick that directory once (a page can't open
   a directory by its path, the path is copied to the clipboard to paste it in the dialog). With a `project.json`
   in it the project is opened, with none the form of a new project is shown, filled in from the options.
@@ -57,6 +59,7 @@ A guide, the cli shown on the two example projects, from the simplest command to
 | `--schema`, `--positions`, `--meta`                | the file of each document, relative to the directory           |
 | `--schema-save`, `--positions-save`, `--meta-save` | `auto` / `manual`                                              |
 | `--types`, `--view`, `--css`                       | the files of the extension                                     |
+| `--new`                                            | a new window of the app (default: the one already open)        |
 | `--app <url>`                                      | open that address of the app in the browser, no protocol       |
 
 The link can be written by hand too, the same names with `_` for `-`:

@@ -117,7 +117,14 @@ Asked for on 2026-12-27: to open the app, or a project, from outside of it, a te
     a valid `project.json` it is added and opened, with none the form of a new project opens, filled in from
     the link (over what was guessed from the files of the directory). Parameters which can't be used are
     listed in the form.
-- A link never changes a `project.json` which exists: its parameters only fill the form of a new project.
+- A link alone never writes a `project.json`, its parameters fill a form the user saves. For a project which
+  exists it is the form of its settings, opened only when the link asks for something else than `project.json`
+  has (2026-12-28: `--name "Other"` on an existing project was expected to rename it); "Cancel" opens the
+  project as it is.
+- **Windows** (`pwa/src/launch.ts`, 2026-12-28: every run of the CLI opened one more window): `launch_handler`
+  `focus-existing` of the manifest, so a link goes to the window of the app used last. That window navigates
+  to the link (with changes not saved the browser asks first). `window=new` in the link (`--new` of the CLI)
+  asks for a new window. The dashboard has "Open in new window" on every card.
 - The CLI, `pwa/cli/dbdiagram.ts`: one file with no dependencies, downloaded alone and run by node. Every
   parameter is a flag (`--schema-save`) and an env var (`DBDIAGRAM_SCHEMA_SAVE`), `--dir` defaults to the
   current directory, `--print` only prints the link, `--app <url>` opens an address of the app instead of the

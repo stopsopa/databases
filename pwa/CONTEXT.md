@@ -77,6 +77,7 @@ src/
   builtin.diagram.css  its css of the diagram (given as a text), builtin.css: its css of the page
   example.ts           EXAMPLES: the two example directories bundled as texts
   link.ts              links web+dbdiagram://...: parseLink(), applyLink() (the parameters over a config)
+  launch.ts            a link opened while the app runs: the window already open takes it (window.launchQueue)
   wc/ gcp/ popover/ queryparams/     hardlinks, see the rules
   alert/               alert-box.js of the alert-webcomponent skill, copied as it is (not a hardlink), + its .d.ts
 example-plain/         an example project: project.json and data/ only
@@ -153,7 +154,15 @@ Prettier (`xx style:fix`), `xx pwa_test`.
   can't open a directory by its path, don't try), then `add(handle, link)`: known directory or valid
   `project.json` = opened, `path` remembered; otherwise the form with `applyLink()` over `guessConfig()`, what
   was not usable is in the notice of the form. `link` stays in the address while the form is shown (a draft is
-  state): a reload asks to pick again. A link never changes an existing `project.json`.
+  state): a reload asks to pick again. A link alone never writes a `project.json`: for a project which exists
+  `open` becomes `openLinked(id, link)`, the link waits in the state `pending` of `App` and `<Edit from>` shows
+  the form of the settings with `applyLink()` over its `project.json`, but only when that changes something
+  (otherwise `onDone()` at once: the project is just opened). `onDone` / `openLinked` are `useCallback`s on
+  purpose: they are deps of effects.
+  **Windows** (`launch.ts`, its top comment): `launch_handler: focus-existing` of the manifest + the consumer
+  of `window.launchQueue`, so a link is taken by the window already open (`location.assign`: the browser asks
+  when something is not saved), `window=new` of a link (`--new` of the cli) opens a new one. "Open in new
+  window" of a card of the dashboard: `window.open("?p=<id>")` right in the click.
   **The list of parameters is in four places, change them together**: `link.ts`, `OPTIONS` of
   `cli/dbdiagram.ts`, "CLI" of `../README.md`, "Links" of `../PWA.md`.
 - **The cli** (`cli/dbdiagram.ts`): a tool of the user, not of the repository (so not in `xx`). One file,
@@ -266,7 +275,7 @@ through the DevTools protocol over a WebSocket, with no package.
 CHROME_ARGS="--enable-features=FileSystemAccessAPI"`.
 - Links are tested through the address `?link=...` (what the browser opens for the protocol) and by calling
   `applyLink()` in the page.
-- Not covered, only by hand: the protocol itself (needs the installed app), the cli, the real directory picker, "Pick..." of the form, installing, a restart of the
+- Not covered, only by hand: the protocol itself and `launch.ts` (need the installed app), the cli, the real directory picker, "Pick..." of the form, installing, a restart of the
   installed app.
 
 ## Things found out the hard way
