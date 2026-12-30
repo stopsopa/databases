@@ -1,3 +1,10 @@
+/*
+  The font of every demo page: Inter (https://rsms.me/inter/). Loaded here and not by <link> tags, because
+  this file is the one place shared by all the pages (index.html and <slug>/index.html, through src/main.tsx).
+  An @import has to stay the first rule of the file.
+*/
+@import url("https://rsms.me/inter/inter.css");
+
 :root {
   --text: #6b6375;
   --text-h: #08060d;
@@ -5,15 +12,27 @@
   --border: #e5e4e7;
   --accent: #2f6fed;
 
-  --sans: system-ui, "Segoe UI", Roboto, sans-serif;
+  --sans: "Inter", system-ui, "Segoe UI", Roboto, sans-serif;
   --mono: ui-monospace, Menlo, Consolas, monospace;
 
   font: 14px/1.4 var(--sans);
+  font-feature-settings:
+    "liga" 1,
+    "calt" 1,
+    "zero",
+    "ss01";
   color-scheme: light dark;
   color: var(--text);
   background: var(--bg);
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+}
+
+/* the variable version of Inter where the browser supports variable fonts */
+@supports (font-variation-settings: normal) {
+  :root {
+    --sans: "Inter var", system-ui, "Segoe UI", Roboto, sans-serif;
+  }
 }
 
 @media (prefers-color-scheme: dark) {

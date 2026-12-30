@@ -61,11 +61,36 @@
 }
 
 .howto-code figcaption {
-  display: inline-block;
-  padding: 3px 10px;
-  border: 1px solid var(--border);
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 3px 6px 3px 10px;
+  border: 1px solid #5a5e69;
   border-bottom: 0;
   border-radius: 6px 6px 0 0;
-  color: var(--text);
-  font: 12px var(--mono);
+  /* a gray tab with bright letters, the same in light and dark: it sits on the dark editor, not on the page */
+  background: #5a5e69;
+  color: #fff;
+  font: 600 12px var(--mono);
+}
+
+/* the copy button of the header (./CopyButton.tsx) */
+.howto-copy {
+  display: inline-flex;
+  padding: 3px;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: #fff;
+  cursor: pointer;
+
+  &:hover {
+    background: rgb(255 255 255 / 0.22);
+  }
+}
+
+/* the tooltip: the look is gcp-tooltip, the placement popover.css. Only the distance and the font are set */
+.howto-code .gcp-tooltip {
+  --popover-offset: 6px;
+  font: 12px var(--sans);
 }

@@ -40,6 +40,59 @@ node dbdiagram.ts --print    # only prints the link
 
 In a clone of this repository: `node pwa/cli/dbdiagram.ts --help`.
 
+#### `dbdiagram.sh`: the cli as a command, from any directory
+
+[scripts/dbdiagram.sh](scripts/dbdiagram.sh) is a proxy: it passes every argument to `pwa/cli/dbdiagram.ts` of
+a clone of this repository in `~/Workspace/STOPSOPA__databases/STOPSOPA__databases` (the cli somewhere else:
+its path in the env var `DBDIAGRAM_CLI`).
+
+1. Download it to `~/.dbdiagram/dbdiagram.sh`:
+
+```sh
+mkdir -p ~/.dbdiagram
+curl -fsSL -o ~/.dbdiagram/dbdiagram.sh https://raw.githubusercontent.com/stopsopa/databases/main/scripts/dbdiagram.sh
+chmod +x ~/.dbdiagram/dbdiagram.sh
+```
+
+2. Register `~/.dbdiagram` in `PATH` (safe to run many times, it adds itself once).
+
+zsh, `~/.zshrc`:
+
+```sh
+if grep -qF '# dbdiagram - https://github.com/stopsopa/databases' ~/.zshrc 2> /dev/null; then
+  echo "already in ~/.zshrc, nothing added"
+else
+  cat <<'EEE' >> ~/.zshrc
+
+# dbdiagram - https://github.com/stopsopa/databases
+export PATH="${HOME}/.dbdiagram:${PATH}"
+EEE
+  echo "added to ~/.zshrc"
+fi
+```
+
+bash, `~/.bashrc`:
+
+```sh
+if grep -qF '# dbdiagram - https://github.com/stopsopa/databases' ~/.bashrc 2> /dev/null; then
+  echo "already in ~/.bashrc, nothing added"
+else
+  cat <<'EEE' >> ~/.bashrc
+
+# dbdiagram - https://github.com/stopsopa/databases
+export PATH="${HOME}/.dbdiagram:${PATH}"
+EEE
+  echo "added to ~/.bashrc"
+fi
+```
+
+3. Open a new terminal, then from any directory:
+
+```sh
+dbdiagram.sh --help
+dbdiagram.sh --dir ~/shop --name "Shop database"
+```
+
 A guide, the cli shown on the two example projects, from the simplest command to every option at once:
 **[pwa/EXAMPLES.md](pwa/EXAMPLES.md)**.
 
