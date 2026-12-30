@@ -19,5 +19,8 @@ Directory where to copy icon svg files in this project is `svg`
 - [paperclip](svg/fa6-solid-paperclip.svg) `fa6-solid:paperclip`
 - [pause, hold, suspend](svg/boxicons-pause.svg) `boxicons:pause`
 - [power off, reset](svg/boxicons-power.svg) `boxicons:power`
+- [pull, download, git-pull](svg/bytesize-download.svg) `bytesize:download`
+- [pull, download, git-pull](svg/charm-download.svg) `charm:download`
 - [restart, replay, refresh, reload](svg/humbleicons-restart.svg) `humbleicons:restart`
 - [trash](svg/gg-trash.svg) `gg:trash`
+- [upload](svg/charm-upload.svg) `charm:upload`
